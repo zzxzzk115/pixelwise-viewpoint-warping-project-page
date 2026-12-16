@@ -14,6 +14,7 @@ import { displayWgsl, metricsWgsl, pyramidStripWgsl } from "./shaders/display.wg
 import { fxaaWgsl } from "./shaders/gltf.wgsl";
 import { adaptiveCollinearInitWgsl, adaptiveCollinearReduceWgsl, adaptiveInitWgsl, adaptiveReduceWgsl, adaptiveSelectWgsl, holeMaskAlphaWgsl, iterativeInitWgsl, iterativeReduceWgsl, iterativeSearchWgsl, meshWarpWgsl } from "./shaders/baselines.wgsl";
 import type { PassTimer, SceneDrawer } from "./sceneDrawer";
+import { logDiagnostic } from "./diagnostics";
 import { GpuProfiler, type Lane, type ProfileSnapshot } from "./profiler";
 import { gunzipIfNeeded } from "./fetchUtil";
 
@@ -150,6 +151,28 @@ interface Eye {
   depth: GPUTexture;
   uniform: GPUBuffer;
   viewProj: Mat4;
+  written?: Float32Array; // contents of the uniform buffer, to upload only changes
+}
+
+// True when two uniform blocks are equal, so that an unchanged block is not uploaded again.
+function sameBlock(a: ArrayBufferView | undefined, b: ArrayBufferView) {
+  if (!a || a.byteLength !== b.byteLength) return false;
+  const x = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4), y = new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4);
+  for (let k = 0; k < x.length; ++k) if (x[k] !== y[k]) return false;
+  return true;
+}
+
+interface ComputeSpec {
+  key: string;
+  code: string;
+  label: string;
+  constants?: Record<string, boolean>;
+}
+interface MeshSpec {
+  key: string;
+  mesh: true;
+  depthAware: boolean;
+  adaptive: boolean;
 }
 
 interface Dispatch {
@@ -173,6 +196,7 @@ interface Stage {
 
 interface Run {
   key: string;
+  serial: number; // distinguishes a rebuilt run from the one before, for the still-frame check
   config: RunConfig;
   payload: GPUBuffer;
   forwardPayload: GPUBuffer; // the payload before depth filling, for the forward-depth view
@@ -188,8 +212,10 @@ interface Run {
   // Levels of the pull-push pyramids, one per pass: pull[0] is the pass input, push[0] its output.
   pyramids: { skyMode: number; pull: GPUTexture[]; push: GPUTexture[] }[];
   levelSizes: [number, number][];
-  // Pull-push parameter blocks, rewritten each frame with the current threshold.
+  // Pull-push parameter blocks, rewritten when the threshold changes (pullPushWritten).
   pullPushParams: { buffer: GPUBuffer; lod: number; skyMode: number }[];
+  pullPushWritten?: number;
+  warpWritten?: Float32Array; // contents of warpUniform, to upload only changes
   stages: Stage[];
   buffers: GPUBuffer[];
   textures: GPUTexture[];
@@ -214,11 +240,11 @@ export class StereoWarpRenderer {
   private fillPipeline!: GPUComputePipeline;
   private copyPayloadPipeline!: GPUComputePipeline;
   private metricsPipeline!: GPUComputePipeline;
-  private backwardPipelines = new Map<string, GPUComputePipeline>();
-  private meshPipelines = new Map<string, GPURenderPipeline>();
-  private baselineCompute = new Map<string, GPUComputePipeline>();
-  private pullPipelines = new Map<string, GPUComputePipeline>();
-  private pushPipelines = new Map<string, GPUComputePipeline>();
+  // Compiled pipelines by name. They are compiled asynchronously ahead of use (warmPipelines), so
+  // that compiling never blocks the page: Safari compiles slowly, and a synchronous compile stalls
+  // the main thread. A pipeline needed before it is ready is compiled synchronously and logged.
+  private pipelines = new Map<string, GPUComputePipeline | GPURenderPipeline>();
+  private warming = new Map<string, Promise<void>>();
   private linearSampler: GPUSampler;
 
   private width = 0;
@@ -235,6 +261,33 @@ export class StereoWarpRenderer {
   private partials: GPUBuffer[] = [];
   private readback: GPUBuffer | null = null;
   private readbackPending = false;
+  // At most one frame on the GPU: a new frame is encoded only once the previous one has finished,
+  // so that a slow GPU (a phone) does not collect a queue of frames and stall the page. The time
+  // from submission to completion of each frame is kept for the automatic render scale.
+  // Frames submitted and not yet confirmed, by submission time. At most two, where the second
+  // hides the delay with which a browser reports a finished frame; more would let a slow GPU
+  // collect a queue of frames. On Apple GPUs one: WebKit's WebGPU can break with two command
+  // buffers in flight (WebKit bug 311598).
+  private pending: number[] = [];
+  private maxInFlight = 2;
+  // GPU time of each computed frame from two timestamps (the start of its first pass and the end of
+  // its last), where timestamp queries are available. The time from submission to the reported
+  // completion includes that reporting delay, which on an iPhone made every frame look like 40 ms.
+  private frameQuery: GPUQuerySet | null = null;
+  private frameQueryResolve: GPUBuffer | null = null;
+  private frameQueryReadbacks: GPUBuffer[] = [];
+  watchdogFires = 0; // frames not confirmed after 2 s, for the diagnostics log
+  private lastKey = "";
+  private runSerial = 0;
+  private measuredKey = "";
+  private lastScene: SceneDrawer | null = null;
+  // Whether the last frame was computed or reused from the one before, for the frame-rate readout.
+  lastFrame: "computed" | "still" = "computed";
+  // When what the frames show last changed (the view, the methods, the scene), not counting the
+  // render size.
+  contentChangedAt = 0;
+  private contentKey = "";
+  private gpuFrameMs: number[] = [];
   private profiler: GpuProfiler;
   private frameIndex = 0;
 
@@ -254,10 +307,25 @@ export class StereoWarpRenderer {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (!adapter) throw new Error("No WebGPU adapter was found.");
     const timestamps = adapter.features.has("timestamp-query");
-    const device = await adapter.requestDevice({ requiredFeatures: timestamps ? ["timestamp-query"] : [] });
+    // rg11b10ufloat-renderable: the emissive target of the G-buffer in 4 bytes instead of 8.
+    const features: GPUFeatureName[] = [];
+    if (timestamps) features.push("timestamp-query");
+    if (adapter.features.has("rg11b10ufloat-renderable")) features.push("rg11b10ufloat-renderable");
+    const device = await adapter.requestDevice({ requiredFeatures: features });
+    const info = (adapter as GPUAdapter & { info?: GPUAdapterInfo }).info;
+    logDiagnostic(`adapter ${info ? [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ") : "(no info)"}; features ${features.join(", ") || "none"}; max texture ${device.limits.maxTextureDimension2D}, max buffer ${Math.round(device.limits.maxBufferSize / 2 ** 20)} MiB`);
+    device.lost.then((l) => logDiagnostic(`device lost (${l.reason}): ${l.message}`));
+    device.addEventListener("uncapturederror", (e) => logDiagnostic(`GPU error: ${(e as GPUUncapturedErrorEvent).error.message.slice(0, 300)}`));
     const context = canvas.getContext("webgpu");
     if (!context) throw new Error("Could not create a WebGPU canvas context.");
-    return new StereoWarpRenderer(device, context, timestamps);
+    const renderer = new StereoWarpRenderer(device, context, timestamps);
+    if (info?.vendor === "apple") renderer.maxInFlight = 1;
+    await renderer.createPipelines();
+    // Desktop GPUs compile the other variants in the background without a visible cost. On an
+    // iPhone the compiling held up every frame for seconds (1.6 s frames for the first 20 s), so
+    // touch devices compile a variant only when it is first chosen (ensureRuns).
+    if (!window.matchMedia("(pointer: coarse)").matches) void renderer.warmPipelines();
+    return renderer;
   }
 
   private constructor(device: GPUDevice, context: GPUCanvasContext, timestamps: boolean) {
@@ -271,7 +339,6 @@ export class StereoWarpRenderer {
     this.displayUniform = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.metricsUniform = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.profiler = new GpuProfiler(device, timestamps);
-    this.createPipelines();
   }
 
   // Loads the paper's environment map (public/scenes/sky, written by scripts/build-sky.mjs) and
@@ -311,10 +378,12 @@ export class StereoWarpRenderer {
     if (scene && this.skyMap) scene.setSkyMap?.(this.skyMap);
   }
 
-  private createPipelines() {
+  // The pipelines of every frame and of our method with its default settings; the others follow
+  // in the background.
+  private async createPipelines() {
     const d = this.device;
     const fxaa = d.createShaderModule({ code: fxaaWgsl, label: "fxaa" });
-    this.fxaaPipeline = d.createRenderPipeline({
+    const fxaaPipeline = d.createRenderPipelineAsync({
       layout: "auto",
       vertex: { module: fxaa, entryPoint: "vsFullscreen" },
       fragment: { module: fxaa, entryPoint: "fsMain", targets: [{ format: "rgba16float" }] },
@@ -322,38 +391,116 @@ export class StereoWarpRenderer {
     // app_init.cpp nearestClamp: the point sampler of the pull-push passes.
     this.pointSampler = d.createSampler({ magFilter: "nearest", minFilter: "nearest", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
     const display = d.createShaderModule({ code: displayWgsl, label: "display" });
-    this.displayPipeline = d.createRenderPipeline({
+    const displayPipeline = d.createRenderPipelineAsync({
       layout: "auto",
       vertex: { module: display, entryPoint: "vsMain" },
       fragment: { module: display, entryPoint: "fsMain", targets: [{ format: this.format }] },
     });
-    const compute = (code: string, label: string, constants?: Record<string, number>) =>
-      d.createComputePipeline({ label, layout: "auto", compute: { module: d.createShaderModule({ code, label }), entryPoint: "main", constants } });
-    this.clearPipeline = compute(clearPayloadWgsl, "clear payload");
-    this.forwardPipeline = compute(warpForwardWgsl, "warp forward");
-    this.fillPipeline = compute(depthFillWgsl, "depth scanline fill");
-    this.copyPayloadPipeline = compute(copyPayloadWgsl, "copy payload");
-    this.metricsPipeline = compute(metricsWgsl, "metrics");
-    this.compute = compute;
+    const compute = (code: string, label: string) =>
+      d.createComputePipelineAsync({ label, layout: "auto", compute: { module: d.createShaderModule({ code, label }), entryPoint: "main" } });
+    [this.fxaaPipeline, this.displayPipeline, this.clearPipeline, this.forwardPipeline, this.fillPipeline, this.copyPayloadPipeline, this.metricsPipeline] = await Promise.all([
+      fxaaPipeline, displayPipeline,
+      compute(clearPayloadWgsl, "clear payload"),
+      compute(warpForwardWgsl, "warp forward"),
+      compute(depthFillWgsl, "depth scanline fill"),
+      compute(copyPayloadWgsl, "copy payload"),
+      compute(metricsWgsl, "metrics"),
+    ]);
+    // Our method with its default settings, the first run shown.
+    await Promise.all(this.methodSpecs(OURS).map((spec) => this.warm(spec)));
   }
 
-  private compute!: (code: string, label: string, constants?: Record<string, number>) => GPUComputePipeline;
+  // A compute pipeline: its name, shader and pipeline-overridable constants.
+  private computeSpec(code: string, label: string, constants?: Record<string, boolean>): ComputeSpec {
+    return { key: constants ? `${label} ${JSON.stringify(constants)}` : label, code, label, constants };
+  }
 
-  private variant(map: Map<string, GPUComputePipeline>, code: string, label: string, constants: Record<string, boolean>) {
-    const key = JSON.stringify(constants);
-    let p = map.get(key);
+  private computeDescriptor(spec: ComputeSpec): GPUComputePipelineDescriptor {
+    const constants = spec.constants ? Object.fromEntries(Object.entries(spec.constants).map(([k, v]) => [k, v ? 1 : 0])) : undefined;
+    return { label: spec.key, layout: "auto", compute: { module: this.device.createShaderModule({ code: spec.code, label: spec.label }), entryPoint: "main", constants } };
+  }
+
+  // Compiles a pipeline in the background, once.
+  private warm(spec: ComputeSpec | MeshSpec): Promise<void> {
+    if (this.pipelines.has(spec.key)) return Promise.resolve();
+    let w = this.warming.get(spec.key);
+    if (!w) {
+      const compiled: Promise<GPUComputePipeline | GPURenderPipeline> = "mesh" in spec
+        ? this.device.createRenderPipelineAsync(this.meshDescriptor(spec))
+        : this.device.createComputePipelineAsync(this.computeDescriptor(spec));
+      w = compiled.then((p) => { this.pipelines.set(spec.key, p); }, (e: unknown) => logDiagnostic(`compiling ${spec.key} failed: ${String(e)}`));
+      this.warming.set(spec.key, w);
+    }
+    return w;
+  }
+
+  private computePipeline(spec: ComputeSpec): GPUComputePipeline {
+    let p = this.pipelines.get(spec.key) as GPUComputePipeline | undefined;
     if (!p) {
-      const numeric = Object.fromEntries(Object.entries(constants).map(([k, v]) => [k, v ? 1 : 0]));
-      p = this.compute(code, `${label} ${key}`, numeric);
-      map.set(key, p);
+      logDiagnostic(`compiling ${spec.key} synchronously`);
+      p = this.device.createComputePipeline(this.computeDescriptor(spec));
+      this.pipelines.set(spec.key, p);
     }
     return p;
+  }
+
+  // The pipelines a run of the given method and settings uses; they follow createRun.
+  private methodSpecs(c: RunConfig): (ComputeSpec | MeshSpec)[] {
+    const specs: (ComputeSpec | MeshSpec)[] = [];
+    if (c.method === "mesh") {
+      const grid = meshGrid(c);
+      specs.push(this.meshSpec(c.depthAware, grid.adaptive), this.computeSpec(holeMaskAlphaWgsl, "hole mask"));
+      if (grid.adaptive) {
+        specs.push(c.collinearGrid
+          ? this.computeSpec(adaptiveCollinearInitWgsl, "adaptive grid collinear init")
+          : this.computeSpec(adaptiveInitWgsl, "adaptive grid init"));
+        specs.push(c.collinearGrid
+          ? this.computeSpec(adaptiveCollinearReduceWgsl, "adaptive grid collinear reduce")
+          : this.computeSpec(adaptiveReduceWgsl, "adaptive grid reduce"));
+        specs.push(this.computeSpec(adaptiveSelectWgsl(c.collinearGrid), `adaptive grid select${c.collinearGrid ? " collinear" : ""}`));
+      }
+    } else {
+      if (c.method === "iterative") {
+        specs.push(this.computeSpec(iterativeInitWgsl, "iterative init"), this.computeSpec(iterativeReduceWgsl, "iterative reduce"),
+          this.computeSpec(iterativeSearchWgsl, "iterative search"));
+      }
+      specs.push(this.computeSpec(warpBackwardWgsl, "warp backward", { USE_DEPTH_AWARE: c.depthAware, ENABLE_DEPTH_SCANLINE_FILL: c.depthFill, POSTFIX_AA_DEPTH_FIX: c.outlierFix }));
+    }
+    const pp = { USE_DEPTH_AWARE: c.depthAware, ENABLE_DEPTH_SCANLINE_FILL: c.method !== "mesh" && c.depthFill, USE_COMPUTE_WARPING: c.method !== "mesh" };
+    specs.push(this.computeSpec(pullWgsl, "pull", pp), this.computeSpec(pushWgsl, "push", pp));
+    return specs;
+  }
+
+  // Every other pipeline, one after the other in the background: the baselines and the ablations.
+  private async warmPipelines() {
+    const configs: RunConfig[] = [];
+    for (const method of ["compute", "mesh", "iterative"] as const) {
+      for (const depthAware of [true, false]) for (const depthFill of [true, false]) for (const outlierFix of [true, false]) {
+        for (const adaptiveGrid of method === "mesh" ? [false, true] : [false]) {
+          configs.push({ ...OURS, method, depthAware, depthFill, outlierFix, adaptiveGrid, gridSize: adaptiveGrid ? 16 : 1 });
+        }
+      }
+    }
+    const specs = [
+      ...configs.flatMap((c) => this.methodSpecs(c)),
+      ...[["iterative init", iterativeInitWgsl], ["iterative reduce", iterativeReduceWgsl], ["iterative search", iterativeSearchWgsl],
+        ["adaptive grid init", adaptiveInitWgsl], ["adaptive grid reduce", adaptiveReduceWgsl], ["adaptive grid select", adaptiveSelectWgsl(false)],
+        ["adaptive grid collinear init", adaptiveCollinearInitWgsl], ["adaptive grid collinear reduce", adaptiveCollinearReduceWgsl],
+        ["adaptive grid select collinear", adaptiveSelectWgsl(true)]].map(([label, code]) => this.computeSpec(code, label)),
+    ];
+    for (const spec of specs) await this.warm(spec);
+    logDiagnostic(`all ${this.pipelines.size} warp pipelines compiled`);
+  }
+
+  private variant(code: string, label: string, constants: Record<string, boolean>) {
+    return this.computePipeline(this.computeSpec(code, label, constants));
   }
 
   resize(width: number, height: number) {
     width = Math.max(16, Math.floor(width));
     height = Math.max(16, Math.floor(height));
     if (width === this.width && height === this.height) return;
+    logDiagnostic(`render size ${width} x ${height}`);
     this.destroySized();
     this.width = width;
     this.height = height;
@@ -376,13 +523,15 @@ export class StereoWarpRenderer {
     this.displayBind = null;
   }
 
+  // Releases the run of a side; its resources are destroyed once neither side uses it.
   private destroyRun(i: number) {
     const r = this.runs[i];
     if (!r) return;
-    for (const t of r.textures) t.destroy();
-    for (const b of r.buffers) b.destroy();
     this.runs[i] = null;
     this.displayBind = null;
+    if (this.runs.includes(r)) return;
+    for (const t of r.textures) t.destroy();
+    for (const b of r.buffers) b.destroy();
   }
 
   // Source camera of the warp, as benchmark_frame.cpp builds it: the left eye (lateral warping)
@@ -552,7 +701,7 @@ export class StereoWarpRenderer {
         stage("Scanline depth filling", ["payload"], ["payload"], "one work group per row");
         dispatches.push({ pipeline: this.fillPipeline, bind: [warpBind(this.fillPipeline), bg(this.fillPipeline, 1, [{ binding: 0, resource: { buffer: payload } }])], x: H, y: 1 });
       }
-      const backward = this.variant(this.backwardPipelines, warpBackwardWgsl, "warp backward", {
+      const backward = this.variant(warpBackwardWgsl, "warp backward", {
         USE_DEPTH_AWARE: config.depthAware,
         ENABLE_DEPTH_SCANLINE_FILL: config.depthFill,
         POSTFIX_AA_DEPTH_FIX: config.outlierFix,
@@ -581,8 +730,8 @@ export class StereoWarpRenderer {
     const levels = sizes.length;
 
     const constants = { USE_DEPTH_AWARE: config.depthAware, ENABLE_DEPTH_SCANLINE_FILL: config.method !== "mesh" && config.depthFill, USE_COMPUTE_WARPING: config.method !== "mesh" };
-    const pull = this.variant(this.pullPipelines, pullWgsl, "pull", constants);
-    const push = this.variant(this.pushPipelines, pushWgsl, "push", constants);
+    const pull = this.variant(pullWgsl, "pull", constants);
+    const push = this.variant(pushWgsl, "push", constants);
     const pullPushParams: Run["pullPushParams"] = [];
     const params = (lod: number, skyMode: number) => {
       const buffer = uniform(pullPushBlock(lod, skyMode, this.thresholds.pullPush));
@@ -648,7 +797,7 @@ export class StereoWarpRenderer {
       layout: this.fxaaPipeline.getBindGroupLayout(0),
       entries: [{ binding: 0, resource: final.createView() }, { binding: 1, resource: this.linearSampler }],
     });
-    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, payload, forwardPayload, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
+    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, serial: ++this.runSerial, payload, forwardPayload, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
   }
 
   // Adaptive grid of the mesh warp (adaptive_grid_pass.cpp): the pyramid of levels 1..levels (depth
@@ -726,33 +875,37 @@ export class StereoWarpRenderer {
     return { cells: cellBuffer, levels: levelBuffer };
   }
 
+  private meshSpec(depthAware: boolean, adaptive: boolean): MeshSpec {
+    return { key: `mesh warp ${depthAware}${adaptive ? " adaptive" : ""}`, mesh: true, depthAware, adaptive };
+  }
+
+  // graphics_warp_pass.cpp: back faces culled (counter-clockwise front), depth test Less.
+  private meshDescriptor(spec: MeshSpec): GPURenderPipelineDescriptor {
+    const module = this.device.createShaderModule({ code: meshWarpWgsl, label: "mesh warp" });
+    const constants = { USE_DEPTH_AWARE: spec.depthAware ? 1 : 0 };
+    return {
+      label: spec.key,
+      layout: "auto",
+      vertex: { module, entryPoint: spec.adaptive ? "vsAdaptive" : "vsMain", constants },
+      fragment: { module, entryPoint: "fsMain", constants, targets: [{ format: "rgba16float" }] },
+      primitive: { topology: "triangle-list", cullMode: "back", frontFace: "ccw" },
+      depthStencil: { format: "depth32float", depthWriteEnabled: true, depthCompare: "less" },
+    };
+  }
+
   private meshPipeline(depthAware: boolean, adaptive: boolean) {
-    const key = `${depthAware}${adaptive ? " adaptive" : ""}`;
-    let p = this.meshPipelines.get(key);
+    const spec = this.meshSpec(depthAware, adaptive);
+    let p = this.pipelines.get(spec.key) as GPURenderPipeline | undefined;
     if (!p) {
-      const module = this.device.createShaderModule({ code: meshWarpWgsl, label: "mesh warp" });
-      const constants = { USE_DEPTH_AWARE: depthAware ? 1 : 0 };
-      // graphics_warp_pass.cpp: back faces culled (counter-clockwise front), depth test Less.
-      p = this.device.createRenderPipeline({
-        label: `mesh warp ${key}`,
-        layout: "auto",
-        vertex: { module, entryPoint: adaptive ? "vsAdaptive" : "vsMain", constants },
-        fragment: { module, entryPoint: "fsMain", constants, targets: [{ format: "rgba16float" }] },
-        primitive: { topology: "triangle-list", cullMode: "back", frontFace: "ccw" },
-        depthStencil: { format: "depth32float", depthWriteEnabled: true, depthCompare: "less" },
-      });
-      this.meshPipelines.set(key, p);
+      logDiagnostic(`compiling ${spec.key} synchronously`);
+      p = this.device.createRenderPipeline(this.meshDescriptor(spec));
+      this.pipelines.set(spec.key, p);
     }
     return p;
   }
 
   private baseline(label: string, code: string) {
-    let p = this.baselineCompute.get(label);
-    if (!p) {
-      p = this.compute(code, label);
-      this.baselineCompute.set(label, p);
-    }
-    return p;
+    return this.computePipeline(this.computeSpec(code, label));
   }
 
   // Iterative depth warping (iterative_depth_pass.cpp): motion-bounds pyramid of the source, then
@@ -837,7 +990,27 @@ export class StereoWarpRenderer {
         continue;
       }
       const key = runKey(side.run) + (this.hasSky ? "s" : "");
-      if (this.runs[i]?.key !== key) {
+      // A run whose pipelines are not compiled yet is built once they are: they are compiled in
+      // the background, never on the main thread, and the side keeps showing its previous run
+      // meanwhile, or the source view if it has none (sideTextures).
+      const wanted = this.runs[i]?.key !== key && !(i === 1 && this.runs[0]?.key === key);
+      if (wanted) {
+        const missing = this.methodSpecs(side.run).filter((spec) => !this.pipelines.has(spec.key));
+        if (missing.length) {
+          for (const spec of missing) void this.warm(spec);
+          continue;
+        }
+      }
+      // Both sides with the same method and settings share one run: it is computed once, and the
+      // right side only shows another view of it.
+      if (i === 1 && this.runs[0]?.key === key) {
+        if (this.runs[1] !== this.runs[0]) {
+          this.destroyRun(1);
+          this.runs[1] = this.runs[0];
+        }
+        continue;
+      }
+      if (this.runs[i]?.key !== key || (i === 1 && this.runs[1] === this.runs[0])) {
         this.destroyRun(i);
         this.runs[i] = this.createRun(side.run);
       }
@@ -868,7 +1041,9 @@ export class StereoWarpRenderer {
       }
       return { ...base, color: eye.color, mode: 0 };
     }
-    const run = this.runs[i]!;
+    const run = this.runs[i];
+    // A run waiting for its pipelines: the source view stands in.
+    if (!run) return { color: this.source.color, hole: fallbackHole, payload: fallbackPayload, depth: this.target.depth, mode: 0 };
     if (side.stage === "pyramid") {
       const { texture, levelZero, skyPass } = this.pyramidLevel(run, side.pyramid ?? DEFAULT_PYRAMID);
       // The sky pass holds sky color only; it has no depth to show.
@@ -901,6 +1076,7 @@ export class StereoWarpRenderer {
   // the side shows the pyramid.
   private strips: ({ canvas: HTMLCanvasElement; context: GPUCanvasContext } | null)[] = [null, null];
   private stripPipeline: GPURenderPipeline | null = null;
+  private stripCompiling: Promise<void> | null = null;
   private stripUniforms: GPUBuffer[] = [];
   attachPyramidStrip(i: number, canvas: HTMLCanvasElement | null) {
     if (!canvas) { this.strips[i] = null; return; }
@@ -917,8 +1093,13 @@ export class StereoWarpRenderer {
     if (!strip || !run || side.source !== "warp" || side.stage !== "pyramid" || strip.canvas.width < 8) return;
     const d = this.device;
     if (!this.stripPipeline) {
-      const module = d.createShaderModule({ code: pyramidStripWgsl, label: "pyramid strip" });
-      this.stripPipeline = d.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "vsMain" }, fragment: { module, entryPoint: "fsMain", targets: [{ format: this.format }] } });
+      // Compiled in the background on first use; the strip is drawn once it is ready.
+      if (!this.stripCompiling) {
+        const module = d.createShaderModule({ code: pyramidStripWgsl, label: "pyramid strip" });
+        this.stripCompiling = d.createRenderPipelineAsync({ layout: "auto", vertex: { module, entryPoint: "vsMain" }, fragment: { module, entryPoint: "fsMain", targets: [{ format: this.format }] } })
+          .then((pl) => { this.stripPipeline = pl; });
+      }
+      return;
     }
     const view = side.pyramid ?? DEFAULT_PYRAMID;
     const current = this.pyramidLevel(run, view);
@@ -946,7 +1127,11 @@ export class StereoWarpRenderer {
         layout: this.stripPipeline!.getBindGroupLayout(0),
         entries: [{ binding: 0, resource: { buffer } }, { binding: 1, resource: texture.createView() }, { binding: 2, resource: run.hole.createView() }],
       }));
-      pass.setViewport(r.x, r.y, r.w, r.h, 0, 1);
+      // Safari drops a whole frame whose viewport reaches outside its target, so the rectangle is
+      // clamped to the canvas.
+      const vx = Math.max(0, Math.min(r.x, strip.canvas.width - 1)), vy = Math.max(0, Math.min(r.y, strip.canvas.height - 1));
+      const vw = Math.max(1, Math.min(r.w, strip.canvas.width - vx)), vh = Math.max(1, Math.min(r.h, strip.canvas.height - vy));
+      pass.setViewport(vx, vy, vw, vh, 0, 1);
       pass.draw(3);
     });
     pass.end();
@@ -998,8 +1183,10 @@ export class StereoWarpRenderer {
     data.set([...m.position, 1], 32);
     data.set(m.view, 36);
     data.set(invert(m.proj), 52);
-    this.device.queue.writeBuffer(eye.uniform, 0, data);
     eye.viewProj = m.viewProj;
+    if (sameBlock(eye.written, data)) return;
+    this.device.queue.writeBuffer(eye.uniform, 0, data);
+    eye.written = data;
   }
 
   private writeWarpUniform(run: Run) {
@@ -1030,17 +1217,19 @@ export class StereoWarpRenderer {
     const ex = fr(2 / cx), ey = fr(2 / cy);
     f[43] = fr(1.5 * fr(Math.sqrt(fr(fr(ex * ex) + fr(ey * ey)))));
     i[44] = g;
+    if (sameBlock(run.warpWritten, f)) return;
     this.device.queue.writeBuffer(run.warpUniform, 0, b);
+    run.warpWritten = f;
   }
 
   // Draws the scene into an eye; its passes are registered in the eye's lane, with the eye's
   // resources prefixed by the lane ("source.depth") and the shared ones as they are.
-  private renderEye(encoder: GPUCommandEncoder, eye: Eye, lane: "source" | "target") {
+  private renderEye(encoder: GPUCommandEncoder, eye: Eye, lane: "source" | "target", skip = false) {
     const shared = new Set(["scene", "shadow map"]);
     const name = (r: string) => (shared.has(r) ? r : `${lane}.${r}`);
     const timer: PassTimer = (label, io, options) =>
       this.profiler.pass(label, lane, { reads: io.reads?.map(name), writes: io.writes?.map(name) }, { cached: options?.cached });
-    this.external!.render(encoder, { linear: eye.linear, color: eye.color, depth: eye.depth, uniform: eye.uniform }, timer);
+    this.external!.render(encoder, { linear: eye.linear, color: eye.color, depth: eye.depth, uniform: eye.uniform }, timer, { skip });
   }
 
   // Run resources are local to the side; eye resources keep their names.
@@ -1068,24 +1257,84 @@ export class StereoWarpRenderer {
     return this.profiler.snapshot();
   }
 
-  frame() {
-    if (!this.width || !this.external) return;
+  // Times of the frames finished since the last call, from submission to completion, in ms.
+  takeFrameTimes() {
+    const t = this.gpuFrameMs;
+    this.gpuFrameMs = [];
+    return t;
+  }
+
+  // Encodes and submits one frame; false while two frames are still on the GPU.
+  frame(): boolean {
+    if (!this.width || !this.external) return false;
+    if (this.pending.length >= this.maxInFlight) {
+      // A frame the GPU has not confirmed after 2 s is not waited for any longer, so that a lost
+      // completion cannot stop the demo for good.
+      if (performance.now() - this.pending[0] < 2000) return false;
+      logDiagnostic("frame not confirmed by the GPU after 2 s; continuing");
+      this.watchdogFires++;
+      this.pending.shift();
+    }
     this.ensureSource();
     this.ensureRuns();
     const m = this.eyeMatrices();
-    this.writeEye(this.source, m.source);
-    this.writeEye(this.target, m.target);
-    for (const r of this.runs) {
-      if (!r) continue;
-      this.writeWarpUniform(r);
-      for (const p of r.pullPushParams) this.device.queue.writeBuffer(p.buffer, 0, pullPushBlock(p.lod, p.skyMode, this.thresholds.pullPush));
+
+    // A still frame: nothing that the eyes or the warps depend on changed since the last frame,
+    // so their images are reused and only the presentation is drawn again. While the profiler
+    // is open every frame is computed, so that every pass keeps its timing.
+    // contentKey leaves out the render size, and the runs rebuilt for it (a run's key names its
+    // method, its serial the build): the demo renders at full size once the content has not
+    // changed for a moment, and that change of size does not count as the view moving.
+    const contentKey = JSON.stringify([this.view, this.sides.map((s) => [s.source, s.run, s.stage === "forward" || s.stage === "error"]), this.thresholds,
+      this.external.version, this.external.sky, this.runs.map((r) => r?.key ?? "")]);
+    if (contentKey !== this.contentKey || this.external !== this.lastScene) {
+      this.contentKey = contentKey;
+      this.contentChangedAt = performance.now();
+    }
+    const key = `${contentKey}|${this.width}x${this.height}|${this.srcWidth}|${this.runs.map((r) => r?.serial ?? 0)}`;
+    let still = !this.profiler.enabled && this.external === this.lastScene && key === this.lastKey;
+    this.lastKey = key;
+    this.lastScene = this.external;
+    this.frameIndex++;
+    // PSNR is measured on every 15th computed frame, and once more when the view comes to rest, so
+    // that the scores shown are those of the image shown. That frame is computed in full.
+    const settle = still && this.measuredKey !== key && !this.readbackPending;
+    if (settle) still = false;
+    const measure = !still && (settle || this.frameIndex % 15 === 0) && !this.readbackPending && this.readback;
+    if (measure) this.measuredKey = key;
+    // The ground truth is rendered when a side shows it and on the frames that measure PSNR.
+    // The error map compares with it in every frame as well.
+    const targetShown = this.sides.some((s) => s.source === "ground-truth" || (s.source === "warp" && s.stage === "error"));
+    const renderTarget = targetShown || !!measure;
+
+    if (!still) {
+      this.writeEye(this.source, m.source);
+      this.writeEye(this.target, m.target);
+      for (const r of new Set(this.runs)) {
+        if (!r) continue;
+        this.writeWarpUniform(r);
+        if (r.pullPushWritten !== this.thresholds.pullPush) {
+          for (const p of r.pullPushParams) this.device.queue.writeBuffer(p.buffer, 0, pullPushBlock(p.lod, p.skyMode, this.thresholds.pullPush));
+          r.pullPushWritten = this.thresholds.pullPush;
+        }
+      }
     }
 
     const profiler = this.profiler;
     profiler.beginFrame();
     const encoder = this.device.createCommandEncoder();
+    const timeFrame = !still && this.timestamps;
+    if (timeFrame) {
+      if (!this.frameQuery) {
+        this.frameQuery = this.device.createQuerySet({ type: "timestamp", count: 2 });
+        this.frameQueryResolve = this.device.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+      }
+      const start = encoder.beginComputePass({ timestampWrites: { querySet: this.frameQuery, beginningOfPassWriteIndex: 0 } });
+      start.end();
+    }
+    if (!still) {
     this.renderEye(encoder, this.source, "source");
-    this.renderEye(encoder, this.target, "target");
+    this.renderEye(encoder, this.target, "target", !renderTarget);
     for (let i = 0; i < 2; ++i) {
       const run = this.runs[i];
       if (!run) continue;
@@ -1094,6 +1343,27 @@ export class StereoWarpRenderer {
         reads: st.reads.map((r) => StereoWarpRenderer.resource(i, r)),
         writes: st.writes.map((r) => StereoWarpRenderer.resource(i, r)),
       });
+      // The right side shares the left side's run: its passes are listed as reused. The
+      // forward-depth copy, a debug view, runs here when only this side shows it.
+      if (i === 1 && run === this.runs[0]) {
+        const reused = { cached: true, detail: "same run as the left side" };
+        for (const st of run.stages) if (!st.forwardViewOnly) profiler.pass(st.label, lane, io(st), reused);
+        if (run.raster) profiler.pass("Mesh warp (raster)", lane, io({ reads: ["source.lit color", "source.depth"], writes: ["warped"] }), reused);
+        profiler.pass("FXAA", lane, io({ reads: ["inpainted"], writes: ["display"] }), reused);
+        if (this.sides[1].stage === "forward" && this.sides[0].stage !== "forward") {
+          for (const st of run.stages) {
+            if (!st.forwardViewOnly) continue;
+            const pass = encoder.beginComputePass({ label: st.label });
+            for (const dsp of st.dispatches) {
+              pass.setPipeline(dsp.pipeline);
+              dsp.bind.forEach((b, g) => pass.setBindGroup(g, b));
+              pass.dispatchWorkgroups(dsp.x, dsp.y);
+            }
+            pass.end();
+          }
+        }
+        continue;
+      }
       const runStage = (st: Stage) => {
         const pass = encoder.beginComputePass({
           label: st.label,
@@ -1135,6 +1405,7 @@ export class StereoWarpRenderer {
       fx.setBindGroup(0, run.fxaaBind);
       fx.draw(3);
       fx.end();
+    }
     }
 
     // Presentation.
@@ -1182,9 +1453,7 @@ export class StereoWarpRenderer {
     this.drawStrip(encoder, 0);
     this.drawStrip(encoder, 1);
 
-    // Every 15th frame: PSNR of each warped side against the ground truth.
-    this.frameIndex++;
-    const measure = this.frameIndex % 15 === 0 && !this.readbackPending && this.readback;
+    // Every 15th computed frame: PSNR of each warped side against the ground truth.
     if (measure) {
       const tiles = Math.ceil(this.width / 16) * Math.ceil(this.height / 16);
       for (let i = 0; i < 2; ++i) {
@@ -1209,10 +1478,42 @@ export class StereoWarpRenderer {
         encoder.copyBufferToBuffer(this.partials[i], 0, this.readback!, i * tiles * 12, tiles * 12);
       }
     }
+    let frameReadback: GPUBuffer | null = null;
+    if (timeFrame) {
+      const end = encoder.beginComputePass({ timestampWrites: { querySet: this.frameQuery!, endOfPassWriteIndex: 1 } });
+      end.end();
+      frameReadback = this.frameQueryReadbacks.pop() ?? this.device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      encoder.resolveQuerySet(this.frameQuery!, 0, 2, this.frameQueryResolve!, 0);
+      encoder.copyBufferToBuffer(this.frameQueryResolve!, 0, frameReadback, 0, 16);
+    }
     const timestamps = profiler.resolve(encoder);
     this.device.queue.submit([encoder.finish()]);
+    const submitted = performance.now();
+    this.pending.push(submitted);
+    const done = () => { const k = this.pending.indexOf(submitted); if (k >= 0) this.pending.splice(k, 1); };
+    this.device.queue.onSubmittedWorkDone().then(
+      () => {
+        // Only computed frames say how long the GPU takes; a still frame only presents. Without
+        // timestamps the time to the reported completion stands in.
+        if (!still && !timeFrame) this.gpuFrameMs.push(performance.now() - submitted);
+        done();
+      },
+      done,
+    );
+    if (frameReadback) {
+      const rb = frameReadback;
+      rb.mapAsync(GPUMapMode.READ).then(() => {
+        const t = new BigUint64Array(rb.getMappedRange());
+        const ms = Number(t[1] - t[0]) / 1e6;
+        rb.unmap();
+        this.frameQueryReadbacks.push(rb);
+        if (ms > 0 && ms < 2000) this.gpuFrameMs.push(ms);
+      }, () => {});
+    }
     profiler.collect(timestamps);
     if (measure) this.collect(this.readback!, this.width, this.height);
+    this.lastFrame = still ? "still" : "computed";
+    return true;
   }
 
   private collect(buffer: GPUBuffer, width: number, height: number) {

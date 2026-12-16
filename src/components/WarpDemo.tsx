@@ -6,6 +6,7 @@ import type { Vec3 } from "../webgpu/math";
 import { ProfilerPanel, type LaneInfo } from "./ProfilerPanel";
 import { PyramidControls } from "./PyramidControls";
 import type { Lane } from "../webgpu/profiler";
+import { diagnostics, logDiagnostic } from "../webgpu/diagnostics";
 import { Caption, DividerHandle, Kbd, Segmented, SideInfoBar, ValueSlider, bar, card, divider, quietButton, selectClass, sideDot, type SideDescription } from "./ui";
 
 type CameraPose = Pick<ViewState, "position" | "yaw" | "pitch" | "fovY">;
@@ -21,20 +22,40 @@ const ICON_PATHS = {
   sink: "M12 20l-6-7h4V4h4v9h4z",
   play: "M8 5l11 7-11 7z",
   stop: "M6 6h12v12H6z",
+  expand: "M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z",
+  close: "M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z",
 } as const;
 function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof ICON_PATHS; className?: string }) {
   return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>;
 }
 
-// Touch devices start at half the render scale: about one rendered pixel per CSS pixel on a
-// phone, where the full scale renders four times as many pixels as the GPU can draw in time.
-const DEFAULT_SCALE = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? 0.5 : 1;
+// The automatic resolution keeps a pixel budget: the number of pixels the GPU renders in about
+// TARGET_FRAME_MS (the cost follows the pixel count). Slow frames shrink it to fit at once, fast
+// ones grow it step by step, and on a resize, entering full screen for one, the scale follows from
+// it right away. Touch devices start from a budget a phone can keep up with.
+const TARGET_FRAME_MS = 26;
+const SLOW_FRAME_MS = 34;
+const FAST_FRAME_MS = 16;
+const MIN_SCALE = 0.25;
+const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+// The lighter rendering for phones: the scenes with smaller textures (the full geometry: on an
+// iPhone the frame time did not change with the triangle count),
+// half-resolution ambient occlusion, one shadow sample, 30 frames per second. ?phone in the address
+// selects it on any device, to see what a phone shows.
+const phoneMode = isTouch || (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("phone"));
+const sceneDir = (id: keyof typeof SCENES) => (phoneMode ? SCENES[id].phoneDir : SCENES[id].dir);
+const START_BUDGET = isTouch ? 350_000 : Infinity;
+// Phones render at most 30 frames per second, which leaves the GPU time for the page and keeps the
+// device cooler.
+const MIN_FRAME_INTERVAL_MS = isTouch ? 32 : 0;
+// How long the view has to stay unchanged before it is rendered once at full resolution.
+const SETTLE_MS = 300;
 
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 // Scenes converted by scripts/build-scene.mjs, with the paper's scene profiles and camera tracks.
 const SCENES = {
-  sponza: { label: "Intel Sponza + Sculpture", size: "About 25 MB", dir: `${BASE}scenes/sponza-study/`, track: "intel_sponza_hall.track" },
-  bistro: { label: "Bistro Exterior", size: "About 27 MB", dir: `${BASE}scenes/bistro/`, track: "bistro_plaza_v1.track" },
+  sponza: { label: "Intel Sponza + Sculpture", size: "About 25 MB", phoneSize: "About 18 MB", dir: `${BASE}scenes/sponza-study/`, phoneDir: `${BASE}scenes/sponza-study-phone/`, track: "intel_sponza_hall.track" },
+  bistro: { label: "Bistro Exterior", size: "About 27 MB", phoneSize: "About 24 MB", dir: `${BASE}scenes/bistro/`, phoneDir: `${BASE}scenes/bistro-phone/`, track: "bistro_plaza_v1.track" },
 } as const;
 type SceneId = keyof typeof SCENES;
 
@@ -256,11 +277,28 @@ export function WarpDemo() {
   const [wideningByMode, setWideningByMode] = useState<{ lateral: number; center: number }>({ ...WIDENING_DEFAULT });
   const widening = wideningByMode[warpMode];
   const setWidening = (v: number) => setWideningByMode((w) => ({ ...w, [warpMode]: v }));
-  const [scale, setScale] = useState(DEFAULT_SCALE);
+  const [scale, setScale] = useState(1);          // the manual render scale
+  const [autoScale, setAutoScale] = useState(true);
+  const [shownScale, setShownScale] = useState(1); // the scale in use, automatic or manual
+  const budget = useRef(START_BUDGET);
+  const [budgetVersion, setBudgetVersion] = useState(0);
+  const autoRef = useRef(true);
+  const inputs = useRef(0); // touches and key presses on the view, for the diagnostics log
+  useEffect(() => { autoRef.current = autoScale; }, [autoScale]);
+  // With the automatic scale, a view that has not changed for SETTLE_MS is rendered once at full
+  // resolution and then reused; any change returns to the scale that keeps motion smooth.
+  const [settled, setSettled] = useState(false);
+  const settledRef = useRef(false);
+  // Full-screen view: the browser's fullscreen where the page may request it, else (iPhone
+  // Safari) the view laid over the whole visible page.
+  const [immersive, setImmersive] = useState(false);
   const [errorScale, setErrorScale] = useState(8);
   const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
   const [autoMove, setAutoMove] = useState(false);
   const [stats, setStats] = useState<FrameStats | null>(null);
+  // Frame-rate readout: computed frames per second (still frames reuse the last one), and the
+  // render size.
+  const [perf, setPerf] = useState<{ fps: number; still: boolean; width: number; height: number } | null>(null);
   const [sceneId, setSceneId] = useState<SceneId | null>(null);
   const [sceneLoad, setSceneLoad] = useState<{ stage: string; fraction: number } | null>(null);
   const cameraDefault = useRef<CameraPose | null>(null);
@@ -271,8 +309,30 @@ export function WarpDemo() {
   const [areaLights, setAreaLights] = useState<AreaLightProfile>("vr");
   const [paperSky, setPaperSky] = useState(false);
 
+  // Phones start the demo on request: WebGPU, the scene and its textures take much of the memory
+  // a phone gives a page, and the rest of the page stays usable until then.
+  const [started, setStarted] = useState(!isTouch);
+
   // Renderer lifetime and the animation loop.
   useEffect(() => {
+    if (!started) return;
+    logDiagnostic(`start: ${navigator.userAgent}; dpr ${window.devicePixelRatio}; touch ${isTouch}; ${(navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? "?"} GB`);
+    const onError = (e: ErrorEvent) => logDiagnostic(`error: ${e.message}`);
+    const onRejection = (e: PromiseRejectionEvent) => logDiagnostic(`unhandled rejection: ${String(e.reason).slice(0, 300)}`);
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    // Every touch on the page, logged with the element it lands on (at most one per second and
+    // event type), read before any handler can stop it: shows whether touches reach the demo.
+    const lastTouchLog = new Map<string, number>();
+    const onTouch = (e: Event) => {
+      const now = performance.now();
+      if (now - (lastTouchLog.get(e.type) ?? -Infinity) < 1000) return;
+      lastTouchLog.set(e.type, now);
+      const el = e.target as Element | null;
+      const name = el ? `${el.tagName.toLowerCase()}${el.getAttribute?.("aria-label") ? ` "${el.getAttribute("aria-label")}"` : ""}${typeof el.className === "string" && el.className ? ` .${el.className.split(" ").slice(0, 3).join(".")}` : ""}` : "nothing";
+      logDiagnostic(`${e.type} on ${name}`);
+    };
+    for (const type of ["touchstart", "pointerdown"]) document.addEventListener(type, onTouch, { capture: true, passive: true });
     let disposed = false;
     let raf = 0;
     const canvas = canvasRef.current!;
@@ -288,8 +348,20 @@ export function WarpDemo() {
         });
         let last = performance.now();
         let statTimer = 0;
+        let computed = 0, presented = 0;
+        // GPU frame times for the automatic render scale, judged about once a second.
+        // ceiling: the pixel count last found too slow; the budget stays below it for a minute, so
+        // that the resolution does not climb back to a size it just left.
+        const pace = {
+          times: [] as number[], since: 0, holdUp: 0, lastSubmit: 0, reports: 0, ceiling: Infinity, ceilingAge: 0,
+          // floor: the size found not to be faster when smaller; no shrinking below it for a minute.
+          lastShrink: null as { pixels: number; ms: number } | null, floor: 0, floorAge: 0,
+          // Counts over the 5 s between two log lines.
+          presented: 0, computed: 0, waited: 0,
+        };
         const tick = (now: number) => {
-          const dt = Math.min(0.1, (now - last) / 1000);
+          const interval = now - last;
+          const dt = Math.min(0.1, interval / 1000);
           last = now;
           const v = r.view;
           const speed = (keys.current.has("shift") ? 6 : 2.5) * dt;
@@ -319,9 +391,78 @@ export function WarpDemo() {
             v.position = [home.position[0] + Math.cos(home.yaw) * side, home.position[1], home.position[2] - Math.sin(home.yaw) * side];
             v.yaw = home.yaw + Math.sin(autoPhase.current * 0.7) * 0.25;
           }
-          r.frame();
+          const submitted = now - pace.lastSubmit >= MIN_FRAME_INTERVAL_MS && r.frame();
+          if (!submitted) pace.waited++;
+          if (submitted) {
+            pace.lastSubmit = now;
+            pace.presented++;
+            if (r.lastFrame === "computed") pace.computed++;
+            presented++;
+            if (r.lastFrame === "computed") computed++;
+          }
+          // Full resolution when still: the frames at that size do not count for the budget, which
+          // is the budget for motion.
+          const quiet = autoRef.current && now - r.contentChangedAt > SETTLE_MS;
+          if (quiet !== settledRef.current) {
+            settledRef.current = quiet;
+            setSettled(quiet);
+            logDiagnostic(quiet ? "view still: full resolution" : "view changed: automatic scale");
+            pace.times = []; pace.since = 0; pace.lastShrink = null;
+          }
+          const times = r.takeFrameTimes();
+          if (!settledRef.current) pace.times.push(...times);
+          pace.since += Math.min(interval, 250) / 1000;
+          pace.holdUp = Math.max(0, pace.holdUp - Math.min(interval, 250) / 1000);
+          pace.ceilingAge += Math.min(interval, 250) / 1000;
+          if (pace.ceilingAge > 60) pace.ceiling = Infinity;
+          pace.floorAge += Math.min(interval, 250) / 1000;
+          if (pace.floorAge > 60) pace.floor = 0;
+          if (!settledRef.current && pace.since >= 1 && pace.times.length >= 3) {
+            const sorted = [...pace.times].sort((a, b) => a - b);
+            const ms = sorted[Math.floor(sorted.length / 2)]; // median: one slow frame does not count
+            if (ms > SLOW_FRAME_MS) logDiagnostic(`GPU frame ${ms.toFixed(0)} ms at ${canvasRef.current?.width} x ${canvasRef.current?.height}`);
+            const canvas = canvasRef.current;
+            const pixels = canvas ? canvas.width * canvas.height : 0;
+            // A smaller size that did not make frames at least 15 % faster shows a cost that does not
+            // follow the resolution (the geometry, on a phone): the size before is restored and
+            // kept for a minute, as shrinking further only blurs the image.
+            const flat = pace.lastShrink && pixels < pace.lastShrink.pixels && ms > pace.lastShrink.ms * 0.85;
+            if (autoRef.current && flat) {
+              logDiagnostic(`frame time does not follow the resolution (${pace.lastShrink!.ms.toFixed(0)} ms at ${pace.lastShrink!.pixels} px, ${ms.toFixed(0)} ms at ${pixels} px); keeping the larger size`);
+              budget.current = pace.lastShrink!.pixels;
+              pace.floor = pace.lastShrink!.pixels;
+              pace.floorAge = 0;
+              pace.lastShrink = null;
+              pace.holdUp = 60;
+              setBudgetVersion((v) => v + 1);
+            } else if (autoRef.current && pixels > 0 && ms > SLOW_FRAME_MS && pixels > pace.floor * 1.02) {
+              pace.lastShrink = { pixels, ms };
+              budget.current = Math.max(pixels * (TARGET_FRAME_MS / ms), pace.floor);
+              pace.ceiling = pixels * 0.95;
+              pace.ceilingAge = 0;
+              setBudgetVersion((v) => v + 1);
+              pace.holdUp = 10; // no growth for a while, so that the scale does not oscillate
+            } else if (autoRef.current && pixels > 0 && ms < FAST_FRAME_MS && pace.holdUp === 0 && budget.current < Infinity) {
+              const next = Math.min(pixels * 1.3, pace.ceiling);
+              if (next > budget.current * 1.02) {
+                budget.current = next;
+                setBudgetVersion((v) => v + 1);
+              }
+            }
+            pace.times = []; pace.since = 0;
+          }
           statTimer += dt;
-          if (statTimer > 0.5) { statTimer = 0; setStats({ ...r.stats }); }
+          if (statTimer > 0.5) {
+            setStats({ ...r.stats });
+            setPerf({ fps: computed / statTimer, still: presented > 0 && computed === 0, width: canvasRef.current?.width ?? 0, height: canvasRef.current?.height ?? 0 });
+            if (++pace.reports % 10 === 0) {
+              // Over the last 5 s: frames presented and computed, ticks without a frame (GPU still
+              // busy, or the frame-rate cap), touches and key presses on the view, GPU watchdog.
+              logDiagnostic(`5 s: ${pace.presented} frames presented, ${pace.computed} computed, ${pace.waited} ticks waited; ${inputs.current} inputs; ${r.watchdogFires} watchdog; ${canvasRef.current?.width} x ${canvasRef.current?.height}`);
+              pace.presented = 0; pace.computed = 0; pace.waited = 0; inputs.current = 0;
+            }
+            statTimer = 0; computed = 0; presented = 0;
+          }
           raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
@@ -334,8 +475,11 @@ export function WarpDemo() {
       sceneCache.current.clear();
       rendererRef.current?.destroy();
       rendererRef.current = null;
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+      for (const type of ["touchstart", "pointerdown"]) document.removeEventListener(type, onTouch, { capture: true });
     };
-  }, []);
+  }, [started]);
 
   const autoMoveRef = useRef(autoMove);
   const autoPhase = useRef(0);
@@ -349,8 +493,15 @@ export function WarpDemo() {
       const r = rendererRef.current;
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let w = Math.round(rect.width * dpr * scale);
-      let h = Math.round(rect.height * dpr * scale);
+      const full = Math.max(1, rect.width * dpr * rect.height * dpr);
+      let s = scale;
+      if (autoScale) {
+        // The scale that fits the budget, in steps of 5 %.
+        s = settled ? 1 : Math.min(1, Math.max(MIN_SCALE, Math.floor(Math.sqrt(budget.current / full) * 20) / 20));
+      }
+      setShownScale(s);
+      let w = Math.round(rect.width * dpr * s);
+      let h = Math.round(rect.height * dpr * s);
       const cap = 2560 / Math.max(w, 1);
       if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
       canvas.width = Math.max(16, w);
@@ -361,7 +512,7 @@ export function WarpDemo() {
     ro.observe(canvas);
     apply();
     return () => ro.disconnect();
-  }, [scale, status.kind]);
+  }, [scale, autoScale, budgetVersion, status.kind, settled]);
 
   useEffect(() => {
     const r = rendererRef.current;
@@ -382,6 +533,7 @@ export function WarpDemo() {
   const eyeName = warpMode === "center" ? targetEye : "right";
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    inputs.current++;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const mode = Math.abs(x - split * rect.width) < 22 ? "split" : "look";
@@ -415,7 +567,7 @@ export function WarpDemo() {
   const onPointerUp = useCallback(() => { drag.current = null; }, []);
 
   const hold = (key: string) => ({
-    onPointerDown: () => keys.current.add(key),
+    onPointerDown: () => { inputs.current++; keys.current.add(key); },
     onPointerUp: () => keys.current.delete(key),
     onPointerLeave: () => keys.current.delete(key),
     onPointerCancel: () => keys.current.delete(key),
@@ -438,7 +590,7 @@ export function WarpDemo() {
   const toggleTrack = async () => {
     if (track.current) { stopTrack(); return; }
     if (!sceneId) return;
-    const text = await (await fetch(SCENES[sceneId].dir + SCENES[sceneId].track)).text();
+    const text = await (await fetch(sceneDir(sceneId) + SCENES[sceneId].track)).text();
     setAutoMove(false);
     track.current = { data: parseTrack(text), frame: 0 };
     setPlayingTrack(true);
@@ -460,7 +612,14 @@ export function WarpDemo() {
       let scene = sceneCache.current.get(id);
       if (!scene) {
         setSceneLoad({ stage: "Downloading", fraction: 0 });
-        scene = await GltfScene.load(r.gpu, SCENES[id].dir, setSceneLoad);
+        const t0 = performance.now();
+        logDiagnostic(`loading scene ${id}${phoneMode ? " (phone version)" : ""}`);
+        const stages = new Set<string>();
+        scene = await GltfScene.load(r.gpu, sceneDir(id), (p) => {
+          if (!stages.has(p.stage)) { logDiagnostic(`  ${p.stage}`); stages.add(p.stage); }
+          setSceneLoad(p);
+        }, { lite: phoneMode });
+        logDiagnostic(`scene ${id} ready after ${((performance.now() - t0) / 1000).toFixed(1)} s`);
         sceneCache.current.set(id, scene);
       }
       // Each scene starts with the settings of its profile in the paper.
@@ -721,6 +880,50 @@ export function WarpDemo() {
     );
   };
 
+  // Full screen: the view box takes the whole screen; the page's fullscreen where available.
+  const enterImmersive = () => {
+    setImmersive(true);
+    const box = boxRef.current;
+    if (box && document.fullscreenEnabled) {
+      box.requestFullscreen({ navigationUI: "hide" })
+        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {}))
+        .catch(() => {});
+    }
+  };
+  const exitImmersive = () => {
+    setImmersive(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+  useEffect(() => {
+    const onChange = () => { if (!document.fullscreenElement) setImmersive(false); };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  useEffect(() => {
+    if (!immersive) return;
+    // No page scrolling behind the view; Escape leaves where the browser has no fullscreen.
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") exitImmersive(); };
+    window.addEventListener("keydown", onKey);
+    return () => { root.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+  }, [immersive]);
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const check = () => setPortrait(window.innerHeight > window.innerWidth);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+  // The scores of a side in one line, for the corners of the full-screen view.
+  const cornerLabel = (i: 0 | 1) => {
+    const info = sideInfo(i);
+    const psnr = info.metrics?.[0]?.find((m) => m.label === "PSNR")?.value;
+    return `${info.title}${psnr ? ` · ${psnr}` : ""}`;
+  };
+  const overlayButton = "flex h-9 items-center gap-1.5 rounded-lg bg-black/55 px-2.5 text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/75";
+
   const touchButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-black/50 text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/70";
 
   return (
@@ -731,7 +934,7 @@ export function WarpDemo() {
           label="Scene"
           value={sceneId}
           onChange={(id) => void selectScene(id)}
-          options={(Object.keys(SCENES) as SceneId[]).map((id) => ({ value: id, label: SCENES[id].label, title: SCENES[id].size, disabled: status.kind !== "ready" || !!sceneLoad }))}
+          options={(Object.keys(SCENES) as SceneId[]).map((id) => ({ value: id, label: SCENES[id].label, title: phoneMode ? SCENES[id].phoneSize : SCENES[id].size, disabled: status.kind !== "ready" || !!sceneLoad }))}
         />
         <button
           type="button"
@@ -763,7 +966,9 @@ export function WarpDemo() {
       <div
         ref={boxRef}
         tabIndex={0}
-        className="relative aspect-video w-full overflow-hidden bg-zinc-950 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset"
+        className={`${immersive ? "fixed inset-0 z-[100] h-[100dvh] w-screen" : "relative aspect-video w-full"} overflow-hidden bg-zinc-950 outline-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset`}
+        // A long press on the view or its buttons would select text or open the callout menu.
+        onContextMenu={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           const k = e.key.toLowerCase();
           if (["w", "a", "s", "d", "q", "e", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
@@ -785,7 +990,37 @@ export function WarpDemo() {
         {status.kind === "ready" && (
           <>
             <DividerHandle position={split} />
-            <div className="absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 sm:hidden">
+            {immersive ? (
+              <>
+                {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
+                <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
+                  <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
+                    <select className="h-9 max-w-44 rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm" value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
+                      <optgroup label="Methods">{COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}</optgroup>
+                      <optgroup label="Ablations of ours">{ABLATIONS.map((p, k) => <option key={p.name} value={`a${k}`}>{p.name}</option>)}</optgroup>
+                      {comparison === "custom" && <option value="custom">Custom</option>}
+                    </select>
+                    <button type="button" className={overlayButton} onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))} aria-label={tour ? "End walkthrough" : "Walk through the pipeline"}>
+                      <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />{tour ? "End" : "Walkthrough"}
+                    </button>
+                    <button type="button" className={overlayButton} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
+                  </div>
+                </div>
+                {([0, 1] as const).map((i) => (
+                  <span key={i} className={`pointer-events-none absolute top-13 ${i === 0 ? "left-2" : "right-2"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
+                    <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${sideDot[i]}`} />{cornerLabel(i)}
+                  </span>
+                ))}
+                {portrait && isTouch && (
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-10 rounded-md bg-black/60 px-2.5 py-1 text-xs whitespace-nowrap text-zinc-200">Turn the phone sideways for a wider view</span>
+                )}
+              </>
+            ) : (
+              <button type="button" className={`${overlayButton} absolute top-2 right-2 px-2`} onClick={enterImmersive} aria-label="Full screen" title="Full screen">
+                <Icon name="expand" />
+              </button>
+            )}
+            <div className={`absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
               <span />
               <button type="button" aria-label="Move forward" className={touchButton} {...hold("w")}><Icon name="up" /></button>
               <span />
@@ -794,15 +1029,20 @@ export function WarpDemo() {
               <button type="button" aria-label="Move right" className={touchButton} {...hold("d")}><Icon name="right" /></button>
             </div>
             {/* Up and down, the E and Q keys. */}
-            <div className="absolute bottom-2.5 left-2.5 flex flex-col gap-1 sm:hidden">
+            <div className={`absolute bottom-2.5 left-2.5 flex flex-col gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
               <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
               <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
             </div>
           </>
         )}
+        {perf && status.kind === "ready" && !(immersive && tour) && (
+          <span className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-zinc-300 tabular-nums ${immersive ? "bottom-2.5" : "top-2"}`}>
+            {perf.still ? "still" : `${Math.round(perf.fps)} fps`} · {perf.width} × {perf.height} · {Math.round(shownScale * 100)} %
+          </span>
+        )}
         {tour && (
           <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex justify-center sm:bottom-3">
-            <div className="pointer-events-auto max-w-xl rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm">
+            <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "max-w-[calc(100%-19rem)] min-w-60" : "max-w-xl"}`}>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
                 <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{tour.index + 1} / {TOUR.length}</span>
@@ -825,7 +1065,15 @@ export function WarpDemo() {
             </div>
           </div>
         )}
-        {status.kind !== "ready" && (
+        {!started && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-200">
+            <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={() => setStarted(true)}>
+              <Icon name="play" className="h-3.5 w-3.5" /> Start live demo
+            </button>
+            <p className="max-w-xs text-xs text-zinc-400">Renders the scene on your GPU with WebGPU. Downloads {(phoneMode ? SCENES.sponza.phoneSize : SCENES.sponza.size).toLowerCase()}.</p>
+          </div>
+        )}
+        {started && status.kind !== "ready" && (
           <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-zinc-200">
             {status.kind === "loading" ? "Starting WebGPU…" : (
               <div className="max-w-md">
@@ -884,6 +1132,7 @@ export function WarpDemo() {
         </button>
       </div>
 
+      {settingsOpen && <DiagnosticsPanel />}
       {settingsOpen && (
         <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 sm:grid-cols-2 ${divider}`}>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -912,7 +1161,13 @@ export function WarpDemo() {
               </div>
             )}
           </div>
-          <ValueSlider label="Render scale" value={Math.round(scale * 100)} min={25} max={100} step={5} defaultValue={Math.round(DEFAULT_SCALE * 100)} unit=" %" onChange={(p) => setScale(p / 100)} />
+          <div className="flex items-center gap-3">
+            <ValueSlider className="min-w-0 flex-1" label="Render scale" value={Math.round(shownScale * 100)} min={25} max={100} step={5} defaultValue={100} unit=" %" onChange={(p) => { setAutoScale(false); setScale(p / 100); }} />
+            <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400" title="Lower the resolution while the frame rate is below about 30 fps, and raise it again when there is headroom">
+              <input type="checkbox" className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800" checked={autoScale} onChange={(e) => setAutoScale(e.target.checked)} />
+              Auto
+            </label>
+          </div>
           {currentScene && (
             <label className="flex items-center gap-2.5">
               <Caption>Area lights</Caption>
@@ -1062,5 +1317,30 @@ export function WarpDemo() {
         </div>
       )}
     </div>
+  );
+}
+
+// Settings > Diagnostics: the log of this session (and of the previous one, if the page was closed
+// or froze), to copy into a report.
+function DiagnosticsPanel() {
+  const [, setVersion] = useState(0);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const off = diagnostics?.subscribe(() => setVersion((v) => v + 1));
+    return () => { off?.(); };
+  }, []);
+  if (!diagnostics) return null;
+  const text = diagnostics.text();
+  return (
+    <details className={`border-t px-3 py-2 text-xs ${divider}`}>
+      <summary className="cursor-pointer text-zinc-600 select-none dark:text-zinc-400">Diagnostics</summary>
+      <div className="mt-2 flex items-center gap-2">
+        <span className="text-zinc-500">Load steps, render sizes, frame rates and GPU errors, to include in a report.</span>
+        <button type="button" className={`${quietButton} ml-auto`} onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre className="mt-2 max-h-56 overflow-auto rounded-md bg-zinc-100 p-2 text-[10px] leading-4 whitespace-pre-wrap text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{text || "Nothing logged yet."}</pre>
+    </details>
   );
 }

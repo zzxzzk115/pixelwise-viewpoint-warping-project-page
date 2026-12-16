@@ -8,6 +8,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "build:phone": "node --max-old-space-size=8192 scripts/build-scene.mjs sponza ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public --base-size 512 --normal-size 256 --statue-size 1024 --out public/scenes/sponza-study-phone && node --max-old-space-size=12288 scripts/build-scene.mjs bistro ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/assets/models/BistroOfficial/BistroExterior.fbx --base-size 256 --normal-size 128 --out public/scenes/bistro-phone",
     "build:sky": "node scripts/build-sky.mjs ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/assets/textures/environment/citrus_orchard_puresky_4k.hdr",
     "build:scene": "node --max-old-space-size=8192 scripts/build-scene.mjs sponza ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public",
     "build:bistro": "node --max-old-space-size=12288 scripts/build-scene.mjs bistro ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public ../pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/assets/models/BistroOfficial/BistroExterior.fbx",

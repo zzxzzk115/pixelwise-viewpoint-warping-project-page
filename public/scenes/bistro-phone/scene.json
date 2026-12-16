@@ -1,0 +1,3613 @@
+{
+ "source": "Amazon Lumberyard Bistro exterior (NVIDIA ORCA, CC BY 4.0), arranged as the bistro profile",
+ "camera": {
+  "eye": [
+   -1,
+   0.6,
+   8
+  ],
+  "target": [
+   -6,
+   0.6,
+   -0.66
+  ],
+  "fovYDeg": 70
+ },
+ "sunDirection": [
+  0.09,
+  -0.9,
+  0
+ ],
+ "profile": {
+  "shadow": {
+   "left": -50,
+   "right": 50,
+   "bottom": -50,
+   "top": 50,
+   "lightDistance": 30
+  },
+  "areaLights": "none",
+  "sky": true
+ },
+ "vertexCount": 1818266,
+ "indexCount": 4035624,
+ "vertexBytes": 43638384,
+ "boundsMin": [
+  -42.966596875,
+  -7.0495007812500035,
+  -70.3495875
+ ],
+ "boundsExtent": [
+  139.008159375,
+  40.875382031250005,
+  147.53476875
+ ],
+ "draws": [
+  {
+   "material": 0,
+   "firstIndex": 0,
+   "indexCount": 13152
+  },
+  {
+   "material": 1,
+   "firstIndex": 13152,
+   "indexCount": 4932
+  },
+  {
+   "material": 2,
+   "firstIndex": 18084,
+   "indexCount": 5316
+  },
+  {
+   "material": 3,
+   "firstIndex": 23400,
+   "indexCount": 3162
+  },
+  {
+   "material": 4,
+   "firstIndex": 26562,
+   "indexCount": 5424
+  },
+  {
+   "material": 5,
+   "firstIndex": 31986,
+   "indexCount": 1914
+  },
+  {
+   "material": 6,
+   "firstIndex": 33900,
+   "indexCount": 2886
+  },
+  {
+   "material": 7,
+   "firstIndex": 36786,
+   "indexCount": 8136
+  },
+  {
+   "material": 8,
+   "firstIndex": 44922,
+   "indexCount": 64242
+  },
+  {
+   "material": 9,
+   "firstIndex": 109164,
+   "indexCount": 108
+  },
+  {
+   "material": 10,
+   "firstIndex": 109272,
+   "indexCount": 4269
+  },
+  {
+   "material": 11,
+   "firstIndex": 113541,
+   "indexCount": 11148
+  },
+  {
+   "material": 12,
+   "firstIndex": 124689,
+   "indexCount": 9792
+  },
+  {
+   "material": 13,
+   "firstIndex": 134481,
+   "indexCount": 162
+  },
+  {
+   "material": 14,
+   "firstIndex": 134643,
+   "indexCount": 5250
+  },
+  {
+   "material": 15,
+   "firstIndex": 139893,
+   "indexCount": 22245
+  },
+  {
+   "material": 16,
+   "firstIndex": 162138,
+   "indexCount": 25422
+  },
+  {
+   "material": 17,
+   "firstIndex": 187560,
+   "indexCount": 3960
+  },
+  {
+   "material": 18,
+   "firstIndex": 191520,
+   "indexCount": 1590
+  },
+  {
+   "material": 19,
+   "firstIndex": 193110,
+   "indexCount": 3624
+  },
+  {
+   "material": 20,
+   "firstIndex": 196734,
+   "indexCount": 19668
+  },
+  {
+   "material": 21,
+   "firstIndex": 216402,
+   "indexCount": 312
+  },
+  {
+   "material": 22,
+   "firstIndex": 216714,
+   "indexCount": 20400
+  },
+  {
+   "material": 23,
+   "firstIndex": 237114,
+   "indexCount": 171210
+  },
+  {
+   "material": 24,
+   "firstIndex": 408324,
+   "indexCount": 5400
+  },
+  {
+   "material": 25,
+   "firstIndex": 413724,
+   "indexCount": 6384
+  },
+  {
+   "material": 26,
+   "firstIndex": 420108,
+   "indexCount": 864
+  },
+  {
+   "material": 27,
+   "firstIndex": 420972,
+   "indexCount": 360
+  },
+  {
+   "material": 28,
+   "firstIndex": 421332,
+   "indexCount": 1395
+  },
+  {
+   "material": 29,
+   "firstIndex": 422727,
+   "indexCount": 294
+  },
+  {
+   "material": 30,
+   "firstIndex": 423021,
+   "indexCount": 378
+  },
+  {
+   "material": 31,
+   "firstIndex": 423399,
+   "indexCount": 960
+  },
+  {
+   "material": 32,
+   "firstIndex": 424359,
+   "indexCount": 1737
+  },
+  {
+   "material": 33,
+   "firstIndex": 426096,
+   "indexCount": 1251
+  },
+  {
+   "material": 34,
+   "firstIndex": 427347,
+   "indexCount": 5340
+  },
+  {
+   "material": 35,
+   "firstIndex": 432687,
+   "indexCount": 552
+  },
+  {
+   "material": 36,
+   "firstIndex": 433239,
+   "indexCount": 360
+  },
+  {
+   "material": 37,
+   "firstIndex": 433599,
+   "indexCount": 25146
+  },
+  {
+   "material": 38,
+   "firstIndex": 458745,
+   "indexCount": 144
+  },
+  {
+   "material": 39,
+   "firstIndex": 458889,
+   "indexCount": 228
+  },
+  {
+   "material": 40,
+   "firstIndex": 459117,
+   "indexCount": 44538
+  },
+  {
+   "material": 41,
+   "firstIndex": 503655,
+   "indexCount": 1092
+  },
+  {
+   "material": 42,
+   "firstIndex": 504747,
+   "indexCount": 42939
+  },
+  {
+   "material": 43,
+   "firstIndex": 547686,
+   "indexCount": 276
+  },
+  {
+   "material": 44,
+   "firstIndex": 547962,
+   "indexCount": 9936
+  },
+  {
+   "material": 45,
+   "firstIndex": 557898,
+   "indexCount": 9648
+  },
+  {
+   "material": 46,
+   "firstIndex": 567546,
+   "indexCount": 3768
+  },
+  {
+   "material": 47,
+   "firstIndex": 571314,
+   "indexCount": 12
+  },
+  {
+   "material": 48,
+   "firstIndex": 571326,
+   "indexCount": 3120
+  },
+  {
+   "material": 49,
+   "firstIndex": 574446,
+   "indexCount": 1056
+  },
+  {
+   "material": 50,
+   "firstIndex": 575502,
+   "indexCount": 3996
+  },
+  {
+   "material": 51,
+   "firstIndex": 579498,
+   "indexCount": 24168
+  },
+  {
+   "material": 52,
+   "firstIndex": 603666,
+   "indexCount": 486
+  },
+  {
+   "material": 53,
+   "firstIndex": 604152,
+   "indexCount": 204
+  },
+  {
+   "material": 54,
+   "firstIndex": 604356,
+   "indexCount": 4512
+  },
+  {
+   "material": 55,
+   "firstIndex": 608868,
+   "indexCount": 3498
+  },
+  {
+   "material": 56,
+   "firstIndex": 612366,
+   "indexCount": 462
+  },
+  {
+   "material": 57,
+   "firstIndex": 612828,
+   "indexCount": 919896
+  },
+  {
+   "material": 58,
+   "firstIndex": 1532724,
+   "indexCount": 7812
+  },
+  {
+   "material": 59,
+   "firstIndex": 1540536,
+   "indexCount": 2946
+  },
+  {
+   "material": 60,
+   "firstIndex": 1543482,
+   "indexCount": 8634
+  },
+  {
+   "material": 61,
+   "firstIndex": 1552116,
+   "indexCount": 432
+  },
+  {
+   "material": 62,
+   "firstIndex": 1552548,
+   "indexCount": 7782
+  },
+  {
+   "material": 63,
+   "firstIndex": 1560330,
+   "indexCount": 62502
+  },
+  {
+   "material": 64,
+   "firstIndex": 1622832,
+   "indexCount": 5436
+  },
+  {
+   "material": 65,
+   "firstIndex": 1628268,
+   "indexCount": 2664
+  },
+  {
+   "material": 66,
+   "firstIndex": 1630932,
+   "indexCount": 65868
+  },
+  {
+   "material": 67,
+   "firstIndex": 1696800,
+   "indexCount": 93576
+  },
+  {
+   "material": 68,
+   "firstIndex": 1790376,
+   "indexCount": 4272
+  },
+  {
+   "material": 69,
+   "firstIndex": 1794648,
+   "indexCount": 40152
+  },
+  {
+   "material": 70,
+   "firstIndex": 1834800,
+   "indexCount": 3525
+  },
+  {
+   "material": 71,
+   "firstIndex": 1838325,
+   "indexCount": 99927
+  },
+  {
+   "material": 72,
+   "firstIndex": 1938252,
+   "indexCount": 2724
+  },
+  {
+   "material": 73,
+   "firstIndex": 1940976,
+   "indexCount": 14547
+  },
+  {
+   "material": 74,
+   "firstIndex": 1955523,
+   "indexCount": 31122
+  },
+  {
+   "material": 75,
+   "firstIndex": 1986645,
+   "indexCount": 123630
+  },
+  {
+   "material": 76,
+   "firstIndex": 2110275,
+   "indexCount": 1410
+  },
+  {
+   "material": 77,
+   "firstIndex": 2111685,
+   "indexCount": 26544
+  },
+  {
+   "material": 78,
+   "firstIndex": 2138229,
+   "indexCount": 7014
+  },
+  {
+   "material": 79,
+   "firstIndex": 2145243,
+   "indexCount": 196401
+  },
+  {
+   "material": 80,
+   "firstIndex": 2341644,
+   "indexCount": 28053
+  },
+  {
+   "material": 81,
+   "firstIndex": 2369697,
+   "indexCount": 5250
+  },
+  {
+   "material": 82,
+   "firstIndex": 2374947,
+   "indexCount": 72
+  },
+  {
+   "material": 83,
+   "firstIndex": 2375019,
+   "indexCount": 12924
+  },
+  {
+   "material": 84,
+   "firstIndex": 2387943,
+   "indexCount": 16878
+  },
+  {
+   "material": 85,
+   "firstIndex": 2404821,
+   "indexCount": 12204
+  },
+  {
+   "material": 86,
+   "firstIndex": 2417025,
+   "indexCount": 1380
+  },
+  {
+   "material": 87,
+   "firstIndex": 2418405,
+   "indexCount": 26430
+  },
+  {
+   "material": 88,
+   "firstIndex": 2444835,
+   "indexCount": 450
+  },
+  {
+   "material": 89,
+   "firstIndex": 2445285,
+   "indexCount": 38712
+  },
+  {
+   "material": 90,
+   "firstIndex": 2483997,
+   "indexCount": 15339
+  },
+  {
+   "material": 91,
+   "firstIndex": 2499336,
+   "indexCount": 126
+  },
+  {
+   "material": 92,
+   "firstIndex": 2499462,
+   "indexCount": 5910
+  },
+  {
+   "material": 93,
+   "firstIndex": 2505372,
+   "indexCount": 69459
+  },
+  {
+   "material": 94,
+   "firstIndex": 2574831,
+   "indexCount": 16626
+  },
+  {
+   "material": 95,
+   "firstIndex": 2591457,
+   "indexCount": 115788
+  },
+  {
+   "material": 96,
+   "firstIndex": 2707245,
+   "indexCount": 150450
+  },
+  {
+   "material": 97,
+   "firstIndex": 2857695,
+   "indexCount": 11724
+  },
+  {
+   "material": 98,
+   "firstIndex": 2869419,
+   "indexCount": 96
+  },
+  {
+   "material": 99,
+   "firstIndex": 2869515,
+   "indexCount": 516
+  },
+  {
+   "material": 100,
+   "firstIndex": 2870031,
+   "indexCount": 1560
+  },
+  {
+   "material": 101,
+   "firstIndex": 2871591,
+   "indexCount": 3120
+  },
+  {
+   "material": 102,
+   "firstIndex": 2874711,
+   "indexCount": 552
+  },
+  {
+   "material": 103,
+   "firstIndex": 2875263,
+   "indexCount": 24
+  },
+  {
+   "material": 104,
+   "firstIndex": 2875287,
+   "indexCount": 138
+  },
+  {
+   "material": 105,
+   "firstIndex": 2875425,
+   "indexCount": 816
+  },
+  {
+   "material": 106,
+   "firstIndex": 2876241,
+   "indexCount": 3396
+  },
+  {
+   "material": 107,
+   "firstIndex": 2879637,
+   "indexCount": 960
+  },
+  {
+   "material": 108,
+   "firstIndex": 2880597,
+   "indexCount": 1152
+  },
+  {
+   "material": 109,
+   "firstIndex": 2881749,
+   "indexCount": 1722
+  },
+  {
+   "material": 110,
+   "firstIndex": 2883471,
+   "indexCount": 126
+  },
+  {
+   "material": 111,
+   "firstIndex": 2883597,
+   "indexCount": 7008
+  },
+  {
+   "material": 112,
+   "firstIndex": 2890605,
+   "indexCount": 1923
+  },
+  {
+   "material": 113,
+   "firstIndex": 2892528,
+   "indexCount": 2286
+  },
+  {
+   "material": 114,
+   "firstIndex": 2894814,
+   "indexCount": 59040
+  },
+  {
+   "material": 115,
+   "firstIndex": 2953854,
+   "indexCount": 21873
+  },
+  {
+   "material": 116,
+   "firstIndex": 2975727,
+   "indexCount": 16482
+  },
+  {
+   "material": 117,
+   "firstIndex": 2992209,
+   "indexCount": 6372
+  },
+  {
+   "material": 118,
+   "firstIndex": 2998581,
+   "indexCount": 35298
+  },
+  {
+   "material": 119,
+   "firstIndex": 3033879,
+   "indexCount": 18552
+  },
+  {
+   "material": 120,
+   "firstIndex": 3052431,
+   "indexCount": 10041
+  },
+  {
+   "material": 121,
+   "firstIndex": 3062472,
+   "indexCount": 76155
+  },
+  {
+   "material": 122,
+   "firstIndex": 3138627,
+   "indexCount": 39918
+  },
+  {
+   "material": 123,
+   "firstIndex": 3178545,
+   "indexCount": 106542
+  },
+  {
+   "material": 124,
+   "firstIndex": 3285087,
+   "indexCount": 63894
+  },
+  {
+   "material": 125,
+   "firstIndex": 3348981,
+   "indexCount": 143496
+  },
+  {
+   "material": 126,
+   "firstIndex": 3492477,
+   "indexCount": 32805
+  },
+  {
+   "material": 127,
+   "firstIndex": 3525282,
+   "indexCount": 210
+  },
+  {
+   "material": 128,
+   "firstIndex": 3525492,
+   "indexCount": 324
+  },
+  {
+   "material": 129,
+   "firstIndex": 3525816,
+   "indexCount": 473655
+  },
+  {
+   "material": 130,
+   "firstIndex": 3999471,
+   "indexCount": 35877
+  },
+  {
+   "material": 131,
+   "firstIndex": 4035348,
+   "indexCount": 276
+  }
+ ],
+ "materials": [
+  {
+   "name": "Stringlights",
+   "baseColor": "textures/Stringlights_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Stringlights_Normal.webp",
+   "metallicRoughness": "textures/Stringlights_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_StringLights_01_Orange_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_Orange_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_Orange_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_Orange_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_Orange_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Paris_StringLights_01_Blue_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_Blue_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_Blue_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_Blue_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_Blue_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Paris_StringLights_01_White_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_White_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_White_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_White_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_White_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Paris_StringLights_01_Pink_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_Pink_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_Pink_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_Pink_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_Pink_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Paris_StringLights_01_Red_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_Red_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_Red_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_Red_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_Red_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Paris_StringLights_01_Green_Color_Emissive",
+   "baseColor": "textures/Paris_StringLights_01_Green_Color_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_Green_Color_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_Green_Color_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Paris_StringLights_01_Green_Color_Emissive_Emissive.webp"
+  },
+  {
+   "name": "MASTER_Bistro_Main_Door",
+   "baseColor": "textures/MASTER_Bistro_Main_Door_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Bistro_Main_Door_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Bistro_Main_Door_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Curbstones",
+   "baseColor": "textures/Pavement_Curbstones_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Curbstones_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Curbstones_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Manhole_Cover",
+   "baseColor": "textures/Pavement_Manhole_Cover_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Manhole_Cover_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Manhole_Cover_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_Wet_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobblestone_Wet_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_Wet_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_Wet_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Focus",
+   "baseColor": "textures/MASTER_Focus_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Focus_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Focus_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Emissive_StreetLight",
+   "baseColor": "textures/Emissive_StreetLight_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Emissive_StreetLight_Normal.webp",
+   "metallicRoughness": "textures/Emissive_StreetLight_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Emissive_StreetLight_Emissive.webp"
+  },
+  {
+   "name": "Spotlight_Glass_Emissive",
+   "baseColor": "textures/Spotlight_Glass_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Spotlight_Glass_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Spotlight_Glass_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Spotlight_Glass_Emissive_Emissive.webp"
+  },
+  {
+   "name": "LanternEmissive",
+   "baseColor": "textures/LanternEmissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/LanternEmissive_Normal.webp",
+   "metallicRoughness": "textures/LanternEmissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Trashcan",
+   "baseColor": "textures/Trashcan_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Trashcan_Normal.webp",
+   "metallicRoughness": "textures/Trashcan_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Banner_Metal",
+   "baseColor": "textures/Banner_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Banner_Metal_Normal.webp",
+   "metallicRoughness": "textures/Banner_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Spotlight_Main",
+   "baseColor": "textures/Spotlight_Main_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Spotlight_Main_Normal.webp",
+   "metallicRoughness": "textures/Spotlight_Main_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Spotlight_Emissive",
+   "baseColor": "textures/Spotlight_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Spotlight_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Spotlight_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_TrafficSign_A",
+   "baseColor": "textures/Paris_TrafficSign_A_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_TrafficSign_A_Normal.webp",
+   "metallicRoughness": "textures/Paris_TrafficSign_A_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_Table_Terrace",
+   "baseColor": "textures/Paris_Table_Terrace_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_Table_Terrace_Normal.webp",
+   "metallicRoughness": "textures/Paris_Table_Terrace_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_StreetSign_01",
+   "baseColor": "textures/Paris_StreetSign_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StreetSign_01_Normal.webp",
+   "metallicRoughness": "textures/Paris_StreetSign_01_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_StreetPivot",
+   "baseColor": "textures/Paris_StreetPivot_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StreetPivot_Normal.webp",
+   "metallicRoughness": "textures/Paris_StreetPivot_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Streetlight_Metal",
+   "baseColor": "textures/Streetlight_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Streetlight_Metal_Normal.webp",
+   "metallicRoughness": "textures/Streetlight_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_StringLights_01_White_Color",
+   "baseColor": "textures/Paris_StringLights_01_White_Color_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_StringLights_01_White_Color_Normal.webp",
+   "metallicRoughness": "textures/Paris_StringLights_01_White_Color_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Streetlight_Support_Bulb",
+   "baseColor": "textures/Streetlight_Support_Bulb_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Streetlight_Support_Bulb_Normal.webp",
+   "metallicRoughness": "textures/Streetlight_Support_Bulb_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Streetlight_Chains",
+   "baseColor": "textures/Streetlight_Chains_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Streetlight_Chains_Normal.webp",
+   "metallicRoughness": "textures/Streetlight_Chains_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Concrete3",
+   "baseColor": "textures/Concrete3_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Concrete3_Normal.webp",
+   "metallicRoughness": "textures/Concrete3_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Brick_Small_Red_BLENDSHADER",
+   "baseColor": "textures/MASTER_Brick_Small_Red_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Brick_Small_Red_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Brick_Small_Red_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Ground_Wet",
+   "baseColor": "textures/Pavement_Ground_Wet_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Ground_Wet_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Ground_Wet_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobble_Leaves_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobble_Leaves_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobble_Leaves_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobble_Leaves_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_01_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobblestone_01_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_01_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_01_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_Wet_Leaves_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobblestone_Wet_Leaves_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_Wet_Leaves_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_Wet_Leaves_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_Small_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobblestone_Small_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_Small_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_Small_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_Big_BLENDSHADER",
+   "baseColor": "textures/Pavement_Cobblestone_Big_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_Big_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_Big_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Brick_BLENDSHADER",
+   "baseColor": "textures/Pavement_Brick_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Brick_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Brick_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Pavement_Cobblestone_02",
+   "baseColor": "textures/Pavement_Cobblestone_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Pavement_Cobblestone_02_Normal.webp",
+   "metallicRoughness": "textures/Pavement_Cobblestone_02_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Sidewalkbarrier",
+   "baseColor": "textures/Sidewalkbarrier_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Sidewalkbarrier_Normal.webp",
+   "metallicRoughness": "textures/Sidewalkbarrier_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Shopsign_Pharmacy_Emissive",
+   "baseColor": "textures/Shopsign_Pharmacy_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Shopsign_Pharmacy_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Shopsign_Pharmacy_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Shopsign_Pharmacy_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Shopsign_Book_Store_Emissive",
+   "baseColor": "textures/Shopsign_Book_Store_Emissive_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Shopsign_Book_Store_Emissive_Normal.webp",
+   "metallicRoughness": "textures/Shopsign_Book_Store_Emissive_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": "textures/Shopsign_Book_Store_Emissive_Emissive.webp"
+  },
+  {
+   "name": "Antenna_Metal",
+   "baseColor": "textures/Antenna_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Antenna_Metal_Normal.webp",
+   "metallicRoughness": "textures/Antenna_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Shopsign_Bakery",
+   "baseColor": "textures/Shopsign_Bakery_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Shopsign_Bakery_Normal.webp",
+   "metallicRoughness": "textures/Shopsign_Bakery_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Metal",
+   "baseColor": "textures/MASTER_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Metal_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Shopsign_Ties_Shop",
+   "baseColor": "textures/Shopsign_Ties_Shop_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Shopsign_Ties_Shop_Normal.webp",
+   "metallicRoughness": "textures/Shopsign_Ties_Shop_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Plantpots",
+   "baseColor": "textures/Plantpots_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Plantpots_Normal.webp",
+   "metallicRoughness": "textures/Plantpots_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "NapkinHolder",
+   "baseColor": "textures/NapkinHolder_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/NapkinHolder_Normal.webp",
+   "metallicRoughness": "textures/NapkinHolder_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MenuSign_02_Mesh",
+   "baseColor": "textures/MenuSign_02_Mesh_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MenuSign_02_Mesh_Normal.webp",
+   "metallicRoughness": "textures/MenuSign_02_Mesh_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MenuSign_02_Glass",
+   "baseColor": "textures/MenuSign_02_Glass_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MenuSign_02_Glass_Normal.webp",
+   "metallicRoughness": "textures/MenuSign_02_Glass_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MenuSign_01",
+   "baseColor": "textures/MenuSign_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MenuSign_01_Normal.webp",
+   "metallicRoughness": "textures/MenuSign_01_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Balcony_Concrete",
+   "baseColor": "textures/Balcony_Concrete_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Balcony_Concrete_Normal.webp",
+   "metallicRoughness": "textures/Balcony_Concrete_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Balcony_Trims",
+   "baseColor": "textures/Balcony_Trims_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Balcony_Trims_Normal.webp",
+   "metallicRoughness": "textures/Balcony_Trims_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Balcony_Ornaments",
+   "baseColor": "textures/Balcony_Ornaments_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Balcony_Ornaments_Normal.webp",
+   "metallicRoughness": "textures/Balcony_Ornaments_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Balcony_Green_Wood",
+   "baseColor": "textures/Balcony_Green_Wood_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Balcony_Green_Wood_Normal.webp",
+   "metallicRoughness": "textures/Balcony_Green_Wood_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Glass_Dirty_MASKED",
+   "baseColor": "textures/MASTER_Glass_Dirty_MASKED_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Glass_Dirty_MASKED_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Glass_Dirty_MASKED_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_LiquorBottle_01_Glass_Wine",
+   "baseColor": "textures/Paris_LiquorBottle_01_Glass_Wine_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_LiquorBottle_01_Glass_Wine_Normal.webp",
+   "metallicRoughness": "textures/Paris_LiquorBottle_01_Glass_Wine_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_LiquorBottle_01_Caps",
+   "baseColor": "textures/Paris_LiquorBottle_01_Caps_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_LiquorBottle_01_Caps_Normal.webp",
+   "metallicRoughness": "textures/Paris_LiquorBottle_01_Caps_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_LiquorBottle_01_Labels",
+   "baseColor": "textures/Paris_LiquorBottle_01_Labels_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_LiquorBottle_01_Labels_Normal.webp",
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Paris_Flowers",
+   "baseColor": "textures/Foliage_Paris_Flowers_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Paris_Flowers_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Paris_Flowers_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Flowers.DoubleSided",
+   "baseColor": "textures/Foliage_Flowers_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Flowers_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Flowers_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ElectricBox",
+   "baseColor": "textures/ElectricBox_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/ElectricBox_Normal.webp",
+   "metallicRoughness": "textures/ElectricBox_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Concrete",
+   "baseColor": "textures/Concrete_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Concrete_Normal.webp",
+   "metallicRoughness": "textures/Concrete_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Concrete_Striped",
+   "baseColor": "textures/Concrete_Striped_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Concrete_Striped_Normal.webp",
+   "metallicRoughness": "textures/Concrete_Striped_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Concrete2",
+   "baseColor": "textures/Concrete2_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Concrete2_Normal.webp",
+   "metallicRoughness": "textures/Concrete2_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Black_Metal",
+   "baseColor": "textures/MASTER_Black_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Black_Metal_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Black_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Chimneys_Metal",
+   "baseColor": "textures/Chimneys_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Chimneys_Metal_Normal.webp",
+   "metallicRoughness": "textures/Chimneys_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Plaster",
+   "baseColor": "textures/Plaster_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Plaster_Normal.webp",
+   "metallicRoughness": "textures/Plaster_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Paris_Chair_01",
+   "baseColor": "textures/Paris_Chair_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Paris_Chair_01_Normal.webp",
+   "metallicRoughness": "textures/Paris_Chair_01_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Grain_Metal",
+   "baseColor": "textures/MASTER_Grain_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Grain_Metal_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Grain_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Curtains",
+   "baseColor": "textures/MASTER_Curtains_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Curtains_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Curtains_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Plaster",
+   "baseColor": "textures/MASTER_Concrete_Plaster_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Plaster_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Plaster_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Roofing_Shingle_Grey",
+   "baseColor": "textures/MASTER_Roofing_Shingle_Grey_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Roofing_Shingle_Grey_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Roofing_Shingle_Grey_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Painted_Green",
+   "baseColor": "textures/MASTER_Wood_Painted_Green_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Painted_Green_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Painted_Green_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Room_Interior",
+   "baseColor": "textures/MASTER_Room_Interior_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Room_Interior_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Room_Interior_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Brick_Large_Beige_BLENDSHADER",
+   "baseColor": "textures/MASTER_Brick_Large_Beige_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Brick_Large_Beige_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Brick_Large_Beige_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Doors",
+   "baseColor": "textures/MASTER_Doors_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Doors_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Doors_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete",
+   "baseColor": "textures/MASTER_Concrete_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Forge_Metal",
+   "baseColor": "textures/MASTER_Forge_Metal_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Forge_Metal_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Forge_Metal_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Brown",
+   "baseColor": "textures/MASTER_Wood_Brown_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Brown_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Brown_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Grooved",
+   "baseColor": "textures/MASTER_Concrete_Grooved_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Grooved_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Grooved_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Smooth",
+   "baseColor": "textures/MASTER_Concrete_Smooth_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Smooth_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Smooth_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Plaster1_BLENDSHADER",
+   "baseColor": "textures/MASTER_Concrete_Plaster1_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Plaster1_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Plaster1_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Plastic",
+   "baseColor": "textures/MASTER_Plastic_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Plastic_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Plastic_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Frosted_Glass",
+   "baseColor": "textures/MASTER_Frosted_Glass_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Frosted_Glass_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Frosted_Glass_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Awning_Fabric_Red",
+   "baseColor": "textures/MASTER_Awning_Fabric_Red_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Awning_Fabric_Red_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Awning_Fabric_Red_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Boulangerie",
+   "baseColor": "textures/MASTER_Boulangerie_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Boulangerie_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Boulangerie_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Awning_Beams",
+   "baseColor": "textures/MASTER_Awning_Beams_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Awning_Beams_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Awning_Beams_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Roofing_Metal_01",
+   "baseColor": "textures/MASTER_Roofing_Metal_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Roofing_Metal_01_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Roofing_Metal_01_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Details_Dark",
+   "baseColor": "textures/MASTER_Details_Dark_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Details_Dark_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Details_Dark_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Rollup_Door",
+   "baseColor": "textures/MASTER_Rollup_Door_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Rollup_Door_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Rollup_Door_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Building_Details",
+   "baseColor": "textures/MASTER_Building_Details_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Building_Details_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Building_Details_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Painted_Cyan",
+   "baseColor": "textures/MASTER_Wood_Painted_Cyan_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Painted_Cyan_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Painted_Cyan_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Glass_Dirty",
+   "baseColor": "textures/MASTER_Glass_Dirty_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Glass_Dirty_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Glass_Dirty_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Awning_Fabric_Cyan",
+   "baseColor": "textures/MASTER_Awning_Fabric_Cyan_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Awning_Fabric_Cyan_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Awning_Fabric_Cyan_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Painted3",
+   "baseColor": "textures/MASTER_Wood_Painted3_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Painted3_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Painted3_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Bronze_BLENDSHADER",
+   "baseColor": "textures/MASTER_Bronze_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Bronze_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Bronze_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Painted_Green_BLENDSHADER",
+   "baseColor": "textures/MASTER_Wood_Painted_Green_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Painted_Green_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Painted_Green_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Smooth_BLENDSHADER",
+   "baseColor": "textures/MASTER_Concrete_Smooth_BLENDSHADER_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Smooth_BLENDSHADER_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Smooth_BLENDSHADER_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Book_Covers",
+   "baseColor": "textures/MASTER_Book_Covers_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Book_Covers_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Book_Covers_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_White",
+   "baseColor": "textures/MASTER_Concrete_White_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_White_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_White_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Brick_Small_Red",
+   "baseColor": "textures/MASTER_Brick_Small_Red_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Brick_Small_Red_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Brick_Small_Red_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Brick_Large_White",
+   "baseColor": "textures/MASTER_Brick_Large_White_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Brick_Large_White_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Brick_Large_White_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Light_Bulb",
+   "baseColor": "textures/MASTER_Light_Bulb_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Light_Bulb_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Light_Bulb_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Glass_Exterior",
+   "baseColor": "textures/MASTER_Glass_Exterior_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Glass_Exterior_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Glass_Exterior_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Side_Letters",
+   "baseColor": "textures/MASTER_Side_Letters_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Side_Letters_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Side_Letters_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete1",
+   "baseColor": "textures/MASTER_Concrete1_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete1_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete1_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Focus_Ornament",
+   "baseColor": "textures/MASTER_Focus_Ornament_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Focus_Ornament_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Focus_Ornament_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Metal_Pipe",
+   "baseColor": "textures/MASTER_Metal_Pipe_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Metal_Pipe_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Metal_Pipe_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Wood_Polished",
+   "baseColor": "textures/MASTER_Wood_Polished_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Wood_Polished_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Wood_Polished_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Concrete_Yellow",
+   "baseColor": "textures/MASTER_Concrete_Yellow_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Concrete_Yellow_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Concrete_Yellow_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Roofing_Shingle_Green",
+   "baseColor": "textures/MASTER_Roofing_Shingle_Green_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Roofing_Shingle_Green_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Roofing_Shingle_Green_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "MASTER_Trim_Cornice",
+   "baseColor": "textures/MASTER_Trim_Cornice_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/MASTER_Trim_Cornice_Normal.webp",
+   "metallicRoughness": "textures/MASTER_Trim_Cornice_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Bollards",
+   "baseColor": "textures/Bollards_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Bollards_Normal.webp",
+   "metallicRoughness": "textures/Bollards_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Bistro_Sign_Main",
+   "baseColor": "textures/Bistro_Sign_Main_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Bistro_Sign_Main_Normal.webp",
+   "metallicRoughness": "textures/Bistro_Sign_Main_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Bistro_Sign_Letters",
+   "baseColor": "textures/Bistro_Sign_Letters_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Bistro_Sign_Letters_Normal.webp",
+   "metallicRoughness": "textures/Bistro_Sign_Letters_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Awnings_Hotel_Fabric",
+   "baseColor": "textures/Awnings_Hotel_Fabric_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Awnings_Hotel_Fabric_Normal.webp",
+   "metallicRoughness": "textures/Awnings_Hotel_Fabric_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Awnings_Fabric",
+   "baseColor": "textures/Awnings_Fabric_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Awnings_Fabric_Normal.webp",
+   "metallicRoughness": "textures/Awnings_Fabric_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Awnings_Beams",
+   "baseColor": "textures/Awnings_Beams_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Awnings_Beams_Normal.webp",
+   "metallicRoughness": "textures/Awnings_Beams_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Ashtray",
+   "baseColor": "textures/Ashtray_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Ashtray_Normal.webp",
+   "metallicRoughness": "textures/Ashtray_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Antenna_Plastic_Blue",
+   "baseColor": "textures/Antenna_Plastic_Blue_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Antenna_Plastic_Blue_Normal.webp",
+   "metallicRoughness": "textures/Antenna_Plastic_Blue_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Antenna_Plastic",
+   "baseColor": "textures/Antenna_Plastic_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Antenna_Plastic_Normal.webp",
+   "metallicRoughness": "textures/Antenna_Plastic_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Linde_Tree_Large_Trunk",
+   "baseColor": "textures/Foliage_Linde_Tree_Large_Trunk_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Linde_Tree_Large_Trunk_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Linde_Tree_Large_Trunk_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Linde_Tree_Large_Orange_Leaves.DoubleSided",
+   "baseColor": "textures/Foliage_Linde_Tree_Large_Orange_Leaves_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Linde_Tree_Large_Orange_Leaves_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Linde_Tree_Large_Orange_Leaves_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Linde_Tree_Large_Green_Leaves.DoubleSided",
+   "baseColor": "textures/Foliage_Linde_Tree_Large_Green_Leaves_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Linde_Tree_Large_Green_Leaves_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Linde_Tree_Large_Green_Leaves_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Ivy_branches",
+   "baseColor": "textures/Foliage_Ivy_branches_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Ivy_branches_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Ivy_branches_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Ivy_leaf_a.DoubleSided",
+   "baseColor": "textures/Foliage_Ivy_leaf_a_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Ivy_leaf_a_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Ivy_leaf_a_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Bux_Hedges46.DoubleSided",
+   "baseColor": "textures/Foliage_Bux_Hedges46_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Bux_Hedges46_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Bux_Hedges46_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Vespa",
+   "baseColor": "textures/Vespa_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Vespa_Normal.webp",
+   "metallicRoughness": "textures/Vespa_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Vespa_Odometer",
+   "baseColor": "textures/Vespa_Odometer_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Vespa_Odometer_Normal.webp",
+   "metallicRoughness": "textures/Vespa_Odometer_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Vespa_Odometer_Glass",
+   "baseColor": "textures/Vespa_Odometer_Glass_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Vespa_Odometer_Glass_Normal.webp",
+   "metallicRoughness": "textures/Vespa_Odometer_Glass_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Leaves.DoubleSided",
+   "baseColor": "textures/Foliage_Leaves_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Leaves_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Leaves_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Foliage_Trunk",
+   "baseColor": "textures/Foliage_Trunk_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Foliage_Trunk_Normal.webp",
+   "metallicRoughness": "textures/Foliage_Trunk_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Vespa_Headlight",
+   "baseColor": "textures/Vespa_Headlight_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Vespa_Headlight_Normal.webp",
+   "metallicRoughness": "textures/Vespa_Headlight_Specular.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  }
+ ]
+}

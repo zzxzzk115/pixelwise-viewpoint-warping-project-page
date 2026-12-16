@@ -206,7 +206,8 @@ fn fsMain(in : VSOut, @builtin(front_facing) front : bool) -> GBufferOut {
 
   var o : GBufferOut;
   o.albedo = vec4<f32>(albedo.rgb, 1.0);
-  o.normal = vec4<f32>(n, 1.0);
+  // WebGPU: the normal target is unsigned (rgb10a2unorm), so the normal is stored as 0.5 n + 0.5.
+  o.normal = vec4<f32>(n * 0.5 + 0.5, 1.0);
   // Emissive is an sRGB texture modulated by the linear glTF factor (emissive.w: texture bound).
   var emissive = material.emissive.rgb;
   if (material.emissive.w > 0.5) { emissive *= srgbToLinear(emissiveSample.rgb); }
@@ -253,7 +254,7 @@ fn vsEmitter(@builtin(vertex_index) vid : u32) -> EmitterOut {
 fn fsEmitter(in : EmitterOut) -> GBufferOut {
   var o : GBufferOut;
   o.albedo = vec4<f32>(0.0, 0.0, 0.0, 1.0);
-  o.normal = vec4<f32>(0.0);
+  o.normal = vec4<f32>(0.5, 0.5, 0.5, 0.0); // the zero normal, encoded
   o.emissive = vec4<f32>(in.emissive, 1.0);
   o.mrao = vec4<f32>(0.0, 1.0, 0.0, 0.25);
   return o;
@@ -352,7 +353,7 @@ fn fsMain(in : FullscreenOut) -> @location(0) vec4<f32> {
   let size = vec2<f32>(textureDimensions(depthTex));
   let texel = 1.0 / size;
   let center = viewPositionFromDepth(depth, in.uv);
-  let worldNormal = textureSampleLevel(normalTex, linearClamp, in.uv, 0.0).xyz;
+  let worldNormal = textureSampleLevel(normalTex, linearClamp, in.uv, 0.0).xyz * 2.0 - 1.0;
   let n = normalize((view.view * vec4<f32>(worldNormal, 0.0)).xyz);
   let radiusPixels = min(abs(RADIUS / max(abs(center.z), 1e-4)), MAX_RADIUS_PIXELS);
   let stepSize = radiusPixels / f32(STEPS + 1);
@@ -470,6 +471,10 @@ fn evalBRDF(s : Surface, n : vec3<f32>, v : vec3<f32>, l : vec3<f32>) -> vec3<f3
 // Shadow visibility (1 = lit) of a light-clip-space position, with 3x3 percentage-closer
 // filtering. Clip space is Y-up with depth in [0, 1]. Positions outside the light frustum are
 // lit.
+// WebGPU: LITE_SHADOW, the lighter rendering for phones, takes a single sample, which the
+// comparison sampler filters over 2x2 texels, instead of the 3x3 kernel. Reference only; see the
+// repository for the implementation.
+override LITE_SHADOW : bool = false;
 fn sampleShadowVisibility(lightClip : vec4<f32>) -> f32 {
   if (lightClip.w <= 0.0) { return 1.0; }
   let ndc = lightClip.xyz / lightClip.w;
@@ -477,6 +482,7 @@ fn sampleShadowVisibility(lightClip : vec4<f32>) -> f32 {
   if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) || ndc.z < 0.0 || ndc.z > 1.0) { return 1.0; }
   let texel = 1.0 / vec2<f32>(textureDimensions(shadowMap));
   let refDepth = ndc.z - max(lights.direction.w, 0.0);
+  if (LITE_SHADOW) { return textureSampleCompareLevel(shadowMap, shadowSampler, uv, refDepth); }
   var visibility = 0.0;
   for (var y = -1; y <= 1; y++) {
     for (var x = -1; x <= 1; x++) {
@@ -554,9 +560,9 @@ fn clipQuadToHorizon(L : ptr<function, array<vec3<f32>, 5>>) -> i32 {
   return count;
 }
 
-// Integrates the transformed cosine over the quad as seen from position. The identity matrix
-// gives the diffuse (clamped cosine) integral.
-fn evaluateLtc(n : vec3<f32>, v : vec3<f32>, p : vec3<f32>, minvIn : mat3x3<f32>, pts : array<vec3<f32>, 4>, twoSided : bool) -> f32 {
+// The shading frame of evaluateLtc: rows t1, t2, n (transposed storage), with t1 the view
+// direction projected onto the surface.
+fn ltcBasis(n : vec3<f32>, v : vec3<f32>) -> mat3x3<f32> {
   var t1 = v - n * dot(v, n);
   if (dot(t1, t1) <= 1e-12) {
     let axis = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), abs(n.z) < 0.999);
@@ -564,10 +570,18 @@ fn evaluateLtc(n : vec3<f32>, v : vec3<f32>, p : vec3<f32>, minvIn : mat3x3<f32>
   }
   t1 = safeNormalize(t1);
   let t2 = cross(n, t1);
-  let worldToBasis = mat3x3<f32>(t1, t2, n); // rows t1, t2, n (transposed storage)
-  let minv = worldToBasis * minvIn;          // mul(inverseMatrix, worldToBasis)
+  return mat3x3<f32>(t1, t2, n);
+}
+
+// Integrates the transformed cosine over the quad, given as its corners relative to the shading
+// point already transformed by mul(inverseMatrix, worldToBasis) (evaluateLtc of ltc.slang after
+// the transform). The identity inverse matrix gives the diffuse (clamped cosine) integral.
+// WebGPU: the transform is applied by the caller, once per pixel instead of once per light and
+// lobe, and a quad with no corner above the horizon is skipped there; both give the same result.
+// Reference only; see the repository for the implementation.
+fn evaluateLtc(corners : array<vec3<f32>, 4>, twoSided : bool) -> f32 {
   var L : array<vec3<f32>, 5>;
-  for (var i = 0; i < 4; i++) { L[i] = (pts[i] - p) * minv; }
+  for (var i = 0; i < 4; i++) { L[i] = corners[i]; }
   L[4] = vec3<f32>(0.0);
   let count = clipQuadToHorizon(&L);
   if (count == 0) { return 0.0; }
@@ -595,7 +609,8 @@ fn evalAreaLtc(s : Surface, n : vec3<f32>, v : vec3<f32>, p : vec3<f32>) -> vec3
   // Rows of the matrix as used with mul(M, v): (t1.x, 0, t1.z), (0, 1, 0), (t1.y, 0, t1.w),
   // stored transposed.
   let minv = mat3x3<f32>(vec3<f32>(t1.x, 0.0, t1.z), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(t1.y, 0.0, t1.w));
-  let identity = mat3x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
+  let basis = ltcBasis(n, v);
+  let specToLtc = basis * minv; // mul(inverseMatrix, worldToBasis); the diffuse lobe uses basis
   var color = vec3<f32>(0.0);
   for (var i = 0u; i < lights.areaCount; i++) {
     let a = lights.areas[i];
@@ -604,8 +619,23 @@ fn evalAreaLtc(s : Surface, n : vec3<f32>, v : vec3<f32>, p : vec3<f32>) -> vec3
     let W = a.vPadding.xyz;
     let pts = array<vec3<f32>, 4>(c - U - W, c + U - W, c + U + W, c - U + W);
     let twoSided = a.uTwoSided.w > 0.5;
-    let spec = evaluateLtc(n, v, p, minv, pts, twoSided) * (f0 * t2.x + (1.0 - f0) * t2.y);
-    let diff = evaluateLtc(n, v, p, identity, pts, twoSided) * s.baseColor;
+    // Each lobe sees the quad in its own space; one with no corner above the horizon there is
+    // clipped away entirely (clipQuadToHorizon returns 0), so its evaluation is skipped.
+    var cs : array<vec3<f32>, 4>;
+    var cd : array<vec3<f32>, 4>;
+    var specAbove = false;
+    var diffAbove = false;
+    for (var k = 0; k < 4; k++) {
+      let r = pts[k] - p;
+      cs[k] = r * specToLtc;
+      cd[k] = r * basis;
+      specAbove = specAbove || cs[k].z > 0.0;
+      diffAbove = diffAbove || cd[k].z > 0.0;
+    }
+    var spec = vec3<f32>(0.0);
+    var diff = vec3<f32>(0.0);
+    if (specAbove) { spec = evaluateLtc(cs, twoSided) * (f0 * t2.x + (1.0 - f0) * t2.y); }
+    if (diffAbove) { diff = evaluateLtc(cd, twoSided) * s.baseColor; }
     color += a.posIntensity.w * a.color.rgb * (spec + diff);
   }
   // Ambient occlusion is not applied to this direct term.
@@ -643,11 +673,13 @@ fn fsMain(in : FullscreenOut) -> @location(0) vec4<f32> {
   }
 
   let albedo = textureLoad(gAlbedo, pix, 0).rgb;
-  let normal = textureLoad(gNormal, pix, 0).xyz;
+  let encodedNormal = textureLoad(gNormal, pix, 0).xyz * 2.0 - 1.0;
   let emissive = textureLoad(gEmissive, pix, 0).rgb;
   let mrao = textureLoad(gMrao, pix, 0);
-  // A zero normal marks emissive-only surfaces (area light quads).
-  if (length(normal) < 1e-5) { return vec4<f32>(emissive, 1.0); }
+  // A zero normal marks emissive-only surfaces (area light quads). Stored in 10 bits, it decodes
+  // to about 0.001; a surface normal has length 1.
+  if (length(encodedNormal) < 0.5) { return vec4<f32>(emissive, 1.0); }
+  let normal = normalize(encodedNormal);
 
   let worldH = view.invViewProj * vec4<f32>(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0, depth, 1.0);
   let fragPos = worldH.xyz / worldH.w;

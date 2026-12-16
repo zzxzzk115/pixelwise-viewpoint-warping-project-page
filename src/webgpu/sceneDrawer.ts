@@ -23,9 +23,9 @@ export type PassTimer = (
 
 // Intermediate targets of the deferred renderer, for the debug views.
 export interface SceneDebugTargets {
-  albedo: GPUTexture;   // rgba16float, linear base color
-  normal: GPUTexture;   // rgba16float, world-space normal (zero for emitters and the sky)
-  emissive: GPUTexture; // rgba16float, linear emission
+  albedo: GPUTexture;   // rgba8unorm-srgb, linear base color
+  normal: GPUTexture;   // rgb10a2unorm, world-space normal as 0.5 n + 0.5 (n zero for emitters and the sky)
+  emissive: GPUTexture; // rg11b10ufloat (rgba16float without that renderable format), linear emission
   material: GPUTexture; // rgba8unorm: metallic, roughness
   ao: GPUTexture;       // r8unorm, HBAO before the blur of the lighting pass
 }
@@ -35,9 +35,14 @@ export interface SceneDrawer {
   readonly far: number;
   // Whether the scene draws a sky (--sky): enables the sky passes of the warp.
   readonly sky: boolean;
+  // Changes whenever what render() draws changes (lights, sky, environment map), so that the
+  // renderer can reuse a frame while nothing changed.
+  readonly version: number;
   // Receives the shared environment map once it has loaded.
   setSkyMap?(map: GPUTexture): void;
-  render(encoder: GPUCommandEncoder, eye: EyeTarget, timer?: PassTimer): void;
+  // With skip, the eye keeps its last image: the passes are only registered with the timer, as
+  // reused.
+  render(encoder: GPUCommandEncoder, eye: EyeTarget, timer?: PassTimer, options?: { skip?: boolean }): void;
   // The intermediate targets of the last render of an eye, for the debug views; null before the
   // eye was rendered.
   debugTargets?(eye: EyeTarget): SceneDebugTargets | null;

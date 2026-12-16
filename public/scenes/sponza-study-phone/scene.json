@@ -1,0 +1,1442 @@
+{
+ "source": "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0), arranged as the intel-sponza-study profile",
+ "camera": {
+  "eye": [
+   6.885,
+   1.394,
+   0.155
+  ],
+  "target": [
+   3.98,
+   1.21,
+   -0.58
+  ],
+  "fovYDeg": 70
+ },
+ "sunDirection": [
+  0.09,
+  -0.9,
+  0
+ ],
+ "vertexCount": 900523,
+ "indexCount": 2816196,
+ "vertexBytes": 21612552,
+ "boundsMin": [
+  -16.245574831962585,
+  -1.1311349868774414,
+  -9.402087539434433
+ ],
+ "boundsExtent": [
+  36.24687957763672,
+  19.888364553451538,
+  23.76602014899254
+ ],
+ "draws": [
+  {
+   "material": 0,
+   "firstIndex": 0,
+   "indexCount": 12162
+  },
+  {
+   "material": 1,
+   "firstIndex": 12162,
+   "indexCount": 85350
+  },
+  {
+   "material": 2,
+   "firstIndex": 97512,
+   "indexCount": 216549
+  },
+  {
+   "material": 3,
+   "firstIndex": 314061,
+   "indexCount": 2244
+  },
+  {
+   "material": 4,
+   "firstIndex": 316305,
+   "indexCount": 4728
+  },
+  {
+   "material": 5,
+   "firstIndex": 321033,
+   "indexCount": 37908
+  },
+  {
+   "material": 6,
+   "firstIndex": 358941,
+   "indexCount": 975
+  },
+  {
+   "material": 7,
+   "firstIndex": 359916,
+   "indexCount": 10575
+  },
+  {
+   "material": 8,
+   "firstIndex": 370491,
+   "indexCount": 1008
+  },
+  {
+   "material": 9,
+   "firstIndex": 371499,
+   "indexCount": 1872
+  },
+  {
+   "material": 10,
+   "firstIndex": 373371,
+   "indexCount": 10533
+  },
+  {
+   "material": 11,
+   "firstIndex": 383904,
+   "indexCount": 60
+  },
+  {
+   "material": 12,
+   "firstIndex": 383964,
+   "indexCount": 2925
+  },
+  {
+   "material": 13,
+   "firstIndex": 386889,
+   "indexCount": 612
+  },
+  {
+   "material": 14,
+   "firstIndex": 387501,
+   "indexCount": 28857
+  },
+  {
+   "material": 15,
+   "firstIndex": 416358,
+   "indexCount": 2166
+  },
+  {
+   "material": 16,
+   "firstIndex": 418524,
+   "indexCount": 7965
+  },
+  {
+   "material": 17,
+   "firstIndex": 426489,
+   "indexCount": 21063
+  },
+  {
+   "material": 18,
+   "firstIndex": 447552,
+   "indexCount": 5496
+  },
+  {
+   "material": 19,
+   "firstIndex": 453048,
+   "indexCount": 7995
+  },
+  {
+   "material": 20,
+   "firstIndex": 461043,
+   "indexCount": 18822
+  },
+  {
+   "material": 21,
+   "firstIndex": 479865,
+   "indexCount": 3348
+  },
+  {
+   "material": 22,
+   "firstIndex": 483213,
+   "indexCount": 2748
+  },
+  {
+   "material": 23,
+   "firstIndex": 485961,
+   "indexCount": 534
+  },
+  {
+   "material": 24,
+   "firstIndex": 486495,
+   "indexCount": 20466
+  },
+  {
+   "material": 25,
+   "firstIndex": 506961,
+   "indexCount": 15234
+  },
+  {
+   "material": 26,
+   "firstIndex": 522195,
+   "indexCount": 24870
+  },
+  {
+   "material": 27,
+   "firstIndex": 547065,
+   "indexCount": 336
+  },
+  {
+   "material": 28,
+   "firstIndex": 547401,
+   "indexCount": 23439
+  },
+  {
+   "material": 29,
+   "firstIndex": 570840,
+   "indexCount": 2376
+  },
+  {
+   "material": 30,
+   "firstIndex": 573216,
+   "indexCount": 363
+  },
+  {
+   "material": 31,
+   "firstIndex": 573579,
+   "indexCount": 669
+  },
+  {
+   "material": 32,
+   "firstIndex": 574248,
+   "indexCount": 21867
+  },
+  {
+   "material": 33,
+   "firstIndex": 596115,
+   "indexCount": 17466
+  },
+  {
+   "material": 34,
+   "firstIndex": 613581,
+   "indexCount": 6483
+  },
+  {
+   "material": 35,
+   "firstIndex": 620064,
+   "indexCount": 12855
+  },
+  {
+   "material": 36,
+   "firstIndex": 632919,
+   "indexCount": 77670
+  },
+  {
+   "material": 37,
+   "firstIndex": 710589,
+   "indexCount": 90690
+  },
+  {
+   "material": 38,
+   "firstIndex": 801279,
+   "indexCount": 5946
+  },
+  {
+   "material": 39,
+   "firstIndex": 807225,
+   "indexCount": 186
+  },
+  {
+   "material": 40,
+   "firstIndex": 807411,
+   "indexCount": 8244
+  },
+  {
+   "material": 41,
+   "firstIndex": 815655,
+   "indexCount": 89277
+  },
+  {
+   "material": 42,
+   "firstIndex": 904932,
+   "indexCount": 12882
+  },
+  {
+   "material": 43,
+   "firstIndex": 917814,
+   "indexCount": 6
+  },
+  {
+   "material": 44,
+   "firstIndex": 917820,
+   "indexCount": 870006
+  },
+  {
+   "material": 45,
+   "firstIndex": 1787826,
+   "indexCount": 22176
+  },
+  {
+   "material": 46,
+   "firstIndex": 1810002,
+   "indexCount": 9948
+  },
+  {
+   "material": 47,
+   "firstIndex": 1819950,
+   "indexCount": 320682
+  },
+  {
+   "material": 48,
+   "firstIndex": 2140632,
+   "indexCount": 8598
+  },
+  {
+   "material": 49,
+   "firstIndex": 2149230,
+   "indexCount": 86970
+  },
+  {
+   "material": 50,
+   "firstIndex": 2236200,
+   "indexCount": 27096
+  },
+  {
+   "material": 51,
+   "firstIndex": 2263296,
+   "indexCount": 552900
+  }
+ ],
+ "materials": [
+  {
+   "name": "arch_stone_wall_01",
+   "baseColor": "textures/Intel_Sponza_arch_stone_wall_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_arch_stone_wall_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_arch_stone_wall_01_Roughnessarch_stone_wall_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stone_trims_01",
+   "baseColor": "textures/Intel_Sponza_stone_trims_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_trims_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_trims_01_Roughnessstone_trims_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "metal_door",
+   "baseColor": "textures/Intel_Sponza_metal_door_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_metal_door_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_metal_door_01_Roughnessmetal_door_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "brickwall_02",
+   "baseColor": "textures/Intel_Sponza_brickwall_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_brickwall_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_brickwall_02_Roughnessbrickwall_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "arch_stone_wall_01.001",
+   "baseColor": "textures/Intel_Sponza_arch_stone_wall_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_arch_stone_wall_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_arch_stone_wall_01_Roughnessarch_stone_wall_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stone_trims_01.001",
+   "baseColor": "textures/Intel_Sponza_stone_trims_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_trims_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_trims_01_Roughnessstone_trims_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "window_frame_01.001",
+   "baseColor": "textures/Intel_Sponza_window_frame_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_window_frame_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_window_frame_01_Roughnesswindow_frame_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stones_01_tile.001",
+   "baseColor": "textures/Intel_Sponza_stone_01_tile_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_01_tile_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_01_tile_Roughnessstone_01_tile_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "floor_01",
+   "baseColor": "textures/Intel_Sponza_floor_tiles_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_floor_tiles_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_floor_tiles_01_Roughnessfloor_tiles_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stones_2ndfloor.001",
+   "baseColor": "textures/Intel_Sponza_stones_2ndfloor_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stones_2ndfloor_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stones_2ndfloor_01_Roughnessstones_2ndfloor_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "metal_door.001",
+   "baseColor": "textures/Intel_Sponza_metal_door_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_metal_door_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_metal_door_01_Roughnessmetal_door_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "glass.001",
+   "baseColor": null,
+   "baseColorFactor": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "brickwall_02.001",
+   "baseColor": "textures/Intel_Sponza_brickwall_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_brickwall_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_brickwall_02_Roughnessbrickwall_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ceiling_plaster_02.001",
+   "baseColor": "textures/Intel_Sponza_ceiling_plaster_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_ceiling_plaster_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_ceiling_plaster_02_Roughnessceiling_plaster_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stones_2ndfloor",
+   "baseColor": "textures/Intel_Sponza_stones_2ndfloor_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stones_2ndfloor_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stones_2ndfloor_01_Roughnessstones_2ndfloor_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stone_trims_02",
+   "baseColor": "textures/Intel_Sponza_stone_trims_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_trims_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_trims_02_Roughnessstone_trims_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ceiling_plaster_02",
+   "baseColor": "textures/Intel_Sponza_ceiling_plaster_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_ceiling_plaster_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_ceiling_plaster_02_Roughnessceiling_plaster_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "window_frame_01",
+   "baseColor": "textures/Intel_Sponza_window_frame_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_window_frame_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_window_frame_01_Roughnesswindow_frame_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stones_01_tile",
+   "baseColor": "textures/Intel_Sponza_stone_01_tile_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_01_tile_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_01_tile_Roughnessstone_01_tile_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "column_1stfloor",
+   "baseColor": "textures/Intel_Sponza_col_1stfloor_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_col_1stfloor_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_col_1stfloor_Roughnesscol_1stfloor_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "column_head_1stfloor",
+   "baseColor": "textures/Intel_Sponza_col_head_1stfloor_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_col_head_1stfloor_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_col_head_1stfloor_Roughnesscol_head_1stfloor_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "dirt_decal",
+   "baseColor": "textures/Intel_Sponza_dirt_decal_01_dirt_decal_01_mask_gltf_alpha_dirt_decal_Opacity.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.3500000238418579
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "brickwall_01.001",
+   "baseColor": "textures/Intel_Sponza_brickwall_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_brickwall_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_brickwall_01_Roughnessbrickwall_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "lamp_glass_01",
+   "baseColor": null,
+   "baseColorFactor": [
+    0.60999995470047,
+    0.60999995470047,
+    0.60999995470047,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0.38999998569488525,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "light_bulb",
+   "baseColor": null,
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    0.9999999403953552,
+    1.0000001192092896
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ornament_lion",
+   "baseColor": "textures/Intel_Sponza_lionhead_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_lionhead_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_lionhead_01_Roughnesslionhead_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "door_stoneframe_02",
+   "baseColor": "textures/Intel_Sponza_door_stoneframe_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_door_stoneframe_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_door_stoneframe_02_Roughnessdoor_stoneframe_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "glass",
+   "baseColor": null,
+   "baseColorFactor": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "door_stoneframe_01",
+   "baseColor": "textures/Intel_Sponza_door_stoneframe_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_door_stoneframe_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_door_stoneframe_01_Roughnessdoor_stoneframe_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "brickwall_01",
+   "baseColor": "textures/Intel_Sponza_brickwall_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_brickwall_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_brickwall_01_Roughnessbrickwall_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "stone_trims_02.001",
+   "baseColor": "textures/Intel_Sponza_stone_trims_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_stone_trims_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_stone_trims_02_Roughnessstone_trims_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "door_stoneframe_02.001",
+   "baseColor": "textures/Intel_Sponza_door_stoneframe_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_door_stoneframe_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_door_stoneframe_02_Roughnessdoor_stoneframe_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "wood_door_01",
+   "baseColor": "textures/Intel_Sponza_wood_door_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_wood_door_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_wood_door_01_Roughnesswood_door_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "wood_01",
+   "baseColor": "textures/Intel_Sponza_wood_tile_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_wood_tile_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_wood_tile_01_Roughnesswood_tile_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ceiling_plaster_01",
+   "baseColor": "textures/Intel_Sponza_ceiling_plaster_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_ceiling_plaster_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_ceiling_plaster_01_Roughnessceiling_plaster_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "column_brickwall_01",
+   "baseColor": "textures/Intel_Sponza_col_brickwall_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_col_brickwall_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_col_brickwall_01_Roughnesscol_brickwall_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "column_head_2ndfloor_03",
+   "baseColor": "textures/Intel_Sponza_col_head_2ndfloor_03_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_col_head_2ndfloor_03_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_col_head_2ndfloor_03_Roughnesscol_head_2ndfloor_03_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "column_head_2ndfloor_02",
+   "baseColor": "textures/Intel_Sponza_col_head_2ndfloor_02_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_col_head_2ndfloor_02_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_col_head_2ndfloor_02_Roughnesscol_head_2ndfloor_02_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "dirt_decal.001",
+   "baseColor": "textures/Intel_Sponza_dirt_decal_01_dirt_decal_01_mask_gltf_alpha_dirt_decal_Opacity.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.3500000238418579
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0.5,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "floor_01.001",
+   "baseColor": "textures/Intel_Sponza_floor_tiles_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_floor_tiles_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_floor_tiles_01_Roughnessfloor_tiles_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "door_stoneframe_01.001",
+   "baseColor": "textures/Intel_Sponza_door_stoneframe_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_door_stoneframe_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_door_stoneframe_01_Roughnessdoor_stoneframe_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "roof_tiles_01",
+   "baseColor": "textures/Intel_Sponza_roof_tiles_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_roof_tiles_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_roof_tiles_01_Roughnessroof_tiles_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ornament_01",
+   "baseColor": "textures/Intel_Sponza_ornament_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_ornament_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_ornament_01_Roughnessornament_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "ornament_01.001",
+   "baseColor": "textures/Intel_Sponza_ornament_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_ornament_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_ornament_01_Roughnessornament_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": false,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "IvyLeaf",
+   "baseColor": "textures/Intel_Sponza_IvyLeaf_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_IvyLeaf_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_IvyLeaf_Roughness0.webp",
+   "metallicFactor": 0,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Lianas",
+   "baseColor": null,
+   "baseColorFactor": [
+    0.09850398451089859,
+    0.02639433555305004,
+    0,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0.5356143712997437,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "metal_door.002",
+   "baseColor": "textures/Intel_Sponza_metal_door_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_metal_door_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_metal_door_01_Roughnessmetal_door_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "curtain_01",
+   "baseColor": "textures/Intel_Sponza_curtain_fabric_red_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_curtain_fabric_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_curtain_fabric_Roughnesscurtain_fabric_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "metal_door.003",
+   "baseColor": "textures/Intel_Sponza_metal_door_01_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_metal_door_01_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_metal_door_01_Roughnessmetal_door_01_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "curtain_03",
+   "baseColor": "textures/Intel_Sponza_curtain_fabric_blue_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_curtain_fabric_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_curtain_fabric_Roughnesscurtain_fabric_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "curtain_02",
+   "baseColor": "textures/Intel_Sponza_curtain_fabric_green_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_curtain_fabric_Normal.webp",
+   "metallicRoughness": "textures/Intel_Sponza_curtain_fabric_Roughnesscurtain_fabric_Metalness.webp",
+   "metallicFactor": 1,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  },
+  {
+   "name": "Johannes_Benk_O_Material_u1_v1",
+   "baseColor": "textures/Ehrengrab_Johannes_Benk_Johannes_Benk_O_Material_u1_v1_baseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null
+  }
+ ]
+}

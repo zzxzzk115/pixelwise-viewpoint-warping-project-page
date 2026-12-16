@@ -192,15 +192,17 @@ export function ResultsViewer({ viewpoints, views }: { viewpoints: Viewpoint[]; 
     setMethodKey(key);
   };
 
-  // Load the other images of this viewpoint and region in the background so that switching is
-  // immediate.
+  // Load the images one click away in the background, so that switching to them is immediate: the
+  // other views of this method and this view of the other methods. Not every view of every method:
+  // decoded, those would take several hundred megabytes, more than a phone gives a page.
   useEffect(() => {
     const id = window.setTimeout(() => {
-      for (const m of methods) for (const pair of Object.values(m.views)) new Image().src = pair[region].src;
+      for (const pair of Object.values(method.views)) new Image().src = pair[region].src;
+      for (const m of methods) if (m.views[shownView]) new Image().src = m.views[shownView][region].src;
       new Image().src = groundTruth[region].src;
     }, 1500);
     return () => window.clearTimeout(id);
-  }, [viewpoint.id, warping, eye, region]);
+  }, [viewpoint.id, warping, eye, region, method.key, shownView]);
 
   const s = viewpoint.settings;
   return (

@@ -10,7 +10,7 @@
 //     ("bistro"), read as fbx_loader.cpp reads it.
 //
 // Options: --ratio r (triangle ratio kept by the simplifier), --base-size, --normal-size,
-// --statue-ratio, --statue-size.
+// --statue-ratio, --statue-size, --error, --free-borders, --out <folder>.
 //
 // The meshes are simplified with meshoptimizer, flattened to world space, quantized and written
 // as one gzip-compressed vertex/index blob with a draw per material. Textures are resized and
@@ -37,10 +37,19 @@ const opt = (name, def) => {
 };
 const RATIO = opt("--ratio", SCENE === "sponza" ? 0.06 : 0.3);
 const STATUE_RATIO = opt("--statue-ratio", 0.3);
+// --error: the simplification error the simplifier may reach, relative to the mesh extent; it
+// stops before the triangle ratio once a further step would exceed it.
+const ERROR = opt("--error", 0.02);
+// --free-borders: let the simplifier move mesh borders too. It reaches far lower triangle counts on
+// scenes of many small meshes (Intel Sponza), at the cost of small gaps along some seams.
+const FREE_BORDERS = args.includes("--free-borders");
+// The scanned sculpture tears where its borders move, so it keeps them locked either way.
+let keepBorders = false;
 const BASE_SIZE = opt("--base-size", SCENE === "sponza" ? 1024 : 512);
 const NORMAL_SIZE = opt("--normal-size", SCENE === "sponza" ? 512 : 256);
 const STATUE_SIZE = opt("--statue-size", 2048);
-const OUT = path.resolve(SCENE === "sponza" ? "public/scenes/sponza-study" : "public/scenes/bistro");
+// --out: another output folder, such as the lighter scenes phones load (npm run build:phone).
+const OUT = path.resolve(args.includes("--out") ? args[args.indexOf("--out") + 1] : SCENE === "sponza" ? "public/scenes/sponza-study" : "public/scenes/bistro");
 
 // ---- matrices (column-major) ----
 const mul = (a, b) => {
@@ -134,7 +143,7 @@ function addPrimitive(material, world, pos, nrm, uv, col, indices, ratio) {
       if (uv) { attr[i * 5 + 3] = uv[i * 2]; attr[i * 5 + 4] = uv[i * 2 + 1]; }
     }
     const [simplified] = MeshoptSimplifier.simplifyWithAttributes(
-      indices, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, 0.02, ["LockBorder"]);
+      indices, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, ERROR, FREE_BORDERS && !keepBorders ? [] : ["LockBorder"]);
     if (simplified.length >= 3) indices = simplified;
   }
   dstTris += indices.length / 3;
@@ -406,7 +415,9 @@ let tracks;
 if (SCENE === "sponza") {
   const models = path.join(repo, "assets/models");
   addGltf(path.join(models, "Intel_Sponza"), I, RATIO, BASE_SIZE);
+  keepBorders = true;
   addGltf(path.join(models, "Ehrengrab_Johannes_Benk"), mul(translate([6, 0, 0]), rotY(90)), STATUE_RATIO, STATUE_SIZE);
+  keepBorders = false;
   manifestProfile = {
     source: "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0), arranged as the intel-sponza-study profile",
     camera: { eye: [6.885, 1.394, 0.155], target: [3.98, 1.21, -0.58], fovYDeg: 70 },

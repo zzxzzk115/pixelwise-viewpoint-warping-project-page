@@ -129,6 +129,8 @@ interface EyeResources {
   fxaaBind: GPUBindGroup;
 }
 
+const LITE_TEXTURE_SIZE = 512;
+
 export class GltfScene implements SceneDrawer {
   readonly near = 0.1;
   readonly far = 1000;
@@ -142,6 +144,15 @@ export class GltfScene implements SceneDrawer {
   readonly camera: Manifest["camera"];
 
   private device: GPUDevice;
+  // G-buffer targets, 16 bytes per pixel instead of 28 (and 20 without rg11b10ufloat-renderable):
+  // albedo in 8-bit sRGB like the textures it comes from, the normal as 0.5 n + 0.5 in 10 bits per
+  // channel, the emission as small floats. Every format is read back as the same value up to
+  // rounding, so both eyes still match each other and the shading is unchanged.
+  private static gbufferFormatsFor(device: GPUDevice): GPUTextureFormat[] {
+    const emissive: GPUTextureFormat = device.features.has("rg11b10ufloat-renderable") ? "rg11b10ufloat" : "rgba16float";
+    return ["rgba8unorm-srgb", "rgb10a2unorm", emissive, "rgba8unorm"];
+  }
+  private get gbufferFormats() { return GltfScene.gbufferFormatsFor(this.device); }
   private gbufferPipeline: GPURenderPipeline;
   private emitterPipeline: GPURenderPipeline;
   private hbaoPipeline: GPURenderPipeline;
@@ -171,7 +182,10 @@ export class GltfScene implements SceneDrawer {
   private hasEnvMap = false;
   private envSampler: GPUSampler;
 
-  static async load(device: GPUDevice, baseUrl: string, onProgress: (p: LoadProgress) => void): Promise<GltfScene> {
+  // lite: the lighter rendering for phones (HBAO at half resolution, one shadow sample, textures
+  // of at most LITE_TEXTURE_SIZE).
+  static async load(device: GPUDevice, baseUrl: string, onProgress: (p: LoadProgress) => void, options: { lite?: boolean } = {}): Promise<GltfScene> {
+    const pipelinesPromise = GltfScene.compilePipelines(device, options.lite ?? false);
     const manifest: Manifest = await (await fetch(`${baseUrl}scene.json`)).json();
     const textures = new Set<string>();
     for (const m of manifest.materials) for (const t of [m.baseColor, m.normal, m.metallicRoughness, m.emissiveTexture]) if (t) textures.add(t);
@@ -185,27 +199,39 @@ export class GltfScene implements SceneDrawer {
     const geometryPromise = fetchWithProgress(`${baseUrl}geometry.bin.gz`, (n) => { geometryBytes += n; report("Downloading geometry"); })
       .then(gunzipIfNeeded);
     const ltcPromise = Promise.all(["ltc_1", "ltc_2"].map(async (n) => (await fetch(`${baseUrl}${n}.rgba16f`)).arrayBuffer()));
+    // A few textures are decoded at a time, so that the decoded images do not all sit in memory
+    // at once. The lighter rendering for phones also caps them at LITE_TEXTURE_SIZE: phones give a
+    // page far less memory than the full textures take (Sponza: about 240 MB on the GPU).
     const images = new Map<string, ImageBitmap>();
-    const texturePromise = Promise.all([...textures].map(async (t) => {
-      const blob = await (await fetch(baseUrl + t)).blob();
-      images.set(t, await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" }));
-      loaded++;
-      report("Downloading textures");
-    }));
+    const queue = [...textures];
+    const decodeOptions: ImageBitmapOptions = { colorSpaceConversion: "none", premultiplyAlpha: "none" };
+    const worker = async () => {
+      for (let t = queue.shift(); t !== undefined; t = queue.shift()) {
+        const blob = await (await fetch(baseUrl + t)).blob();
+        let bitmap = await createImageBitmap(blob, decodeOptions);
+        const largest = Math.max(bitmap.width, bitmap.height);
+        if (options.lite && largest > LITE_TEXTURE_SIZE) {
+          const f = LITE_TEXTURE_SIZE / largest;
+          const smaller = await createImageBitmap(bitmap, { ...decodeOptions, resizeWidth: Math.max(1, Math.round(bitmap.width * f)), resizeHeight: Math.max(1, Math.round(bitmap.height * f)), resizeQuality: "high" });
+          bitmap.close();
+          bitmap = smaller;
+        }
+        images.set(t, bitmap);
+        loaded++;
+        report("Downloading textures");
+      }
+    };
+    const texturePromise = Promise.all(Array.from({ length: options.lite ? 4 : 8 }, worker));
     const [geometry, ltc] = await Promise.all([geometryPromise, ltcPromise, texturePromise]);
+    onProgress({ stage: "Compiling shaders", fraction: 1 });
+    const pipelines = await pipelinesPromise;
     onProgress({ stage: "Uploading to the GPU", fraction: 1 });
-    return new GltfScene(device, manifest, geometry, images, ltc);
+    return new GltfScene(device, manifest, geometry, images, ltc, options.lite ?? false, pipelines);
   }
 
-  private constructor(device: GPUDevice, manifest: Manifest, geometry: ArrayBuffer, images: Map<string, ImageBitmap>, ltcData: ArrayBuffer[]) {
-    this.device = device;
-    this.camera = manifest.camera;
-    this.sunDirection = manifest.sunDirection;
-    this.shadow = { ...SHADOW, ...manifest.profile?.shadow };
-    this.defaultAreaLights = manifest.profile?.areaLights ?? "vr";
-    this.defaultSky = manifest.profile?.sky ?? false;
-    this.sky = this.defaultSky;
-    const d = device;
+  // The render pipelines of the scene. They are compiled asynchronously while the scene downloads
+  // (compilePipelines), so that compiling does not block the page; Safari compiles slowly.
+  private static pipelineDescriptors(d: GPUDevice, lite: boolean) {
     const gmod = d.createShaderModule({ code: gbufferWgsl, label: "paper gbuffer" });
     const vertexLayout: GPUVertexBufferLayout = {
       arrayStride: VERTEX_STRIDE,
@@ -216,26 +242,24 @@ export class GltfScene implements SceneDrawer {
         { shaderLocation: 3, offset: 20, format: "unorm8x4" },
       ],
     };
-    const gbufferTargets: GPUColorTargetState[] = [
-      { format: "rgba16float" }, { format: "rgba16float" }, { format: "rgba16float" }, { format: "rgba8unorm" },
-    ];
+    const gbufferTargets: GPUColorTargetState[] = GltfScene.gbufferFormatsFor(d).map((format) => ({ format }));
     // gbuffer_pass.cpp: LessOrEqual.
     const depthState: GPUDepthStencilState = { format: "depth32float", depthWriteEnabled: true, depthCompare: "less-equal" };
-    this.gbufferPipeline = d.createRenderPipeline({
+    const gbuffer: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: gmod, entryPoint: "vsMain", buffers: [vertexLayout] },
       fragment: { module: gmod, entryPoint: "fsMain", targets: gbufferTargets },
       primitive: { topology: "triangle-list", cullMode: "none" },
       depthStencil: depthState,
     });
-    this.emitterPipeline = d.createRenderPipeline({
+    const emitter: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: gmod, entryPoint: "vsEmitter" },
       fragment: { module: gmod, entryPoint: "fsEmitter", targets: gbufferTargets },
       primitive: { topology: "triangle-list", cullMode: "none" },
       depthStencil: depthState,
     });
-    this.shadowPipeline = d.createRenderPipeline({
+    const shadow: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: gmod, entryPoint: "vsShadow", buffers: [vertexLayout] },
       fragment: { module: gmod, entryPoint: "fsShadow", targets: [] },
@@ -243,23 +267,56 @@ export class GltfScene implements SceneDrawer {
       depthStencil: depthState,
     });
     const hmod = d.createShaderModule({ code: hbaoWgsl, label: "paper hbao" });
-    this.hbaoPipeline = d.createRenderPipeline({
+    const hbao: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: hmod, entryPoint: "vsFullscreen" },
       fragment: { module: hmod, entryPoint: "fsMain", targets: [{ format: "r8unorm" }] },
     });
     const lmod = d.createShaderModule({ code: lightingWgsl, label: "paper lighting" });
-    this.lightingPipeline = d.createRenderPipeline({
+    const lighting: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: lmod, entryPoint: "vsFullscreen" },
-      fragment: { module: lmod, entryPoint: "fsMain", targets: [{ format: "rgba16float" }] },
+      fragment: { module: lmod, entryPoint: "fsMain", targets: [{ format: "rgba16float" }], constants: { LITE_SHADOW: lite ? 1 : 0 } },
     });
     const fmod = d.createShaderModule({ code: fxaaWgsl, label: "paper fxaa" });
-    this.fxaaPipeline = d.createRenderPipeline({
+    const fxaa: GPURenderPipelineDescriptor = ({
       layout: "auto",
       vertex: { module: fmod, entryPoint: "vsFullscreen" },
       fragment: { module: fmod, entryPoint: "fsMain", targets: [{ format: "rgba16float" }] },
     });
+
+    const mipModule = d.createShaderModule({ code: mipWgsl, label: "mip generation" });
+    const mip: GPURenderPipelineDescriptor = {
+      layout: "auto",
+      vertex: { module: mipModule, entryPoint: "vsMip" },
+      fragment: { module: mipModule, entryPoint: "fsMip", targets: [{ format: "rgba8unorm" }] },
+    };
+    return { gbuffer, emitter, shadow, hbao, lighting, fxaa, mip };
+  }
+
+  private static async compilePipelines(d: GPUDevice, lite: boolean) {
+    const descriptors = GltfScene.pipelineDescriptors(d, lite);
+    const names = Object.keys(descriptors) as (keyof typeof descriptors)[];
+    const compiled = await Promise.all(names.map((n) => d.createRenderPipelineAsync({ ...descriptors[n], label: `scene ${n}` })));
+    return Object.fromEntries(names.map((n, i) => [n, compiled[i]])) as Record<keyof typeof descriptors, GPURenderPipeline>;
+  }
+
+  private constructor(device: GPUDevice, manifest: Manifest, geometry: ArrayBuffer, images: Map<string, ImageBitmap>, ltcData: ArrayBuffer[], private readonly lite: boolean,
+    pipelines: Awaited<ReturnType<typeof GltfScene.compilePipelines>>) {
+    this.device = device;
+    this.camera = manifest.camera;
+    this.sunDirection = manifest.sunDirection;
+    this.shadow = { ...SHADOW, ...manifest.profile?.shadow };
+    this.defaultAreaLights = manifest.profile?.areaLights ?? "vr";
+    this.defaultSky = manifest.profile?.sky ?? false;
+    this.sky = this.defaultSky;
+    const d = device;
+    this.gbufferPipeline = pipelines.gbuffer;
+    this.emitterPipeline = pipelines.emitter;
+    this.shadowPipeline = pipelines.shadow;
+    this.hbaoPipeline = pipelines.hbao;
+    this.lightingPipeline = pipelines.lighting;
+    this.fxaaPipeline = pipelines.fxaa;
 
     this.vertexBuffer = d.createBuffer({ size: manifest.vertexBytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
     d.queue.writeBuffer(this.vertexBuffer, 0, geometry, 0, manifest.vertexBytes);
@@ -284,12 +341,7 @@ export class GltfScene implements SceneDrawer {
     });
 
     // Material textures with mip chains, generated in the stored (sRGB-encoded) space.
-    const mipModule = d.createShaderModule({ code: mipWgsl, label: "mip generation" });
-    const mipPipeline = d.createRenderPipeline({
-      layout: "auto",
-      vertex: { module: mipModule, entryPoint: "vsMip" },
-      fragment: { module: mipModule, entryPoint: "fsMip", targets: [{ format: "rgba8unorm" }] },
-    });
+    const mipPipeline = pipelines.mip;
     const mipSampler = d.createSampler({ minFilter: "linear", magFilter: "linear" });
     const upload = (bitmap: ImageBitmap) => {
       const levels = Math.floor(Math.log2(Math.max(bitmap.width, bitmap.height))) + 1;
@@ -390,7 +442,10 @@ export class GltfScene implements SceneDrawer {
   // Selects the area-light layout (--area-light-profile): "vr" is the default of the Sponza
   // profiles, "vr-sculpture" adds the teaser's fill light on the sculpture, "none" is the setting
   // of the quality comparison.
+  version = 0;
+
   setAreaLights(profile: AreaLightProfile) {
+    this.version++;
     this.areaProfile = profile;
     const lights = profile === "vr" ? VR_LIGHTS : profile === "vr-sculpture" ? [...VR_LIGHTS, SCULPTURE_FILL] : [];
     const buf = new ArrayBuffer(LIGHTS_SIZE);
@@ -455,8 +510,13 @@ export class GltfScene implements SceneDrawer {
     const d = this.device;
     const size = { width: eye.color.width, height: eye.color.height };
     const tex = (format: GPUTextureFormat) => d.createTexture({ size, format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-    const albedo = tex("rgba16float"), normal = tex("rgba16float"), emissive = tex("rgba16float"), mrao = tex("rgba8unorm");
-    const hbao = tex("r8unorm");
+    const [albedoFormat, normalFormat, emissiveFormat, mraoFormat] = this.gbufferFormats;
+    const albedo = tex(albedoFormat), normal = tex(normalFormat), emissive = tex(emissiveFormat), mrao = tex(mraoFormat);
+    // The lighter rendering computes the ambient occlusion at half resolution; the lighting pass
+    // samples it with its normalized coordinates and a linear filter either way.
+    const hbao = this.lite
+      ? d.createTexture({ size: { width: Math.max(1, size.width >> 1), height: Math.max(1, size.height >> 1) }, format: "r8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+      : tex("r8unorm");
     const bg = (p: GPURenderPipeline, group: number, entries: GPUBindGroupEntry[]) => d.createBindGroup({ layout: p.getBindGroupLayout(group), entries });
     const res: EyeResources = {
       width: size.width,
@@ -500,8 +560,43 @@ export class GltfScene implements SceneDrawer {
     return { albedo, normal, emissive, material, ao };
   }
 
-  render(encoder: GPUCommandEncoder, eye: EyeTarget, timer?: PassTimer) {
+  // G-buffer draw list of each eye (by its uniform buffer), recorded once as a render bundle: the
+  // scene is static, and replaying a bundle saves encoding every draw again in every frame.
+  private gbufferBundles = new Map<GPUBuffer, GPURenderBundle>();
+  private gbufferBundle(uniform: GPUBuffer) {
+    let b = this.gbufferBundles.get(uniform);
+    if (b) return b;
+    // The renderer replaces its eye buffers on a resize; only the most recent ones are kept.
+    while (this.gbufferBundles.size >= 4) this.gbufferBundles.delete(this.gbufferBundles.keys().next().value!);
+    const e = this.device.createRenderBundleEncoder({ colorFormats: this.gbufferFormats, depthStencilFormat: "depth32float", label: "G-buffer" });
+    e.setPipeline(this.gbufferPipeline);
+    e.setBindGroup(0, this.eyeBind(this.gbufferPipeline, uniform));
+    e.setBindGroup(1, this.sceneBind);
+    e.setVertexBuffer(0, this.vertexBuffer);
+    e.setIndexBuffer(this.indexBuffer, "uint32");
+    for (const dr of this.draws) {
+      e.setBindGroup(2, this.materialBinds[dr.material]);
+      e.drawIndexed(dr.indexCount, 1, dr.firstIndex, 0, 0);
+    }
+    e.setPipeline(this.emitterPipeline);
+    e.setBindGroup(0, this.eyeBind(this.emitterPipeline, uniform));
+    e.setBindGroup(1, this.emitterBind);
+    e.draw(16 * 6);
+    b = e.finish();
+    this.gbufferBundles.set(uniform, b);
+    return b;
+  }
+
+  render(encoder: GPUCommandEncoder, eye: EyeTarget, timer?: PassTimer, options?: { skip?: boolean }) {
     const time: PassTimer = timer ?? (() => undefined);
+    if (options?.skip) {
+      time("Shadow map", { reads: ["scene"], writes: ["shadow map"] }, { cached: true });
+      time("G-buffer", { reads: ["scene"], writes: ["G-buffer", "depth"] }, { cached: true });
+      time("HBAO", { reads: ["depth", "G-buffer"], writes: ["AO"] }, { cached: true });
+      time("Lighting", { reads: ["G-buffer", "depth", "AO", "shadow map"], writes: ["lit color"] }, { cached: true });
+      time("FXAA", { reads: ["lit color"], writes: ["color"] }, { cached: true });
+      return;
+    }
     // The scene and the sun are static: the shadow map is rendered once and reused.
     const shadowWrites = time("Shadow map", { reads: ["scene"], writes: ["shadow map"] }, { cached: !this.shadowDirty });
     if (this.shadowDirty) {
@@ -529,19 +624,7 @@ export class GltfScene implements SceneDrawer {
       depthStencilAttachment: { view: eye.depth.createView(), depthLoadOp: "clear", depthClearValue: 1, depthStoreOp: "store" },
       timestampWrites: time("G-buffer", { reads: ["scene"], writes: ["G-buffer", "depth"] }),
     });
-    g.setPipeline(this.gbufferPipeline);
-    g.setBindGroup(0, this.eyeBind(this.gbufferPipeline, eye.uniform));
-    g.setBindGroup(1, this.sceneBind);
-    g.setVertexBuffer(0, this.vertexBuffer);
-    g.setIndexBuffer(this.indexBuffer, "uint32");
-    for (const dr of this.draws) {
-      g.setBindGroup(2, this.materialBinds[dr.material]);
-      g.drawIndexed(dr.indexCount, 1, dr.firstIndex, 0, 0);
-    }
-    g.setPipeline(this.emitterPipeline);
-    g.setBindGroup(0, this.eyeBind(this.emitterPipeline, eye.uniform));
-    g.setBindGroup(1, this.emitterBind);
-    g.draw(16 * 6);
+    g.executeBundles([this.gbufferBundle(eye.uniform)]);
     g.end();
 
     const fullscreen = (target: GPUTextureView, pipeline: GPURenderPipeline, binds: [number, GPUBindGroup][], timestampWrites?: GPURenderPassTimestampWrites) => {

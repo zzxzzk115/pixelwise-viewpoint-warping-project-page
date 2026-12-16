@@ -131,8 +131,10 @@ fn depthGray(z : f32) -> vec3<f32> { return gray(z, P.near, P.far); }
 // there is none: sky and emitters), metallic in red and roughness in green, occlusion as gray.
 fn gbufferView(v : vec4<f32>, mode : u32) -> vec3<f32> {
   if (mode == 7u) {
-    if (length(v.xyz) < 1e-5) { return vec3<f32>(0.0); }
-    return normalize(v.xyz) * 0.5 + 0.5;
+    // Stored as 0.5 n + 0.5 (rgb10a2unorm); the zero normal decodes to about 0.001.
+    let n = v.xyz * 2.0 - 1.0;
+    if (length(n) < 0.5) { return vec3<f32>(0.0); }
+    return normalize(n) * 0.5 + 0.5;
   }
   if (mode == 9u) { return vec3<f32>(v.r, v.g, 0.0); }
   if (mode == 10u) { return vec3<f32>(v.r); }
