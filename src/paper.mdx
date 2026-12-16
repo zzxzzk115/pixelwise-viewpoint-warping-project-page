@@ -13,6 +13,7 @@ import Picture from "./components/Picture.astro";
 import Wide from "./components/Wide.astro";
 import { WarpDemo } from "./components/WarpDemo.tsx";
 import { PipelineExplainer } from "./components/PipelineExplainer.tsx";
+import { CenterWarpExplainer } from "./components/CenterWarpExplainer.tsx";
 import ResultsViewer from "./components/ResultsViewer.astro";
 
 import teaser from "./assets/media/teaser.jpg";
@@ -91,6 +92,10 @@ The four passes on a toy image of 24 × 10 pixels: a brick wall with a block in 
 
 <PipelineExplainer client:visible />
 
+**Lateral and center warping.** The source view can be either eye or a view between them. *Lateral warping* renders the left eye and synthesizes the right one a whole IPD away. A headset eye sees farther outward than inward, so the right eye also sees past the right edge of the left eye's view; source widening *s* widens the rendered view towards it. *Center warping* renders a single center-eye image and reprojects it to both the left and right eye views, as Schollmeyer et al. [[9](#ref-9)] suggest in their *Cyclops warping* approach; the virtual camera is placed at the midpoint between the two eyes, sharing the same orientation as the head pose. Each eye is then half an IPD away, while both eye views have to be reconstructed, so how much is disoccluded depends on the scene. The paper combines compute-based reprojection with a field-of-view reduction guided by headset lens distortion: the center view's horizontal half-angles are the outer half-angles of the eyes scaled by *α* ≤ 1. At *α* = 1 it covers both eyes fully; because the headset's lens correction distorts and crops the image, a smaller *α* still covers what the eyes see while shading fewer pixels. The paper chooses *α* per headset (0.96 for the Pimax Crystal). Seen from above, with the eyes of a Pimax Crystal and an IPD of 65 mm:
+
+<CenterWarpExplainer client:visible />
+
 ## Results
 
 Views synthesized by the native Vulkan implementation, compared with the directly rendered ground truth: the right eye from the left eye (lateral warping), or either eye from a wider center view (center warping). Choose a viewpoint, a method and a view; the scores of all methods at that viewpoint are listed under the image. Which method scores best depends on the viewpoint.
@@ -109,7 +114,7 @@ The coarser regular grids and the adaptive grids of the mesh-based warp were add
 <details>
 <summary>About these results</summary>
 
-The code has kept improving since publication, and the images and scores on this page come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main) to show the best results; [docs/CHANGES.md](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md) lists the changes. The version that matches the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026); it scores differently. Measured on an NVIDIA RTX 4080 SUPER; PSNR from the saved 8-bit images, SSIM and FLIP from the application. The hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods, so all methods are scored on the same pixels (the "Scored region" view); the holes column gives each method's own holes. Lateral warping uses source widening *s* = 0.35; center warping uses α = 1.05 and a pull-back of 0.5 without widening. Its eyes sit half an IPD either side of the viewpoint, so its ground truths differ from the lateral ones.
+The code has kept improving since publication, and the images and scores on this page come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main) to show the best results; [docs/CHANGES.md](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md) lists the changes. The version that matches the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026); it scores differently. Measured on an NVIDIA RTX 4080 SUPER; PSNR from the saved 8-bit images, SSIM and FLIP from the application. The hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods, so all methods are scored on the same pixels (the "Scored region" view); the holes column gives each method's own holes. Lateral warping uses source widening *s* = 0.35; center warping uses the reference renderer's defaults, a field-of-view scale of 1.05 on the tangents and a pull-back of 0.5, without widening (not the paper's per-headset *α*). Its eyes sit half an IPD either side of the viewpoint, so its ground truths differ from the lateral ones.
 
 </details>
 

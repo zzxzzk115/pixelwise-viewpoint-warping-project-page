@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Caption, Segmented, card, divider, quietButton } from "./ui";
+import { Caption, Segmented, StableText, card, divider, quietButton, usePlayInView } from "./ui";
 
 // The four passes of the method on a toy image of 24 x 10 pixels, animated: a brick wall with a
 // foreground block in front of it, warped one eye to the right. The block is tilted in depth, so
@@ -124,16 +124,54 @@ const LEVELS: { pull: Level[]; push: Level[] } = (() => {
   return { pull, push };
 })();
 
+// The 2 x 2 footprint of texel (x, y) of level l + 1 in level l, as the pull reads it (clamped at
+// the edges, so a last odd row or column is not read).
+const footprint = (l: number, x: number, y: number) => {
+  const f = LEVELS.pull[l];
+  const ks: number[] = [];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ks.push(Math.min(f.h - 1, 2 * y + j) * f.w + Math.min(f.w - 1, 2 * x + i));
+  return [...new Set(ks)];
+};
+// One texel per level to show the correspondence with: for pull, a texel whose footprint the depth
+// test splits (a near sample left out) or that mixes holes and color; for push, a hole that gets
+// its color from the level above.
+const EXAMPLE = (() => {
+  const pull: number[] = [0], push: number[] = [];
+  for (let l = 1; l < LEVELS.pull.length; l++) {
+    const lv = LEVELS.pull[l];
+    let best = 0, score = -1;
+    lv.cells.forEach((_, k) => {
+      const fp = footprint(l - 1, k % lv.w, Math.floor(k / lv.w)).map((i) => LEVELS.pull[l - 1].cells[i]);
+      const colored = fp.filter((c) => !c.hole && c.color);
+      const far = Math.max(...fp.map((c) => c.depth ?? 0));
+      const sc = colored.some((c) => (c.depth ?? 0) < far - 0.1) ? 3 : colored.length && colored.length < fp.length ? 2 : 0;
+      if (sc > score) { score = sc; best = k; }
+    });
+    pull[l] = best;
+  }
+  for (let l = 0; l < LEVELS.pull.length - 1; l++) {
+    const before = LEVELS.pull[l].cells, after = LEVELS.push[l].cells;
+    const holes = before.map((c, k) => (c.hole && !after[k].hole ? k : -1)).filter((k) => k >= 0);
+    push[l] = holes.length ? holes[Math.floor(holes.length / 2)] : 0;
+  }
+  return { pull, push };
+})();
+const AMBER = "#f59e0b";
+
 const STEPS = [
   { key: "forward", label: "1 · Forward depth", text: "Each source pixel moves by its disparity, near pixels farther than far ones, and only its depth is written; where two land on one pixel the nearer stays. The tilted block is magnified and cracks open, and the wall behind it is disoccluded (magenta)." },
   { key: "fill", label: "2 · Depth filling", text: "Each row is scanned. A one-pixel gap between covered pixels is closed; every remaining hole takes the depth of the background beside it, a guide for the inpainting (magenta-tinted)." },
   { key: "backward", label: "3 · Backward color", text: "Each target pixel uses its depth to look up its pixel in the source image and takes its color when the depths agree. The holes have no source pixel and stay magenta." },
-  { key: "pullpush", label: "4 · Pull-push", text: "The image is halved level by level, averaging only the samples near the farthest depth of each 2 × 2 footprint, so the blue block does not bleed in. The holes are then filled from the coarser levels on the way back down." },
+  { key: "pullpush", label: "4 · Pull-push", text: "The image is halved level by level, averaging only the samples near the farthest depth of each 2 × 2 footprint (one is marked in amber), so the blue block does not bleed in. On the way back down, each hole takes the color of the coarser texel above it." },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 
 const DURATION = 2800; // ms of motion per step
 const HOLD = 1400;     // ms on the end state before the next step
+// Pull-push takes one beat per level: pull up, a pause at the top, push down to the image.
+const BEAT = 1200;
+const PULL_PUSH_BEATS = 2 * LEVELS.pull.length - 1;
+const stepDuration = (step: number) => (STEPS[step].key === "pullpush" ? BEAT * PULL_PUSH_BEATS : DURATION);
 
 // Canvas layout in CSS pixels: the source above, the pyramid beside it, the target below.
 const CELL = 26, MINI = 8, TOP = 18, TARGET_Y = 128, WIDTH = W * CELL, HEIGHT = TARGET_Y + H * CELL + 2;
@@ -231,27 +269,49 @@ function draw(ctx: CanvasRenderingContext2D, step: number, t: number, ink: strin
     return;
   }
 
-  // Step 4: pull up the pyramid, then push back down.
+  // Step 4, one beat per level: pull builds the levels one by one, a pause at the top, then push
+  // fills the holes of each level from the one above, down to the image itself. The level being
+  // computed is outlined, the level it reads from dashed.
   const levels = LEVELS.pull.length;
-  const pullT = clamp01(t / 0.45), pushT = clamp01((t - 0.5) / 0.45);
+  const b = Math.min(t * PULL_PUSH_BEATS, PULL_PUSH_BEATS - 1e-6);
+  const beat = Math.floor(b);
+  const p = ease(clamp01((b - beat) / 0.6)); // the change takes 60 % of the beat, then holds
+  const pullBeats = levels - 1, pushStart = levels;
+  // Per level: how far it has appeared (pull) and how far its holes are filled (push).
+  const appear = (l: number) => (l === 0 ? 1 : beat >= pullBeats ? 1 : l <= beat ? 1 : l === beat + 1 ? p : 0);
+  const pushLevel = beat >= pushStart ? levels - 2 - (beat - pushStart) : levels; // the level push works on
+  const filled = (l: number) => (l === levels - 1 ? 1 : beat < pushStart ? 0 : l > pushLevel ? 1 : l === pushLevel ? p : 0);
+  const current = beat < pullBeats ? beat + 1 : beat < pushStart ? levels - 1 : pushLevel;
+  const from = beat < pullBeats ? current - 1 : beat < pushStart ? -1 : current + 1;
+
   const px = W * MINI + 28;
   ctx.fillStyle = ink;
-  ctx.fillText(pushT > 0 ? "PYRAMID · PUSH" : "PYRAMID · PULL", px, 11);
+  const size = (l: number) => `${LEVELS.pull[l].w} × ${LEVELS.pull[l].h}`;
+  ctx.fillText(
+    beat < pullBeats ? `PULL · LEVEL ${current} (${size(current)}) FROM LEVEL ${from}`
+      : beat < pushStart ? `PULL DONE · TOP LEVEL ${levels - 1} (1 × 1)`
+      : current > 0 ? `PUSH · HOLES OF LEVEL ${current} FROM LEVEL ${from}`
+      : "PUSH · HOLES OF THE IMAGE FROM LEVEL 1",
+    px, 11);
+
+  const holeColor = (c: Cell): [number, number, number] => (c.hole || !c.color ? MAGENTA_RGB : c.color);
+  const rects: { x: number; y: number; w: number; h: number; s: number }[] = [{ x: 0, y: TARGET_Y, w: W * CELL, h: H * CELL, s: CELL }];
   let ox = px;
   for (let l = 1; l < levels; l++) {
-    const shown = pullT * (levels - 1) >= l - 0.5;
-    const pushed = pushT * (levels - 1) >= levels - 1 - l;
-    const lv = pushed && pushT > 0 ? LEVELS.push[l] : LEVELS.pull[l];
-    const s = Math.max(5, Math.min(Math.round((MINI * W) / lv.w / 2.2), Math.floor((MINI * H) / lv.h)));
-    if (shown) {
-      lv.cells.forEach((c, k) => {
-        ctx.fillStyle = c.hole || !c.color ? MAGENTA : rgb(c.color);
-        ctx.fillRect(ox + (k % lv.w) * s, TOP + Math.floor(k / lv.w) * s, s - 1, s - 1);
+    const pl = LEVELS.pull[l], ql = LEVELS.push[l];
+    // Texels grow by 1.4 per level, so that every level stays readable and the row fits.
+    const sz = Math.min(Math.round(12 * 1.4 ** (l - 1)), Math.floor((TARGET_Y - TOP - 24) / pl.h));
+    rects[l] = { x: ox, y: TOP, w: pl.w * sz, h: pl.h * sz, s: sz };
+    const a = appear(l), f = filled(l);
+    if (a > 0) {
+      pl.cells.forEach((c, k) => {
+        ctx.fillStyle = rgb(mix(holeColor(c), holeColor(ql.cells[k]), f), a);
+        ctx.fillRect(ox + (k % pl.w) * sz, TOP + Math.floor(k / pl.w) * sz, sz - 1, sz - 1);
       });
     }
-    ox += lv.w * s + 12;
+    ox += pl.w * sz + 12;
   }
-  const fill = clamp01((pushT - 0.75) / 0.25);
+  const fill = filled(0);
   BACKWARD.forEach((c, k) => {
     const x = k % W, y = Math.floor(k / W);
     if (c.hole) {
@@ -260,22 +320,72 @@ function draw(ctx: CanvasRenderingContext2D, step: number, t: number, ink: strin
     } else ctx.fillStyle = rgb(c.color!);
     cell(x, y);
   });
+
+  const frame = (l: number, dashed: boolean) => {
+    const r = rects[l];
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = dashed ? 1 : 2;
+    ctx.setLineDash(dashed ? [3, 3] : []);
+    ctx.strokeRect(r.x - 3, r.y - 3, r.w + 5, r.h + 5);
+    ctx.setLineDash([]);
+  };
+  if (from >= 0) frame(from, true);
+  frame(current, false);
+
+  // The 2 x 2 correspondence between the two levels: the finer level divided into its 2 x 2
+  // blocks, and one example texel linked to what it is computed from.
+  if (from < 0) return;
+  const fine = beat < pullBeats ? from : current, coarse = beat < pullBeats ? current : from;
+  const fr = rects[fine], fl = LEVELS.pull[fine];
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = fine === 0 ? 2 : 1;
+  ctx.beginPath();
+  // In the gaps between the texels: 2 px in the image, 1 px in the levels.
+  const gap = fine === 0 ? 0 : 0.5;
+  for (let x = 2; x < fl.w; x += 2) { ctx.moveTo(fr.x + x * fr.s - gap, fr.y); ctx.lineTo(fr.x + x * fr.s - gap, fr.y + fr.h); }
+  for (let y = 2; y < fl.h; y += 2) { ctx.moveTo(fr.x, fr.y + y * fr.s - gap); ctx.lineTo(fr.x + fr.w, fr.y + y * fr.s - gap); }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  const box = (l: number, ks: number[]) => {
+    const r = rects[l], w = LEVELS.pull[l].w;
+    const xs = ks.map((k) => k % w), ys = ks.map((k) => Math.floor(k / w));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
+    ctx.strokeRect(r.x + x0 * r.s - 1, r.y + y0 * r.s - 1, (x1 - x0) * r.s + 1, (y1 - y0) * r.s + 1);
+    return [r.x + ((x0 + x1) / 2) * r.s, r.y + ((y0 + y1) / 2) * r.s] as const;
+  };
+  ctx.strokeStyle = AMBER;
+  ctx.lineWidth = 2;
+  const cw = LEVELS.pull[coarse].w;
+  let a: readonly [number, number], c: readonly [number, number];
+  if (beat < pullBeats) {
+    const k = EXAMPLE.pull[current];
+    c = box(coarse, [k]);
+    a = box(fine, footprint(fine, k % cw, Math.floor(k / cw)));
+  } else {
+    const k = EXAMPLE.push[current];
+    a = box(fine, [k]);
+    const parent = Math.min(LEVELS.pull[coarse].h - 1, Math.floor(k / fl.w) >> 1) * cw + Math.min(cw - 1, (k % fl.w) >> 1);
+    c = box(coarse, [parent]);
+  }
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 2]);
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(c[0], c[1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 export function PipelineExplainer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const state = useRef({ step: 0, start: 0, last: 0, visible: false });
+  const [restart, setRestart] = useState(0); // restarts the clock of the step
+  const state = useRef({ step: 0, start: 0, last: 0 });
 
-  // Play by default where motion is welcome, and only while the figure is on screen.
-  useEffect(() => {
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
-    const canvas = canvasRef.current!;
-    const io = new IntersectionObserver(([e]) => { state.current.visible = e.isIntersecting; });
-    io.observe(canvas);
-    return () => io.disconnect();
-  }, []);
+  // From the first step, each time the figure scrolls into view; paused while it is not.
+  usePlayInView(canvasRef, () => { setStep(0); setRestart((r) => r + 1); setPlaying(true); }, () => setPlaying(false));
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -294,22 +404,20 @@ export function PipelineExplainer() {
         draw(ctx, s.step, 1, ink());
         return;
       }
-      // Off screen the clock stands still, so the figure resumes where it was left.
-      if (!s.visible) s.start += now - s.last;
       s.last = now;
       const elapsed = now - s.start;
-      if (elapsed > DURATION + HOLD) {
+      if (elapsed > stepDuration(s.step) + HOLD) {
         s.step = (s.step + 1) % STEPS.length;
         s.start = now;
         setStep(s.step);
         return; // the effect restarts with the new step
       }
-      draw(ctx, s.step, clamp01(elapsed / DURATION), ink());
+      draw(ctx, s.step, clamp01(elapsed / stepDuration(s.step)), ink());
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [step, playing]);
+  }, [step, playing, restart]);
 
   const choose = (key: StepKey) => {
     setStep(STEPS.findIndex((s) => s.key === key));
@@ -327,7 +435,7 @@ export function PipelineExplainer() {
       <div className="overflow-x-auto px-3 pt-3 text-zinc-500 dark:text-zinc-400">
         <canvas ref={canvasRef} style={{ width: WIDTH, maxWidth: "100%", aspectRatio: `${WIDTH} / ${HEIGHT}` }} className="mx-auto block h-auto" role="img" aria-label={`Toy example, ${STEPS[step].label}: ${STEPS[step].text}`} />
       </div>
-      <p className="min-h-16 px-3 pt-2 pb-3 text-sm text-zinc-600 dark:text-zinc-300">{STEPS[step].text}</p>
+      <StableText className="px-3 pt-2 pb-3 text-sm text-zinc-600 dark:text-zinc-300" texts={STEPS.map((st) => st.text)} index={step} />
     </div>
   );
 }

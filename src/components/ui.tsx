@@ -1,6 +1,6 @@
 // Shared controls of the two viewers (live demo and static comparison), so that both use one
 // control height, one accent colour and one way of choosing between options.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 // A framed viewer: header, image, side panels and footer sit in one card.
 export const card =
@@ -144,7 +144,9 @@ export interface Metric {
 
 // What one side of a comparison shows: name, view and scores. Placed in a strip above the image
 // rather than over it, so that nothing covers the image being compared.
-function SideInfo({ side, title, subtitle, metrics = [] }: { side: 0 | 1; title: string; subtitle?: string; metrics?: Metric[][] }) {
+// reserveRows: score rows kept even when a side has fewer, so that the strip, and the image under
+// it, do not move when what a side shows changes.
+function SideInfo({ side, title, subtitle, metrics = [], reserveRows = 0 }: { side: 0 | 1; title: string; subtitle?: string; metrics?: Metric[][]; reserveRows?: number }) {
   const right = side === 1;
   return (
     <div className={`flex min-w-0 flex-col gap-0.5 px-3 py-2 ${right ? `items-end border-l text-right ${divider}` : ""}`}>
@@ -154,7 +156,9 @@ function SideInfo({ side, title, subtitle, metrics = [] }: { side: 0 | 1; title:
         {subtitle && <span className="hidden truncate text-xs text-zinc-500 sm:inline dark:text-zinc-400">{subtitle}</span>}
       </div>
       {/* On phones the subtitle gets its own lines instead of being truncated next to the name. */}
-      {subtitle && <div className="max-w-full text-xs leading-4 break-words text-zinc-500 sm:hidden dark:text-zinc-400">{subtitle}</div>}
+      {/* Two lines are kept on phones, the longest subtitles. */}
+      <div className="min-h-8 max-w-full text-xs leading-4 break-words text-zinc-500 sm:hidden dark:text-zinc-400">{subtitle}</div>
+      {Array.from({ length: Math.max(0, reserveRows - metrics.length) }, (_, r) => <div key={`reserve${r}`} className="h-4" aria-hidden="true" />)}
       {metrics.map((row, r) => (
         <div key={r} className={`flex flex-wrap gap-x-2.5 text-[11px] leading-4 tabular-nums ${right ? "justify-end" : ""}`}>
           {row.map((m) => (
@@ -176,11 +180,12 @@ export interface SideDescription {
 }
 
 // The strip above a comparison image: the left side on the left, the right side on the right.
-export function SideInfoBar({ left, right }: { left: SideDescription; right: SideDescription }) {
+// Without right, the strip describes one image across its width (the walkthrough).
+export function SideInfoBar({ left, right, reserveRows = 0 }: { left: SideDescription; right?: SideDescription; reserveRows?: number }) {
   return (
-    <div className={`grid grid-cols-2 border-b bg-zinc-50/60 dark:bg-zinc-900 ${divider}`}>
-      <SideInfo side={0} {...left} />
-      <SideInfo side={1} {...right} />
+    <div className={`grid ${right ? "grid-cols-2" : "grid-cols-1"} border-b bg-zinc-50/60 dark:bg-zinc-900 ${divider}`}>
+      <SideInfo side={0} {...left} reserveRows={reserveRows} />
+      {right && <SideInfo side={1} {...right} reserveRows={reserveRows} />}
     </div>
   );
 }
@@ -205,4 +210,42 @@ export function Kbd({ children }: { children: ReactNode }) {
       {children}
     </kbd>
   );
+}
+
+// Text that changes, at the height of its longest variant: every variant takes the same grid cell
+// and only the current one is visible, so that a card does not grow or shrink with the text.
+export function StableText({ texts, index, className = "" }: { texts: ReactNode[]; index: number; className?: string }) {
+  return (
+    <div className={`grid ${className}`}>
+      {texts.map((t, k) => (
+        <div key={k} className={`col-start-1 row-start-1 ${k === index ? "" : "invisible"}`} aria-hidden={k === index ? undefined : true}>
+          {t}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// An animated figure plays from its beginning each time it scrolls into view and pauses when it
+// leaves: onEnter resets it and starts it, onLeave stops it. It plays also with reduced motion,
+// which Windows reports whenever its animation effects are off: the figures step through a
+// sequence the reader can pause, and the center-warping figure switches without a transition then.
+export function usePlayInView(ref: RefObject<Element | null>, onEnter: () => void, onLeave: () => void) {
+  const handlers = useRef({ onEnter, onLeave });
+  handlers.current = { onEnter, onLeave };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let inView = false;
+    const io = new IntersectionObserver((entries) => {
+      // One callback can carry several changes (leaving and coming back): the last one counts.
+      const now = entries[entries.length - 1].intersectionRatio >= 0.4;
+      if (now === inView) return;
+      inView = now;
+      if (now) handlers.current.onEnter();
+      if (!now) handlers.current.onLeave();
+    }, { threshold: [0, 0.4] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
 }

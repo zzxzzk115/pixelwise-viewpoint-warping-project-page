@@ -296,6 +296,7 @@ export class StereoWarpRenderer {
     { source: "ground-truth", stage: "inpainted", run: { ...OURS } },
   ];
   split = 0.5;
+  showSplit = true; // the divider line
   errorScale = 8;
   thresholds: Thresholds = { ...DEFAULT_THRESHOLDS };
   // --warp-offset 0.065 and --camera-fov 60 are the defaults of the paper's application.
@@ -1416,7 +1417,7 @@ export class StereoWarpRenderer {
     pf[1] = this.errorScale;
     pu[2] = L.mode; pu[3] = R.mode;
     pf[4] = this.width; pf[5] = this.height;
-    pu[6] = 1;
+    pu[6] = this.showSplit ? 1 : 0;
     pu[7] = 0; // no tone mapping, as in the paper's renderer
     pf[8] = this.external?.near ?? 0.1;
     pf[9] = this.external?.far ?? 1000;

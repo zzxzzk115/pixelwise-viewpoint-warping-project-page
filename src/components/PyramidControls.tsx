@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_PYRAMID, pyramidStripLayout, type PyramidInfo, type PyramidView } from "../webgpu/renderer";
-import { Caption, Segmented } from "./ui";
+import { Caption, Segmented, StableText } from "./ui";
 
 // Controls of the pull-push pyramid view of one side: pull or push, the level, the pass (with a
 // sky, the sky-guided holes are filled by a pyramid of their own first), color or depth, and a
@@ -30,11 +30,22 @@ export function PyramidControls({ side, view, getInfo, depthAware, attachStrip, 
   const name = side === 0 ? "left" : "right";
   const skyShown = !!info?.skyPass && v.pass === "sky";
   const set = (patch: Partial<PyramidView>) => onChange({ ...v, level, ...patch });
-  const stage = skyShown && level > 0
-    ? v.phase === "pull" ? "sky samples averaged from the level below; dark gray where the footprint has no sky" : "sky-guided holes filled from the level above"
+  // Every description the line can show; the line keeps the height of the longest.
+  const STAGES = [
+    "the warped image, holes in magenta",
+    "averaged from the level below; magenta where no color reached it yet",
+    "the inpainted image",
+    "the coarsest level, where push starts",
+    "holes filled from the level above",
+    "sky samples averaged from the level below; dark gray where the footprint has no sky",
+    "sky-guided holes filled from the level above",
+  ];
+  const stageIndex = skyShown && level > 0
+    ? v.phase === "pull" ? 5 : 6
     : v.phase === "pull"
-    ? level === 0 ? "the warped image, holes in magenta" : "averaged from the level below; magenta where no color reached it yet"
-    : level === 0 ? "the inpainted image" : level === levels - 1 ? "the coarsest level, where push starts" : "holes filled from the level above";
+    ? level === 0 ? 0 : 1
+    : level === 0 ? 2 : level === levels - 1 ? 3 : 4;
+  const lines = STAGES.map((st, k) => `${k === 2 || k === 3 || k === 4 || k === 6 ? "Push" : "Pull"} level ${k === stageIndex ? level : levels - 1}: ${st}.`);
 
   return (
     <div className="flex flex-col gap-2">
@@ -86,7 +97,7 @@ export function PyramidControls({ side, view, getInfo, depthAware, attachStrip, 
           {level}{size ? ` · ${size[0]} × ${size[1]}` : ""}
         </span>
       </div>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">{v.phase === "pull" ? "Pull" : "Push"} level {level}: {stage}.</p>
+      <StableText className="text-xs text-zinc-500 dark:text-zinc-400" texts={lines} index={stageIndex} />
       <PyramidStrip info={info} attach={attachStrip} onPick={(phase, l) => set({ phase, level: l })} />
     </div>
   );

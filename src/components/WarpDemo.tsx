@@ -226,14 +226,16 @@ interface TourStep {
   sweep?: "pull" | "push"; // the right side steps through the pyramid levels
 }
 const pyramidAt = (phase: "pull" | "push", level: number): PyramidView => ({ phase, level, pass: "finite", show: "color" });
+// The walkthrough shows one image per step, without the divider: both sides show it.
+const both = (s: SideConfig): [SideConfig, SideConfig] => [s, structuredClone(s)];
 const TOUR: TourStep[] = [
-  { title: "Input", text: "The rendered left eye (left). The right eye, rendered directly, is what the warp should produce (right).", sides: [makeSide("source"), makeSide("ground-truth")] },
-  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right eye, the nearest one winning. No color moves yet; disocclusions and cracks stay empty (magenta).", sides: [makeSide("source"), makeSide("ours", "forward")] },
-  { title: "2 · Scanline depth filling", text: "One-pixel gaps close, and every remaining hole takes the depth of the background beside it as a guide for the inpainting.", sides: [makeSide("ours", "forward"), makeSide("ours", "filled")] },
-  { title: "3 · Backward color reconstruction", text: "Each pixel of the right eye fetches its color from the left eye where the depths agree. What no source pixel covers stays a hole (magenta).", sides: [makeSide("ours", "filled"), makeSide("ours", "holes")] },
-  { title: "4 · Pull", text: "The image is halved level by level. Only samples near the farthest depth of each footprint are averaged, so foreground color does not spread into the holes.", sides: [makeSide("ours", "holes"), makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))], sweep: "pull" },
-  { title: "4 · Push", text: "Back down the pyramid, the holes of each level take the color of the coarser one, until the full-resolution image is complete.", sides: [makeSide("ours", "holes"), makeSide("ours", "pyramid", {}, pyramidAt("push", 99))], sweep: "push" },
-  { title: "Result", text: "The synthesized right eye (left) against the directly rendered one (right). Drag the divider to compare.", sides: [makeSide("ours"), makeSide("ground-truth")] },
+  { title: "Input", text: "The rendered left eye with its depth: the only image the method renders. The right eye is synthesized from it.", sides: both(makeSide("source")) },
+  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right eye, the nearest one winning. No color moves yet; disocclusions and cracks stay empty (magenta).", sides: both(makeSide("ours", "forward")) },
+  { title: "2 · Scanline depth filling", text: "One-pixel gaps close, and every remaining hole takes the depth of the background beside it as a guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
+  { title: "3 · Backward color reconstruction", text: "Each pixel of the right eye fetches its color from the left eye where the depths agree. What no source pixel covers stays a hole (magenta).", sides: both(makeSide("ours", "holes")) },
+  { title: "4 · Pull", text: "The image is halved level by level. Only samples near the farthest depth of each footprint are averaged, so foreground color does not spread into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
+  { title: "4 · Push", text: "Back down the pyramid, the holes of each level take the color of the coarser one, until the full-resolution image is complete.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
+  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered one, with the divider.", sides: both(makeSide("ours")) },
 ];
 const TOUR_STEP_MS = 5000;
 const TOUR_LEVEL_MS = 450;
@@ -263,6 +265,10 @@ export function WarpDemo() {
   const rendererRef = useRef<StereoWarpRenderer | null>(null);
   const keys = useRef(new Set<string>());
   const drag = useRef<{ mode: "split" | "look"; x: number; y: number } | null>(null);
+  const tourRef = useRef(false); // the walkthrough has no divider to drag
+  // The walkthrough: the step shown, whether it advances by itself, and the sides to restore.
+  const [tour, setTour] = useState<{ index: number; playing: boolean; restore: [SideConfig, SideConfig] } | null>(null);
+  tourRef.current = tour !== null;
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [sides, setSides] = useState<[SideConfig, SideConfig]>(COMPARISONS[0].sides);
   const [split, setSplit] = useState(0.5);
@@ -518,7 +524,9 @@ export function WarpDemo() {
     const r = rendererRef.current;
     if (!r) return;
     r.sides = [structuredClone(sides[0]), structuredClone(sides[1])];
-    r.split = split;
+    // The walkthrough shows the right side alone, without the divider.
+    r.split = tour ? 0 : split;
+    r.showSplit = !tour;
     r.view.ipd = ipd;
     r.view.warpMode = warpMode;
     r.view.targetEye = targetEye;
@@ -528,7 +536,7 @@ export function WarpDemo() {
     r.errorScale = errorScale;
     r.thresholds = { ...thresholds };
     r.invalidate();
-  }, [sides, split, ipd, warpMode, targetEye, centerAlpha, centerZOffset, widening, errorScale, thresholds, status.kind]);
+  }, [sides, split, tour !== null, ipd, warpMode, targetEye, centerAlpha, centerZOffset, widening, errorScale, thresholds, status.kind]);
   // The eye that is synthesized and scored: always the right eye with lateral warping.
   const eyeName = warpMode === "center" ? targetEye : "right";
 
@@ -536,7 +544,7 @@ export function WarpDemo() {
     inputs.current++;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const mode = Math.abs(x - split * rect.width) < 22 ? "split" : "look";
+    const mode = !tourRef.current && Math.abs(x - split * rect.width) < 22 ? "split" : "look";
     drag.current = { mode, x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
     boxRef.current?.focus({ preventScroll: true });
@@ -546,7 +554,7 @@ export function WarpDemo() {
     const d = drag.current;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!d) {
-      const near = Math.abs(e.clientX - rect.left - split * rect.width) < 22;
+      const near = !tourRef.current && Math.abs(e.clientX - rect.left - split * rect.width) < 22;
       e.currentTarget.style.cursor = near ? "ew-resize" : "grab";
       return;
     }
@@ -653,8 +661,6 @@ export function WarpDemo() {
     useCallback(() => rendererRef.current?.pyramidInfo(1) ?? null, []),
   ] as const;
 
-  // The walkthrough: the step shown, whether it advances by itself, and the sides to restore.
-  const [tour, setTour] = useState<{ index: number; playing: boolean; restore: [SideConfig, SideConfig] } | null>(null);
   const endTour = (restore = true) => {
     if (!tour) return;
     if (restore) setSides(tour.restore);
@@ -961,7 +967,7 @@ export function WarpDemo() {
       </div>
 
       {/* What each side of the divider shows, above the view rather than over it. */}
-      {status.kind === "ready" && <SideInfoBar left={sideInfo(0)} right={sideInfo(1)} />}
+      {status.kind === "ready" && <SideInfoBar left={sideInfo(tour ? 1 : 0)} right={tour ? undefined : sideInfo(1)} reserveRows={1} />}
 
       <div
         ref={boxRef}
@@ -989,7 +995,7 @@ export function WarpDemo() {
         />
         {status.kind === "ready" && (
           <>
-            <DividerHandle position={split} />
+            {!tour && <DividerHandle position={split} />}
             {immersive ? (
               <>
                 {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
@@ -1006,7 +1012,7 @@ export function WarpDemo() {
                     <button type="button" className={overlayButton} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
                   </div>
                 </div>
-                {([0, 1] as const).map((i) => (
+                {(tour ? ([1] as const) : ([0, 1] as const)).map((i) => (
                   <span key={i} className={`pointer-events-none absolute top-13 ${i === 0 ? "left-2" : "right-2"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
                     <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${sideDot[i]}`} />{cornerLabel(i)}
                   </span>
@@ -1309,7 +1315,7 @@ export function WarpDemo() {
       {/* How to use it, below the view rather than over it. */}
       {(
         <div className={`hidden flex-wrap items-center gap-x-3 gap-y-1 border-t bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 sm:flex dark:bg-zinc-900/60 dark:text-zinc-400 ${divider}`}>
-          <span>Drag the handle to compare</span>
+          {!tour && <span>Drag the handle to compare</span>}
           <span>Drag the view to look around</span>
           <span><Kbd>W</Kbd> <Kbd>A</Kbd> <Kbd>S</Kbd> <Kbd>D</Kbd> move</span>
           <span><Kbd>Q</Kbd> <Kbd>E</Kbd> down / up</span>
