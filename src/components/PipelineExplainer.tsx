@@ -159,10 +159,10 @@ const EXAMPLE = (() => {
 const AMBER = "#f59e0b";
 
 const STEPS = [
-  { key: "forward", label: "1 · Forward depth", text: "Each source pixel moves by its disparity, near pixels farther than far ones, and only its depth is written; where two land on one pixel the nearer stays. The tilted block is magnified and cracks open, and the wall behind it is disoccluded (magenta)." },
-  { key: "fill", label: "2 · Depth filling", text: "Each row is scanned. A one-pixel gap between covered pixels is closed; every remaining hole takes the depth of the background beside it, a guide for the inpainting (magenta-tinted)." },
-  { key: "backward", label: "3 · Backward color", text: "Each target pixel uses its depth to look up its pixel in the source image and takes its color when the depths agree. The holes have no source pixel and stay magenta." },
-  { key: "pullpush", label: "4 · Pull-push", text: "The image is halved level by level, averaging only the samples near the farthest depth of each 2 × 2 footprint (one is marked in amber), so the blue block does not bleed in. On the way back down, each hole takes the color of the coarser texel above it." },
+  { key: "forward", label: "1 · Forward depth", text: "Each source pixel is shifted by its disparity, which is larger for nearer pixels, and only its depth is written; where several pixels map to one target pixel, the nearest is kept. The tilted block is magnified and cracks appear, and the wall behind it is disoccluded (magenta)." },
+  { key: "fill", label: "2 · Depth filling", text: "Each row is scanned: one-pixel gaps between covered pixels are closed, and every remaining hole receives the depth of the adjacent background as a guide for the inpainting (magenta-tinted)." },
+  { key: "backward", label: "3 · Backward color", text: "Each target pixel uses its depth to locate the corresponding source pixel and takes its color where the depths agree. Disoccluded pixels have no corresponding source pixel and remain holes (magenta)." },
+  { key: "pullpush", label: "4 · Pull-push", text: "Pull halves the resolution level by level, averaging only the samples close to the farthest depth of each 2 × 2 footprint (one footprint is marked in amber), so that the foreground block does not bleed into the holes. Push then fills each hole from the coarser texel above it." },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 

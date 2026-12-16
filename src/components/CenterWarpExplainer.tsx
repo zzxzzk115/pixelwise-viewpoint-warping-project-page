@@ -224,8 +224,8 @@ export function CenterWarpExplainer() {
   }, [mode, ipdMm, alpha, widening]);
 
   const texts = [
-    "Lateral warping renders the left eye, widened toward the right by s, and synthesizes the right eye a whole IPD away. Magenta: what the right eye sees that objects hide from the source. Gray: what lies outside the source view; a headset eye sees farther outward than inward.",
-    "Center warping renders one view from the midpoint between the eyes and synthesizes both, each half an IPD away; both eyes are reconstructed, so how much is hidden depends on the scene. At α = 1 the source covers both eyes; the Pimax Crystal's α = 0.96 leaves out an outer edge (gray) that its lens correction crops, so the source image is smaller.",
+    "Lateral warping renders the left eye, widened towards the right by the factor s, and synthesizes the right eye at a baseline of one IPD. Magenta: points visible to the right eye but occluded in the source view. Gray: points outside the source view; the field of view of a headset eye extends farther outward than inward.",
+    "Center warping renders one view from the midpoint between the eyes and synthesizes both eyes, each at a baseline of half an IPD. Both views must be reconstructed, so the disoccluded area depends on the scene. At α = 1 the source view covers both eye frusta; with the Pimax Crystal's α = 0.96 it omits an outer margin (gray) that the lens correction crops, which reduces the source image size.",
   ];
   const text = texts[mode === "lateral" ? 0 : 1];
 

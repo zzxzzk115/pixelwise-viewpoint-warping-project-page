@@ -1,0 +1,12 @@
+---
+// A citation link opens the collapsed reference list (details#references) before the browser
+// jumps to its entry; not every browser opens a closed details element for a fragment.
+---
+
+<script>
+  document.addEventListener("click", (e) => {
+    const a = e.target instanceof Element ? e.target.closest('a[href^="#ref-"]') : null;
+    const refs = document.getElementById("references");
+    if (a && refs instanceof HTMLDetailsElement) refs.open = true;
+  });
+</script>

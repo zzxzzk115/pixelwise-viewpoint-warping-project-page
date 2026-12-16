@@ -193,3 +193,10 @@ main > details > :last-child {
     @apply cursor-pointer;
   }
 }
+
+/* Scene and sky credits at the end of the page, required by their licenses: small and quiet. */
+main .credits {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-zinc-500);
+}

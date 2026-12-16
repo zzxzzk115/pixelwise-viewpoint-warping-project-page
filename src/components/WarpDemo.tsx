@@ -229,13 +229,13 @@ const pyramidAt = (phase: "pull" | "push", level: number): PyramidView => ({ pha
 // The walkthrough shows one image per step, without the divider: both sides show it.
 const both = (s: SideConfig): [SideConfig, SideConfig] => [s, structuredClone(s)];
 const TOUR: TourStep[] = [
-  { title: "Input", text: "The rendered left eye with its depth: the only image the method renders. The right eye is synthesized from it.", sides: both(makeSide("source")) },
-  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right eye, the nearest one winning. No color moves yet; disocclusions and cracks stay empty (magenta).", sides: both(makeSide("ours", "forward")) },
-  { title: "2 · Scanline depth filling", text: "One-pixel gaps close, and every remaining hole takes the depth of the background beside it as a guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
-  { title: "3 · Backward color reconstruction", text: "Each pixel of the right eye fetches its color from the left eye where the depths agree. What no source pixel covers stays a hole (magenta).", sides: both(makeSide("ours", "holes")) },
-  { title: "4 · Pull", text: "The image is halved level by level. Only samples near the farthest depth of each footprint are averaged, so foreground color does not spread into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
-  { title: "4 · Push", text: "Back down the pyramid, the holes of each level take the color of the coarser one, until the full-resolution image is complete.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
-  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered one, with the divider.", sides: both(makeSide("ours")) },
+  { title: "Input", text: "The rendered left eye and its depth buffer, the only view that is rendered. The right eye is synthesized from it.", sides: both(makeSide("source")) },
+  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right-eye view, and the nearest depth is kept. No color is transferred yet; disocclusions and cracks remain empty (magenta).", sides: both(makeSide("ours", "forward")) },
+  { title: "2 · Scanline depth filling", text: "One-pixel gaps are closed, and every remaining hole receives the depth of the adjacent background as a guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
+  { title: "3 · Backward color reconstruction", text: "Each right-eye pixel fetches its color from the left eye where the depths agree. Pixels that no source pixel covers remain holes (magenta).", sides: both(makeSide("ours", "holes")) },
+  { title: "4 · Pull", text: "The image is downsampled level by level. Only samples close to the farthest depth of each footprint are averaged, so that foreground color does not propagate into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
+  { title: "4 · Push", text: "Descending the pyramid, the holes of each level are filled from the next coarser level, down to full resolution.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
+  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered view using the divider.", sides: both(makeSide("ours")) },
 ];
 const TOUR_STEP_MS = 5000;
 const TOUR_LEVEL_MS = 450;
