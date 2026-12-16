@@ -23,6 +23,7 @@ const ICON_PATHS = {
   play: "M8 5l11 7-11 7z",
   stop: "M6 6h12v12H6z",
   expand: "M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z",
+  sliders: "M3 6h11v2H3zm15 0h3v2h-3zM14 4h2v6h-2zM3 16h4v2H3zm8 0h10v2H11zM7 14h2v6H7z",
   close: "M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z",
 } as const;
 function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof ICON_PATHS; className?: string }) {
@@ -298,6 +299,11 @@ export function WarpDemo() {
   // Full-screen view: the browser's fullscreen where the page may request it, else (iPhone
   // Safari) the view laid over the whole visible page.
   const [immersive, setImmersive] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false); // the controls drawer in full screen
+  const panelOpenRef = useRef(false);
+  // Two columns of controls on the page; one in the full-screen drawer, which is too narrow.
+  const twoCols = immersive ? "" : "sm:grid-cols-2";
+  panelOpenRef.current = panelOpen;
   const [errorScale, setErrorScale] = useState(8);
   const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
   const [autoMove, setAutoMove] = useState(false);
@@ -869,7 +875,7 @@ export function WarpDemo() {
                 <span className="transition-transform group-open:rotate-90">›</span> Pipeline stages
                 {flags.some((f) => side.run[f.key] === f.off) && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
               </summary>
-              <div className="mt-2 grid gap-1.5 pl-3 sm:grid-cols-2">
+              <div className={`mt-2 grid gap-1.5 pl-3 ${twoCols}`}>
                 {flags.map((f) => (
                   <label key={f.key} className="flex cursor-pointer items-center gap-2">
                     <input
@@ -904,6 +910,7 @@ export function WarpDemo() {
   };
   const exitImmersive = () => {
     setImmersive(false);
+    setPanelOpen(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
   useEffect(() => {
@@ -917,7 +924,12 @@ export function WarpDemo() {
     const root = document.documentElement;
     const overflow = root.style.overflow;
     root.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") exitImmersive(); };
+    // Escape closes the controls drawer first.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (panelOpenRef.current) setPanelOpen(false);
+      else exitImmersive();
+    };
     window.addEventListener("keydown", onKey);
     return () => { root.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
   }, [immersive]);
@@ -938,8 +950,9 @@ export function WarpDemo() {
 
   const touchButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-black/50 text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/70";
 
-  return (
-    <div className={`${card} my-6`}>
+  // The controls: above and below the view on the page, in a drawer over it in full screen.
+  const controlsTop = (
+    <>
       {/* Header: scene and comparison. */}
       <div className={`${bar} border-b ${divider}`}>
         <Segmented
@@ -974,131 +987,12 @@ export function WarpDemo() {
 
       {/* What each side of the divider shows, above the view rather than over it. */}
       {status.kind === "ready" && <SideInfoBar left={sideInfo(tour ? 1 : 0)} right={tour ? undefined : sideInfo(1)} reserveRows={1} />}
-
-      <div
-        ref={boxRef}
-        tabIndex={0}
-        className={`${immersive ? "fixed inset-0 z-[100] h-[100dvh] w-screen" : "relative aspect-video w-full"} overflow-hidden bg-zinc-950 outline-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset`}
-        // A long press on the view or its buttons would select text or open the callout menu.
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          const k = e.key.toLowerCase();
-          if (["w", "a", "s", "d", "q", "e", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
-            keys.current.add(k);
-            e.preventDefault();
-          }
-        }}
-        onKeyUp={(e) => keys.current.delete(e.key.toLowerCase())}
-        onBlur={() => keys.current.clear()}
-      >
-        <canvas
-          ref={canvasRef}
-          className="block h-full w-full touch-none select-none"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        />
-        {status.kind === "ready" && (
-          <>
-            {!tour && <DividerHandle position={split} />}
-            {immersive ? (
-              <>
-                {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
-                <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
-                  <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
-                    <select className="h-9 max-w-44 rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm" value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
-                      <optgroup label="Methods">{COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}</optgroup>
-                      <optgroup label="Ablations of ours">{ABLATIONS.map((p, k) => <option key={p.name} value={`a${k}`}>{p.name}</option>)}</optgroup>
-                      {comparison === "custom" && <option value="custom">Custom</option>}
-                    </select>
-                    <button type="button" className={overlayButton} onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))} aria-label={tour ? "End walkthrough" : "Walk through the pipeline"}>
-                      <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />{tour ? "End" : "Walkthrough"}
-                    </button>
-                    <button type="button" className={overlayButton} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
-                  </div>
-                </div>
-                {(tour ? ([1] as const) : ([0, 1] as const)).map((i) => (
-                  <span key={i} className={`pointer-events-none absolute top-13 ${i === 0 ? "left-2" : "right-2"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
-                    <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${sideDot[i]}`} />{cornerLabel(i)}
-                  </span>
-                ))}
-                {portrait && isTouch && (
-                  <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-10 rounded-md bg-black/60 px-2.5 py-1 text-xs whitespace-nowrap text-zinc-200">Turn the phone sideways for a wider view</span>
-                )}
-              </>
-            ) : (
-              <button type="button" className={`${overlayButton} absolute top-2 right-2 px-2`} onClick={enterImmersive} aria-label="Full screen" title="Full screen">
-                <Icon name="expand" />
-              </button>
-            )}
-            <div className={`absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
-              <span />
-              <button type="button" aria-label="Move forward" className={touchButton} {...hold("w")}><Icon name="up" /></button>
-              <span />
-              <button type="button" aria-label="Move left" className={touchButton} {...hold("a")}><Icon name="left" /></button>
-              <button type="button" aria-label="Move back" className={touchButton} {...hold("s")}><Icon name="down" /></button>
-              <button type="button" aria-label="Move right" className={touchButton} {...hold("d")}><Icon name="right" /></button>
-            </div>
-            {/* Up and down, the E and Q keys. */}
-            <div className={`absolute bottom-2.5 left-2.5 flex flex-col gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
-              <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
-              <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
-            </div>
-          </>
-        )}
-        {perf && status.kind === "ready" && !(immersive && tour) && (
-          <span className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-zinc-300 tabular-nums ${immersive ? "bottom-2.5" : "top-2"}`}>
-            {perf.still ? "still" : `${Math.round(perf.fps)} fps`} · {perf.width} × {perf.height} · {Math.round(shownScale * 100)} %
-          </span>
-        )}
-        {tour && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex justify-center sm:bottom-3">
-            <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "max-w-[calc(100%-19rem)] min-w-60" : "max-w-xl"}`}>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
-                <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{tour.index + 1} / {TOUR.length}</span>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-zinc-300">{TOUR[tour.index].text}</p>
-              <div className="mt-2 flex items-center gap-1.5 text-xs">
-                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === 0} onClick={() => setTour({ ...tour, index: tour.index - 1, playing: false })}>‹ Back</button>
-                <button type="button" className="rounded px-2 py-1 hover:bg-white/10" onClick={() => setTour({ ...tour, playing: !tour.playing })}>{tour.playing ? "Pause" : "Play"}</button>
-                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === TOUR.length - 1} onClick={() => setTour({ ...tour, index: tour.index + 1, playing: false })}>Next ›</button>
-                <button type="button" className="ml-auto rounded px-2 py-1 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => endTour()}>Done</button>
-              </div>
-            </div>
-          </div>
-        )}
-        {sceneLoad && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-zinc-100 backdrop-blur-sm">
-            <span className="text-sm">{sceneLoad.stage}…</span>
-            <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${Math.round(sceneLoad.fraction * 100)}%` }} />
-            </div>
-          </div>
-        )}
-        {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-200">
-            <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={() => setStarted(true)}>
-              <Icon name="play" className="h-3.5 w-3.5" /> Start live demo
-            </button>
-            <p className="max-w-xs text-xs text-zinc-400">Renders the scene on your GPU with WebGPU. Downloads {(phoneMode ? SCENES.sponza.phoneSize : SCENES.sponza.size).toLowerCase()}.</p>
-          </div>
-        )}
-        {started && status.kind !== "ready" && (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-zinc-200">
-            {status.kind === "loading" ? "Starting WebGPU…" : (
-              <div className="max-w-md">
-                <p className="mb-2 font-semibold">The live demo needs WebGPU.</p>
-                <p className="text-zinc-400">{status.message}</p>
-                <p className="mt-2 text-zinc-400">Use a recent Chrome, Edge or Safari, or see the pre-rendered results below.</p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className={`grid border-b sm:grid-cols-2 ${divider}`}>
+    </>
+  );
+  const controlsBottom = (
+    <>
+      {/* One column in the full-screen drawer, which is too narrow for two. */}
+      <div className={`grid border-b ${twoCols} ${divider}`}>
         {sidePanel(0)}
         {sidePanel(1)}
       </div>
@@ -1146,7 +1040,7 @@ export function WarpDemo() {
 
       {settingsOpen && <DiagnosticsPanel />}
       {settingsOpen && (
-        <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 sm:grid-cols-2 ${divider}`}>
+        <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 ${twoCols} ${divider}`}>
           <div className="flex flex-wrap items-center gap-2.5">
             <Caption>Warping</Caption>
             <Segmented
@@ -1236,7 +1130,7 @@ export function WarpDemo() {
             </p>
           </div>
           {warpMode === "center" && (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:col-span-2 sm:grid-cols-2">
+            <div className={`grid grid-cols-1 gap-x-6 gap-y-2.5 sm:col-span-2 ${twoCols}`}>
               {/* Sec. V-B: tan(theta_C) = alpha * tan(theta); the center view keeps the angular
                   density of the eyes, so it is alpha times as wide. */}
               <ValueSlider
@@ -1279,7 +1173,7 @@ export function WarpDemo() {
               <span>depth tolerances</span>
               {thresholdsChanged && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
             </summary>
-            <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 pl-3 sm:grid-cols-2">
+            <div className={`mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 pl-3 ${twoCols}`}>
               {THRESHOLD_FIELDS.map((f) => (
                 <ValueSlider
                   key={f.key}
@@ -1328,6 +1222,155 @@ export function WarpDemo() {
           <span><Kbd>Shift</Kbd> faster</span>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className={`${card} my-6`}>
+      {!immersive && controlsTop}
+      <div
+        ref={boxRef}
+        tabIndex={0}
+        className={`${immersive ? "fixed inset-0 z-[100] h-[100dvh] w-screen" : "relative aspect-video w-full"} overflow-hidden bg-zinc-950 outline-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset`}
+        // A long press on the view or its buttons would select text or open the callout menu.
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          // Typing in a field of the controls drawer does not move the camera.
+          if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea")) return;
+          const k = e.key.toLowerCase();
+          if (["w", "a", "s", "d", "q", "e", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+            keys.current.add(k);
+            e.preventDefault();
+          }
+        }}
+        onKeyUp={(e) => keys.current.delete(e.key.toLowerCase())}
+        onBlur={() => keys.current.clear()}
+      >
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full touch-none select-none"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        />
+        {status.kind === "ready" && (
+          <>
+            {!tour && <DividerHandle position={split} />}
+            {immersive ? (
+              <>
+                {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
+                <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
+                  <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
+                    <select className="h-9 max-w-44 rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm" value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
+                      <optgroup label="Methods">{COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}</optgroup>
+                      <optgroup label="Ablations of ours">{ABLATIONS.map((p, k) => <option key={p.name} value={`a${k}`}>{p.name}</option>)}</optgroup>
+                      {comparison === "custom" && <option value="custom">Custom</option>}
+                    </select>
+                    <button type="button" className={overlayButton} onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))} aria-label={tour ? "End walkthrough" : "Walk through the pipeline"}>
+                      <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />{tour ? "End" : "Walkthrough"}
+                    </button>
+                    <button type="button" className={overlayButton} onClick={() => setPanelOpen(true)} aria-label="Controls" aria-expanded={panelOpen}>
+                      <Icon name="sliders" className="h-3.5 w-3.5" />Controls
+                    </button>
+                    <button type="button" className={overlayButton} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
+                  </div>
+                </div>
+                {(tour ? ([1] as const) : ([0, 1] as const)).map((i) => (
+                  <span key={i} className={`pointer-events-none absolute top-13 ${i === 0 ? "left-2" : "right-2"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
+                    <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${sideDot[i]}`} />{cornerLabel(i)}
+                  </span>
+                ))}
+                {panelOpen && (
+                  // The page's controls, scrollable: across the screen on a phone held upright, at
+                  // the right beside the view otherwise.
+                  <div className="absolute inset-y-0 right-0 z-20 flex w-full flex-col bg-white text-zinc-900 shadow-2xl ring-1 ring-black/10 select-text sm:w-[26rem] dark:bg-zinc-950 dark:text-zinc-100 dark:ring-white/10" role="dialog" aria-label="Controls">
+                    <div className={`flex items-center gap-2 border-b px-3 py-2 ${divider}`}>
+                      <span className="text-sm font-semibold">Controls</span>
+                      <button type="button" className={`${quietButton} ml-auto`} onClick={() => setPanelOpen(false)} aria-label="Close the controls"><Icon name="close" /></button>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                      {controlsTop}
+                      {controlsBottom}
+                    </div>
+                  </div>
+                )}
+                {portrait && isTouch && (
+                  <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-10 rounded-md bg-black/60 px-2.5 py-1 text-xs whitespace-nowrap text-zinc-200">Turn the phone sideways for a wider view</span>
+                )}
+              </>
+            ) : (
+              <button type="button" className={`${overlayButton} absolute top-2 right-2 px-2`} onClick={enterImmersive} aria-label="Full screen" title="Full screen">
+                <Icon name="expand" />
+              </button>
+            )}
+            <div className={`absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
+              <span />
+              <button type="button" aria-label="Move forward" className={touchButton} {...hold("w")}><Icon name="up" /></button>
+              <span />
+              <button type="button" aria-label="Move left" className={touchButton} {...hold("a")}><Icon name="left" /></button>
+              <button type="button" aria-label="Move back" className={touchButton} {...hold("s")}><Icon name="down" /></button>
+              <button type="button" aria-label="Move right" className={touchButton} {...hold("d")}><Icon name="right" /></button>
+            </div>
+            {/* Up and down, the E and Q keys. */}
+            <div className={`absolute bottom-2.5 left-2.5 flex flex-col gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
+              <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
+              <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
+            </div>
+          </>
+        )}
+        {perf && status.kind === "ready" && !(immersive && tour) && (
+          <span className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-zinc-300 tabular-nums ${immersive ? "bottom-2.5" : "top-2"}`}>
+            {perf.still ? "still" : `${Math.round(perf.fps)} fps`} · {perf.width} × {perf.height} · {Math.round(shownScale * 100)} %
+          </span>
+        )}
+        {tour && (
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex justify-center sm:bottom-3">
+            <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "max-w-[calc(100%-19rem)] min-w-60" : "max-w-xl"}`}>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
+                <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{tour.index + 1} / {TOUR.length}</span>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-zinc-300">{TOUR[tour.index].text}</p>
+              <div className="mt-2 flex items-center gap-1.5 text-xs">
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === 0} onClick={() => setTour({ ...tour, index: tour.index - 1, playing: false })}>‹ Back</button>
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10" onClick={() => setTour({ ...tour, playing: !tour.playing })}>{tour.playing ? "Pause" : "Play"}</button>
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === TOUR.length - 1} onClick={() => setTour({ ...tour, index: tour.index + 1, playing: false })}>Next ›</button>
+                <button type="button" className="ml-auto rounded px-2 py-1 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => endTour()}>Done</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {sceneLoad && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-zinc-100 backdrop-blur-sm">
+            <span className="text-sm">{sceneLoad.stage}…</span>
+            <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${Math.round(sceneLoad.fraction * 100)}%` }} />
+            </div>
+          </div>
+        )}
+        {!started && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-200">
+            <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={() => setStarted(true)}>
+              <Icon name="play" className="h-3.5 w-3.5" /> Start live demo
+            </button>
+            <p className="max-w-xs text-xs text-zinc-400">Renders the scene on your GPU with WebGPU. Downloads {(phoneMode ? SCENES.sponza.phoneSize : SCENES.sponza.size).toLowerCase()}.</p>
+          </div>
+        )}
+        {started && status.kind !== "ready" && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-zinc-200">
+            {status.kind === "loading" ? "Starting WebGPU…" : (
+              <div className="max-w-md">
+                <p className="mb-2 font-semibold">The live demo needs WebGPU.</p>
+                <p className="text-zinc-400">{status.message}</p>
+                <p className="mt-2 text-zinc-400">Use a recent Chrome, Edge or Safari, or see the pre-rendered results below.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {!immersive && controlsBottom}
     </div>
   );
 }
