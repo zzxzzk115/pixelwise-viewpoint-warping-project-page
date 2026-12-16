@@ -75,13 +75,15 @@ A WebGPU implementation of the full pipeline, running in the browser and compare
 
 ## Motivation
 
-Stereoscopic VR requires one view per eye in every frame, at high resolution: the Pimax Crystal displays 3234 × 3826 pixels per eye. Rendering both views doubles the shading workload within a fixed frame budget.
+Stereoscopic VR requires one view per eye in every frame, at high resolution: for the Pimax Crystal, the default render resolution is 3234 × 3826 pixels per eye. Rendering both views doubles the shading workload within a fixed frame budget.
 
 The two views are largely redundant, as they differ only by the interpupillary distance. Warping one rendered view to the other eye reuses its shading, so that only disocclusions, regions visible in the target view but not in the source view, remain to be filled.
 
-Mesh-based warping deforms a triangle grid over the source image in the graphics pipeline, with geometry and optionally tessellation shaders. This adds pipeline complexity, introduces performance bottlenecks at high resolutions, and does not guarantee per-pixel accuracy. Support for these stages also varies across modern graphics APIs: Metal and WebGPU provide no geometry shaders and Vulkan exposes them as an optional feature, while mesh shaders, their designated successor, require recent hardware. Compute shaders, by contrast, are supported by all major modern APIs.
+Mesh-based warping deforms a triangle grid over the source image in the graphics pipeline, with geometry and optionally tessellation shaders. This adds pipeline complexity, introduces performance bottlenecks at high resolutions, and does not guarantee per-pixel accuracy. Support for these stages also varies across modern graphics APIs: Metal and WebGPU provide no geometry shaders and Vulkan exposes them as an optional feature, while mesh shaders, their designated successor, require recent hardware. Compute shaders, by contrast, are supported by all major modern APIs. This raises the question:
 
-We therefore formulate stereo warping entirely in compute shaders, which affords explicit per-pixel control over visibility and sampling. Compared with graphics-based warping, the method is faster, achieves comparable visual quality on the evaluated views, and is simple to integrate into modern renderers. The warp provides a depth guide for every disoccluded pixel; we fill disocclusions with depth-aware pull-push inpainting, and the reduced warping cost leaves room for more sophisticated inpainting methods.
+**Can stereo warping be implemented entirely in compute shaders, faster than graphics-based warping, while keeping comparable visual quality?**
+
+Our method answers it with a fully pixel-wise formulation in compute shaders, which affords explicit per-pixel control over visibility and sampling. On the evaluated views, it is faster than graphics-based warping at comparable visual quality, and it is simple to integrate into modern renderers. The warp provides a depth guide for every disoccluded pixel; we fill disocclusions with depth-aware pull-push inpainting, and the reduced warping cost leaves room for more sophisticated inpainting methods.
 
 ## Method
 
