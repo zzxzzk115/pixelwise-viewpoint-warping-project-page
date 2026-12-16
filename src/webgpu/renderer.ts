@@ -304,7 +304,8 @@ export class StereoWarpRenderer {
   stats: FrameStats = { scores: [null, null], width: 0, height: 0, sourceWidth: 0 };
 
   static async create(canvas: HTMLCanvasElement): Promise<StereoWarpRenderer> {
-    if (!("gpu" in navigator)) throw new Error("WebGPU is not available in this browser.");
+    // The property can exist and be undefined (an insecure context, a browser with WebGPU off).
+    if (!navigator.gpu) throw new Error("WebGPU is not available in this browser.");
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (!adapter) throw new Error("No WebGPU adapter was found.");
     const timestamps = adapter.features.has("timestamp-query");

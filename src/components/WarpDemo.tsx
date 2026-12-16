@@ -24,6 +24,8 @@ const ICON_PATHS = {
   stop: "M6 6h12v12H6z",
   expand: "M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z",
   sliders: "M3 6h11v2H3zm15 0h3v2h-3zM14 4h2v6h-2zM3 16h4v2H3zm8 0h10v2H11zM7 14h2v6H7z",
+  sprint: "M4 6l7 6-7 6V6zm8 0l7 6-7 6V6z",
+  gyro: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h8V5zm3 14.5h2v1h-2zM2.5 9.5 4 8l1.5 1.5-.7.7L4 9.4v5.2l.8-.8.7.7L4 16l-1.5-1.5.7-.7.8.8V9.4l-.8.8zm19 0L20 8l-1.5 1.5.7.7.8-.8v5.2l-.8-.8-.7.7L20 16l1.5-1.5-.7-.7-.8.8V9.4l.8.8z",
   close: "M6.4 5L12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z",
 } as const;
 function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof ICON_PATHS; className?: string }) {
@@ -49,6 +51,9 @@ const START_BUDGET = isTouch ? 350_000 : Infinity;
 // Phones render at most 30 frames per second, which leaves the GPU time for the page and keeps the
 // device cooler.
 const MIN_FRAME_INTERVAL_MS = isTouch ? 32 : 0;
+// The camera looks at most this far up or down (89 degrees), short of straight up or down, where its
+// heading would be undefined.
+const PITCH_LIMIT = (89 * Math.PI) / 180;
 // How long the view has to stay unchanged before it is rendered once at full resolution.
 const SETTLE_MS = 300;
 
@@ -259,6 +264,8 @@ const RUN_FLAGS: { key: RunFlag; label: string; off: boolean; methods: MethodId[
 const sameSides = (a: [SideConfig, SideConfig], b: [SideConfig, SideConfig]) => JSON.stringify(a) === JSON.stringify(b);
 
 type Status = { kind: "loading" } | { kind: "ready" } | { kind: "error"; message: string };
+// The prefixed Fullscreen API of Safari on iPad.
+type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 
 export function WarpDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -303,6 +310,16 @@ export function WarpDemo() {
   // Full-screen view: the browser's fullscreen where the page may request it, else (iPhone
   // Safari) the view laid over the whole visible page.
   const [immersive, setImmersive] = useState(false);
+  // Gyroscope: on a phone, turning the device turns the camera. Off by default; iOS asks for the
+  // motion sensors on the first tap.
+  const [gyro, setGyro] = useState(false);
+  // Touch controls in full screen, as in mobile games: an analog stick on the left (x right, y
+  // down, each -1 to 1) and a sprint toggle beside the up and down buttons on the right.
+  const stick = useRef({ x: 0, y: 0 });
+  const [sprint, setSprint] = useState(false);
+  const sprintRef = useRef(false);
+  sprintRef.current = sprint;
+  const gyroAvailable = isTouch && typeof window !== "undefined" && "DeviceOrientationEvent" in window;
   const [panelOpen, setPanelOpen] = useState(false); // the controls drawer in full screen
   const panelOpenRef = useRef(false);
   // Two columns of controls on the page; one in the full-screen drawer, which is too narrow.
@@ -392,7 +409,7 @@ export function WarpDemo() {
           const dt = Math.min(0.1, interval / 1000);
           last = now;
           const v = r.view;
-          const speed = (keys.current.has("shift") ? 6 : 2.5) * dt;
+          const speed = (keys.current.has("shift") || sprintRef.current ? 6 : 2.5) * dt;
           const f = [-Math.sin(v.yaw), 0, -Math.cos(v.yaw)];
           const s = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];
           const k = keys.current;
@@ -403,6 +420,9 @@ export function WarpDemo() {
           if (k.has("a") || k.has("arrowleft")) mv(s, -speed);
           if (k.has("e")) mv([0, 1, 0], speed);
           if (k.has("q")) mv([0, 1, 0], -speed);
+          // The stick moves at its deflection: forward for up, sideways for left and right.
+          const st = stick.current;
+          if (st.x || st.y) { mv(f, -st.y * speed); mv(s, st.x * speed); }
           const tr = track.current;
           if (tr) {
             tr.frame += dt * 60;
@@ -587,7 +607,7 @@ export function WarpDemo() {
       if (track.current) stopTrack();
       if (r) {
         r.view.yaw -= (e.clientX - d.x) * 0.004;
-        r.view.pitch = Math.max(-1.4, Math.min(1.4, r.view.pitch - (e.clientY - d.y) * 0.004));
+        r.view.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, r.view.pitch - (e.clientY - d.y) * 0.004));
       }
       d.x = e.clientX;
       d.y = e.clientY;
@@ -603,6 +623,40 @@ export function WarpDemo() {
     onPointerCancel: () => keys.current.delete(key),
   });
 
+  // The stick: the knob follows the finger within the base's radius; the deflection, past a small
+  // dead zone, is the stick's value. Pointer capture keeps it independent of a finger dragging the
+  // view at the same time.
+  const knobRef = useRef<HTMLDivElement>(null);
+  const STICK_RADIUS = 40; // px of knob travel
+  const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > STICK_RADIUS) { dx *= STICK_RADIUS / len; dy *= STICK_RADIUS / len; }
+    if (knobRef.current) knobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
+    const m = Math.min(1, len / STICK_RADIUS);
+    const live = m < 0.12 ? 0 : (m - 0.12) / 0.88; // dead zone, then the full range
+    stick.current = len > 0 ? { x: (dx / Math.max(len, 1e-6)) * live, y: (dy / Math.max(len, 1e-6)) * live } : { x: 0, y: 0 };
+  };
+  // The finger on the stick; others (one dragging the view) leave it alone.
+  const stickPointer = useRef<number | null>(null);
+  const releaseStick = () => {
+    stickPointer.current = null;
+    stick.current = { x: 0, y: 0 };
+    if (knobRef.current) knobRef.current.style.transform = "";
+  };
+  const stickHandlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      inputs.current++;
+      stickPointer.current = e.pointerId;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the stick still follows its finger */ }
+      moveStick(e);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerId === stickPointer.current) moveStick(e); },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerId === stickPointer.current) releaseStick(); },
+    onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerId === stickPointer.current) releaseStick(); },
+  };
+
   const applyPose = (pose: CameraPose) => {
     const r = rendererRef.current;
     if (!r) return;
@@ -610,6 +664,93 @@ export function WarpDemo() {
     r.view.yaw = pose.yaw;
     r.view.pitch = pose.pitch;
     r.view.fovY = pose.fovY;
+  };
+
+  // The direction the back of the phone points in, from the device orientation (W3C: the device
+  // frame rotated by Rz(alpha) Rx(beta) Ry(gamma) into the earth frame, x east, y north, z up), as a
+  // heading and an inclination. Only their change is added to the camera, like a drag, so the
+  // camera starts where it is, works however the phone is held (portrait, landscape, tilted) and
+  // can still be dragged. The reference is taken again when the gyroscope is switched on and when
+  // the screen rotates.
+  useEffect(() => {
+    if (!gyro) return;
+    let last: { yaw: number; pitch: number } | null = null;
+    // The camera's inclination as the gyroscope would have it, unclamped: clamping only what is
+    // shown keeps the camera in step with the phone after it has turned past the limit.
+    let virtualPitch = 0, shownPitch = 0;
+    // Diagnostics: the raw sensor values, the screen angle, the computed direction and the camera,
+    // twice a second, so that a report from a phone shows where a coordinate frame goes wrong.
+    let lastLog = 0;
+    const screenAngle = () => screen.orientation?.angle ?? (window as Window & { orientation?: number }).orientation ?? 0;
+    const deg = (r: number) => ((r * 180) / Math.PI).toFixed(1);
+    logDiagnostic(`gyroscope on; screen ${screenAngle()}°`);
+    const reset = () => { last = null; logDiagnostic(`gyroscope: screen rotated to ${screenAngle()}°, reference reset`); };
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      const r = rendererRef.current;
+      if (!r || e.alpha === null || e.beta === null || e.gamma === null) return;
+      if (track.current) { last = null; return; }
+      const d = Math.PI / 180;
+      const cA = Math.cos(e.alpha * d), sA = Math.sin(e.alpha * d);
+      const cB = Math.cos(e.beta * d), sB = Math.sin(e.beta * d);
+      const cG = Math.cos(e.gamma * d), sG = Math.sin(e.gamma * d);
+      // Device axes in the earth frame, the columns of the rotation (the full rotation, not angles
+      // decomposed from it): x, y, and the back of the device, -z.
+      const X = [cA * cG - sA * sB * sG, cG * sA + cA * sB * sG];
+      const Y = [-cB * sA, cA * cB];
+      const fx = -(cA * sG + sA * sB * cG), fy = -(sA * sG - cA * sB * cG), fz = -(cB * cG);
+      const pitch = Math.asin(Math.max(-1, Math.min(1, fz)));
+      // Heading: the back alone loses its horizontal part as the phone faces down (held as for
+      // reading), and hand tremor then swings it by tens of degrees. The screen's top edge points
+      // forward exactly there; the back plus the top edge, signed to point forward when the phone
+      // looks up, is a horizontal direction at any inclination, straight down included. The top
+      // edge depends on the screen angle (portrait or landscape).
+      const a = screenAngle() * d;
+      const ux = X[0] * Math.sin(a) + Y[0] * Math.cos(a), uy = X[1] * Math.sin(a) + Y[1] * Math.cos(a);
+      const sign = fz < 0 ? 1 : -1;
+      const yaw = Math.atan2(-(fx + sign * ux), fy + sign * uy); // counterclockwise from north
+      const now = performance.now();
+      if (now - lastLog > 500) {
+        lastLog = now;
+        logDiagnostic(`gyro a ${e.alpha.toFixed(1)} b ${e.beta.toFixed(1)} g ${e.gamma.toFixed(1)} screen ${screenAngle()} | back yaw ${deg(yaw)} pitch ${deg(pitch)} | camera yaw ${deg(r.view.yaw)} pitch ${deg(r.view.pitch)}`);
+      }
+      if (last) {
+        let dYaw = yaw - last.yaw;
+        if (dYaw > Math.PI) dYaw -= 2 * Math.PI;
+        if (dYaw < -Math.PI) dYaw += 2 * Math.PI;
+        r.view.yaw += dYaw;
+        // A drag since the last event moved the camera: continue from there.
+        if (Math.abs(r.view.pitch - shownPitch) > 1e-6) virtualPitch = r.view.pitch;
+        virtualPitch += pitch - last.pitch;
+        r.view.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, virtualPitch));
+      } else {
+        virtualPitch = r.view.pitch;
+      }
+      shownPitch = r.view.pitch;
+      last = { yaw, pitch };
+    };
+    window.addEventListener("deviceorientation", onOrientation);
+    screen.orientation?.addEventListener("change", reset);
+    window.addEventListener("orientationchange", reset);
+    return () => {
+      logDiagnostic("gyroscope off");
+      window.removeEventListener("deviceorientation", onOrientation);
+      screen.orientation?.removeEventListener("change", reset);
+      window.removeEventListener("orientationchange", reset);
+    };
+  }, [gyro]);
+  const toggleGyro = async () => {
+    if (gyro) { setGyro(false); return; }
+    // iOS: permission for the orientation sensors, asked in the tap that turns the gyroscope on.
+    const Orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
+    if (typeof Orientation.requestPermission === "function") {
+      try {
+        if ((await Orientation.requestPermission()) !== "granted") { logDiagnostic("gyroscope: orientation permission denied"); return; }
+      } catch (err) {
+        logDiagnostic(`gyroscope: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+      }
+    }
+    setGyro(true);
   };
 
   const stopTrack = () => {
@@ -915,31 +1056,56 @@ export function WarpDemo() {
   };
 
   // Full screen: the view box takes the whole screen; the page's fullscreen where available.
+  // Real full screen where the browser has it: the Fullscreen API, prefixed on iPad Safari. The
+  // iPhone has none for page elements; there the view fills the window (viewport-fit=cover).
   const enterImmersive = () => {
     setImmersive(true);
-    const box = boxRef.current;
+    // On a touch screen the back gesture or button closes full screen instead of leaving the page:
+    // full screen is a history entry of its own.
+    if (isTouch && !history.state?.pvwFullScreen) history.pushState({ ...(history.state ?? {}), pvwFullScreen: true }, "");
+    const box = boxRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
+    const lockLandscape = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {});
     if (box && document.fullscreenEnabled) {
-      box.requestFullscreen({ navigationUI: "hide" })
-        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {}))
-        .catch(() => {});
+      box.requestFullscreen({ navigationUI: "hide" }).then(lockLandscape).catch(() => {});
+    } else if (box?.webkitRequestFullscreen && (document as WebkitDocument).webkitFullscreenEnabled) {
+      try { void Promise.resolve(box.webkitRequestFullscreen()).catch(() => {}); } catch { /* the window-filling view stays */ }
     }
   };
+  const exitRef = useRef(() => {});
   const exitImmersive = () => {
     setImmersive(false);
+    setGyro(false);
     setPanelOpen(false);
+    setSprint(false);
+    releaseStick();
+    // Closed by a button, Escape or the end of the browser's full screen: drop its history entry.
+    if (history.state?.pvwFullScreen) history.back();
+    const doc = document as WebkitDocument;
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else if (doc.webkitFullscreenElement) doc.webkitExitFullscreen?.();
   };
+  exitRef.current = exitImmersive;
   useEffect(() => {
-    const onChange = () => { if (!document.fullscreenElement) setImmersive(false); };
+    const doc = document as WebkitDocument;
+    const onChange = () => { if (!document.fullscreenElement && !doc.webkitFullscreenElement) exitRef.current(); };
     document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
   }, []);
   useEffect(() => {
     if (!immersive) return;
     // No page scrolling behind the view; Escape leaves where the browser has no fullscreen.
     const root = document.documentElement;
-    const overflow = root.style.overflow;
+    const overflow = root.style.overflow, overscroll = root.style.overscrollBehavior;
     root.style.overflow = "hidden";
+    // No pull-to-refresh (Chrome on Android) from a swipe in the full-screen view.
+    root.style.overscrollBehavior = "none";
+    // The back gesture or button removed full screen's history entry.
+    const onPop = () => { if (!history.state?.pvwFullScreen) exitImmersive(); };
+    window.addEventListener("popstate", onPop);
     // Escape closes the controls drawer first.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -947,7 +1113,12 @@ export function WarpDemo() {
       else exitImmersive();
     };
     window.addEventListener("keydown", onKey);
-    return () => { root.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+    return () => {
+      root.style.overflow = overflow;
+      root.style.overscrollBehavior = overscroll;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onPop);
+    };
   }, [immersive]);
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -1248,11 +1419,15 @@ export function WarpDemo() {
 
   return (
     <div className={`${card} my-6`}>
-      {!immersive && controlsTop}
+      {/* On a phone the controls are only in the full-screen view, in its drawer: the page shows
+          the view and a button that opens it. */}
+      {!immersive && !phoneMode && controlsTop}
       <div
         ref={boxRef}
         tabIndex={0}
-        className={`${immersive ? "fixed inset-0 z-[100] h-[100dvh] w-screen" : "relative aspect-video w-full"} overflow-hidden bg-zinc-950 outline-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset`}
+        // Without WebGPU the view holds the help text instead, which needs more height than a
+        // phone gives a 16:9 view.
+        className={`${immersive ? "safe-area fixed inset-0 z-[100] h-[100dvh] w-screen" : `relative aspect-video w-full ${started && status.kind === "error" ? "min-h-[26rem]" : ""}`} overflow-hidden bg-zinc-950 outline-none select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset`}
         // A long press on the view or its buttons would select text or open the callout menu.
         onContextMenu={(e) => e.preventDefault()}
         onKeyDown={(e) => {
@@ -1283,7 +1458,7 @@ export function WarpDemo() {
                 {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
                 {/* On a narrow screen the buttons show only their icons and the comparison takes the
                     remaining width, so that the bar never runs past the screen edge. */}
-                <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
+                <div className="pointer-events-none absolute top-[max(0.5rem,var(--sa-t,0px))] right-[max(0.5rem,var(--sa-r,0px))] left-[max(0.5rem,var(--sa-l,0px))] flex items-start gap-2">
                   <div className="pointer-events-auto ml-auto flex max-w-full min-w-0 items-center gap-1.5">
                     <select className="h-9 w-44 min-w-0 shrink rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm disabled:opacity-50" disabled={locked} value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
                       <optgroup label="Methods">{COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}</optgroup>
@@ -1293,6 +1468,11 @@ export function WarpDemo() {
                     <button type="button" className={overlayButton} onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))} aria-label={tour ? "End walkthrough" : "Walk through the pipeline"}>
                       <Icon name={tour ? "stop" : "play"} className="h-3 w-3" /><span className="hidden min-[520px]:inline">{tour ? "End" : "Walkthrough"}</span>
                     </button>
+                    {gyroAvailable && (
+                      <button type="button" className={`${overlayButton} ${gyro ? "bg-blue-600/80 ring-blue-300/60" : ""}`} onClick={() => void toggleGyro()} aria-label="Gyroscope" aria-pressed={gyro} title="Look around by turning the phone">
+                        <Icon name="gyro" className="h-4 w-4" />
+                      </button>
+                    )}
                     <button type="button" className={overlayButton} onClick={() => setPanelOpen(true)} aria-label="Controls" aria-expanded={panelOpen}>
                       <Icon name="sliders" className="h-3.5 w-3.5" /><span className="hidden min-[520px]:inline">Controls</span>
                     </button>
@@ -1300,14 +1480,14 @@ export function WarpDemo() {
                   </div>
                 </div>
                 {(tour ? ([1] as const) : ([0, 1] as const)).map((i) => (
-                  <span key={i} className={`pointer-events-none absolute top-13 ${i === 0 ? "left-2" : "right-2"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
+                  <span key={i} className={`pointer-events-none absolute top-[calc(max(0.5rem,var(--sa-t,0px))+2.75rem)] ${i === 0 ? "left-[max(0.5rem,var(--sa-l,0px))]" : "right-[max(0.5rem,var(--sa-r,0px))]"} max-w-[45%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-white backdrop-blur-sm`}>
                     <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${sideDot[i]}`} />{cornerLabel(i)}
                   </span>
                 ))}
                 {panelOpen && (
                   // The page's controls, scrollable: across the screen on a phone held upright, at
                   // the right beside the view otherwise.
-                  <div className="absolute inset-y-0 right-0 z-20 flex w-full flex-col bg-white text-zinc-900 shadow-2xl ring-1 ring-black/10 select-text sm:w-[26rem] dark:bg-zinc-950 dark:text-zinc-100 dark:ring-white/10" role="dialog" aria-label="Controls">
+                  <div className="absolute inset-y-0 right-0 z-20 flex w-full flex-col pt-[var(--sa-t,0px)] pr-[var(--sa-r,0px)] pb-[var(--sa-b,0px)] max-sm:pl-[var(--sa-l,0px)] bg-white text-zinc-900 shadow-2xl ring-1 ring-black/10 select-text sm:w-[26rem] dark:bg-zinc-950 dark:text-zinc-100 dark:ring-white/10" role="dialog" aria-label="Controls">
                     <div className={`flex items-center gap-2 border-b px-3 py-2 ${divider}`}>
                       <span className="text-sm font-semibold">Controls</span>
                       <button type="button" className={`${quietButton} ml-auto`} onClick={() => setPanelOpen(false)} aria-label="Close the controls"><Icon name="close" /></button>
@@ -1322,12 +1502,18 @@ export function WarpDemo() {
                   <span className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-10 rounded-md bg-black/60 px-2.5 py-1 text-xs whitespace-nowrap text-zinc-200">Turn the phone sideways for a wider view</span>
                 )}
               </>
+            ) : phoneMode ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+                <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={enterImmersive}>
+                  <Icon name="expand" className="h-3.5 w-3.5" /> Open live demo
+                </button>
+              </div>
             ) : (
               <button type="button" className={`${overlayButton} absolute top-2 right-2 px-2`} onClick={enterImmersive} aria-label="Full screen" title="Full screen">
                 <Icon name="expand" />
               </button>
             )}
-            <div className={`absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
+            <div className={`absolute right-[max(0.625rem,var(--sa-r,0px))] bottom-[max(0.625rem,var(--sa-b,0px))] grid grid-cols-3 gap-1 ${isTouch || phoneMode ? "hidden" : "sm:hidden"}`}>
               <span />
               <button type="button" aria-label="Move forward" className={touchButton} {...hold("w")}><Icon name="up" /></button>
               <span />
@@ -1336,14 +1522,32 @@ export function WarpDemo() {
               <button type="button" aria-label="Move right" className={touchButton} {...hold("d")}><Icon name="right" /></button>
             </div>
             {/* Up and down, the E and Q keys. */}
-            <div className={`absolute bottom-2.5 left-2.5 flex flex-col gap-1 ${immersive && isTouch ? "" : "sm:hidden"}`}>
+            <div className={`absolute bottom-[max(0.625rem,var(--sa-b,0px))] left-[max(0.625rem,var(--sa-l,0px))] flex flex-col gap-1 ${isTouch || phoneMode ? "hidden" : "sm:hidden"}`}>
               <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
               <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
             </div>
+            {immersive && isTouch && (
+              <>
+                {/* Left: the movement stick. */}
+                <div className="absolute bottom-[max(0.625rem,var(--sa-b,0px))] left-[max(0.625rem,var(--sa-l,0px))] flex h-28 w-28 touch-none items-center justify-center rounded-full bg-black/35 ring-1 ring-white/20 backdrop-blur-sm" role="group" aria-label="Movement stick" {...stickHandlers}>
+                  <div ref={knobRef} className="pointer-events-none h-12 w-12 rounded-full bg-white/70 shadow ring-1 ring-black/20" />
+                </div>
+                {/* Right: up and down (held) and sprint (a toggle, which leaves the thumb free to look). */}
+                <div className="absolute right-[max(0.625rem,var(--sa-r,0px))] bottom-[max(0.625rem,var(--sa-b,0px))] flex items-end gap-2">
+                  <div className="flex flex-col gap-2">
+                    <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
+                    <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
+                  </div>
+                  <button type="button" aria-label="Sprint" aria-pressed={sprint} className={`flex h-14 w-14 items-center justify-center rounded-full text-white ring-1 backdrop-blur-sm ${sprint ? "bg-blue-600/85 ring-blue-300/60" : "bg-black/50 ring-white/15 active:bg-black/70"}`} onClick={() => setSprint((v) => !v)}>
+                    <Icon name="sprint" className="h-5 w-5" />
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
-        {perf && status.kind === "ready" && !(immersive && tour) && (
-          <span className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-zinc-300 tabular-nums ${immersive ? "bottom-2.5" : "top-2"}`}>
+        {perf && status.kind === "ready" && !(immersive && tour) && (immersive || !phoneMode) && (
+          <span className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-zinc-300 tabular-nums ${immersive ? (isTouch ? "bottom-[calc(max(0.625rem,var(--sa-b,0px))+7.75rem)] min-[544px]:bottom-[max(0.625rem,var(--sa-b,0px))]" : "bottom-[max(0.625rem,var(--sa-b,0px))]") : "top-2"}`}>
             {perf.still ? "still" : `${Math.round(perf.fps)} fps`} · {perf.width} × {perf.height} · {Math.round(shownScale * 100)} %
           </span>
         )}
@@ -1351,7 +1555,7 @@ export function WarpDemo() {
           // The touch controls take the bottom corners (in full screen on a touch screen, and below
           // 640 px on the page). The card sits between them where it fits beside them (544 px:
           // 15 rem of buttons and a card of 15 rem); on a narrower screen it moves above them.
-          <div className={`pointer-events-none absolute inset-x-2.5 flex justify-center ${immersive && isTouch ? "bottom-[6.25rem] min-[544px]:bottom-2.5" : "bottom-2.5 max-sm:bottom-[6.25rem] sm:bottom-3"}`}>
+          <div className={`pointer-events-none absolute right-[max(0.625rem,var(--sa-r,0px))] left-[max(0.625rem,var(--sa-l,0px))] flex justify-center ${immersive && isTouch ? "bottom-[calc(max(0.625rem,var(--sa-b,0px))+7.75rem)] min-[544px]:bottom-[max(0.625rem,var(--sa-b,0px))]" : "bottom-2.5 max-sm:bottom-[6.25rem] sm:bottom-3"}`}>
             <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "w-full min-[544px]:w-auto min-[544px]:max-w-[calc(100%-19rem)] min-[544px]:min-w-60" : "max-w-xl"}`}>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
@@ -1377,26 +1581,46 @@ export function WarpDemo() {
         )}
         {!started && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-zinc-200">
-            <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={() => setStarted(true)}>
-              <Icon name="play" className="h-3.5 w-3.5" /> Start live demo
+            {/* On a phone the demo opens in full screen, in the same tap, which a browser
+                requires for full screen. */}
+            <button type="button" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow active:bg-zinc-200" onClick={() => { setStarted(true); if (phoneMode) enterImmersive(); }}>
+              <Icon name={phoneMode ? "expand" : "play"} className="h-3.5 w-3.5" /> {phoneMode ? "Open live demo" : "Start live demo"}
             </button>
-            <p className="max-w-xs text-xs text-zinc-400">Renders the scene on your GPU with WebGPU. Downloads {(phoneMode ? SCENES.sponza.phoneSize : SCENES.sponza.size).toLowerCase()}.</p>
+            <p className="max-w-xs text-xs text-zinc-400">{phoneMode ? "Opens in full screen, with all controls under Controls. " : ""}Renders the scene on your GPU with WebGPU. Downloads {(phoneMode ? SCENES.sponza.phoneSize : SCENES.sponza.size).replace(/^About/, "about")}.</p>
           </div>
         )}
         {started && status.kind !== "ready" && (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-zinc-200">
-            {status.kind === "loading" ? "Starting WebGPU…" : (
-              <div className="max-w-md">
-                <p className="mb-2 font-semibold">The live demo needs WebGPU.</p>
-                <p className="text-zinc-400">{status.message}</p>
-                <p className="mt-2 text-zinc-400">Use a recent Chrome, Edge or Safari, or see the pre-rendered results below.</p>
-              </div>
+          <div className="absolute inset-0 overflow-y-auto p-4 text-center text-zinc-200 sm:p-6">
+            {/* Full screen has its controls only once the demo runs; this one leaves it before. */}
+            {immersive && (
+              <button type="button" className={`${overlayButton} absolute top-[max(0.5rem,var(--sa-t,0px))] right-[max(0.5rem,var(--sa-r,0px))]`} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
             )}
+            <div className="flex min-h-full items-center justify-center">
+              {status.kind === "loading" ? "Starting WebGPU…" : (
+                <div className="max-w-md text-xs sm:text-sm">
+                  <p className="mb-2 text-sm font-semibold">The live demo needs WebGPU.</p>
+                  <p className="text-zinc-400">{status.message}</p>
+                  <p className="mt-2 text-zinc-400">
+                    Check what your browser supports at <a className="text-blue-300 underline underline-offset-2" href="https://webgpureport.org/" target="_blank" rel="noopener">webgpureport.org</a>.
+                    WebGPU is on by default in recent Chrome and Edge, and in Safari 26. Elsewhere it can be switched on:
+                  </p>
+                  <ul className="mt-1 space-y-0.5 text-zinc-400">
+                    <li>Safari 18: Settings › Apps › Safari › Advanced › Feature Flags › WebGPU</li>
+                    <li>Chrome on Android: on from Android 12 with a supported GPU; otherwise <code className="text-zinc-300">chrome://flags/#enable-unsafe-webgpu</code></li>
+                    <li>Chrome on Linux: <code className="text-zinc-300">chrome://flags/#enable-unsafe-webgpu</code></li>
+                    <li>Firefox: <code className="text-zinc-300">about:config</code> › <code className="text-zinc-300">dom.webgpu.enabled</code> (on Android in Firefox Beta or Nightly)</li>
+                  </ul>
+                  <p className="mt-2 text-zinc-400">
+                    Status per browser and platform: <a className="text-blue-300 underline underline-offset-2" href="https://github.com/gpuweb/gpuweb/wiki/Implementation-Status" target="_blank" rel="noopener">WebGPU implementation status</a>. The pre-rendered results below work without WebGPU.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
 
-      {!immersive && controlsBottom}
+      {!immersive && !phoneMode && controlsBottom}
     </div>
   );
 }

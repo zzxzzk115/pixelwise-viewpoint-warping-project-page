@@ -36,7 +36,9 @@ const imageUrl = thumbnail ? new URL(prefix + thumbnail, Astro.site).href : unde
   <head>
     <meta charset="UTF-8" />
     {description && <meta name="description" content={description} />}
-    <meta name="viewport" content="width=device-width" />
+    <!-- viewport-fit=cover: the full-screen demo reaches past the notch; the safe-area insets in
+         global.css keep content and controls clear of it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
 
     <link rel="icon" type="image/svg+xml" href={prefix + favicon} />

@@ -200,3 +200,26 @@ main .credits {
   line-height: 1.5;
   color: var(--color-zinc-500);
 }
+
+/* Text for a touch screen (the live demo opens in full screen there, with on-screen buttons) and
+   for a mouse and keyboard; each is hidden on the other kind of device. */
+@media (hover: none) and (pointer: coarse) {
+  .pointer-only { display: none; }
+}
+@media not ((hover: none) and (pointer: coarse)) {
+  .touch-only { display: none; }
+}
+
+/* The full-screen demo reaches the screen edges (viewport-fit=cover); its overlays keep out of the
+   notch, the rounded corners and the home indicator by these insets, which are 0 elsewhere. */
+.safe-area {
+  --sa-t: env(safe-area-inset-top, 0px);
+  --sa-r: env(safe-area-inset-right, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px);
+}
+/* With viewport-fit=cover the page itself keeps its content out of the notch in landscape. */
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
