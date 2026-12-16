@@ -1,0 +1,1066 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_THRESHOLDS, OURS, StereoWarpRenderer, type FrameStats, type Thresholds, type RunConfig, type PyramidView, type SideConfig, type ViewState } from "../webgpu/renderer";
+import { GltfScene, type AreaLightProfile } from "../webgpu/gltfScene";
+import { parseTrack, sampleTrack, type CameraTrack } from "../webgpu/cameraTrack";
+import type { Vec3 } from "../webgpu/math";
+import { ProfilerPanel, type LaneInfo } from "./ProfilerPanel";
+import { PyramidControls } from "./PyramidControls";
+import type { Lane } from "../webgpu/profiler";
+import { Caption, DividerHandle, Kbd, Segmented, SideInfoBar, ValueSlider, bar, card, divider, quietButton, selectClass, sideDot, type SideDescription } from "./ui";
+
+type CameraPose = Pick<ViewState, "position" | "yaw" | "pitch" | "fovY">;
+
+// Icons of the touch controls and the walkthrough button, drawn as SVG: iOS shows the geometric
+// shape characters (such as U+25B6) as color emoji.
+const ICON_PATHS = {
+  up: "M12 5l7 12H5z",
+  down: "M12 19L5 7h14z",
+  left: "M5 12l12-7v14z",
+  right: "M19 12L7 5v14z",
+  rise: "M12 4l6 7h-4v9h-4v-9H6z",
+  sink: "M12 20l-6-7h4V4h4v9h4z",
+  play: "M8 5l11 7-11 7z",
+  stop: "M6 6h12v12H6z",
+} as const;
+function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof ICON_PATHS; className?: string }) {
+  return <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><path d={ICON_PATHS[name]} /></svg>;
+}
+
+// Touch devices start at half the render scale: about one rendered pixel per CSS pixel on a
+// phone, where the full scale renders four times as many pixels as the GPU can draw in time.
+const DEFAULT_SCALE = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? 0.5 : 1;
+
+const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+// Scenes converted by scripts/build-scene.mjs, with the paper's scene profiles and camera tracks.
+const SCENES = {
+  sponza: { label: "Intel Sponza + Sculpture", size: "About 25 MB", dir: `${BASE}scenes/sponza-study/`, track: "intel_sponza_hall.track" },
+  bistro: { label: "Bistro Exterior", size: "About 27 MB", dir: `${BASE}scenes/bistro/`, track: "bistro_plaza_v1.track" },
+} as const;
+type SceneId = keyof typeof SCENES;
+
+// Pose looking from eye to target, in the yaw/pitch convention of cameraToWorld.
+function poseFromLookAt(eye: Vec3, target: Vec3, fovYDeg: number): CameraPose {
+  const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
+  const l = Math.hypot(d[0], d[1], d[2]);
+  return { position: [...eye], yaw: Math.atan2(-d[0], -d[2]), pitch: Math.asin(d[1] / l), fovY: (fovYDeg * Math.PI) / 180 };
+}
+
+// Pose in the convention of the paper's FPS camera (fps_camera.hpp): forward =
+// (cos p cos y, sin p, cos p sin y), as printed by its --camera-pos/--camera-yaw/--camera-pitch.
+function poseFromPaperCamera(position: Vec3, yawDeg: number, pitchDeg: number, fovYDeg: number): CameraPose {
+  const y = (yawDeg * Math.PI) / 180, p = (pitchDeg * Math.PI) / 180;
+  const target: Vec3 = [position[0] + Math.cos(p) * Math.cos(y), position[1] + Math.sin(p), position[2] + Math.cos(p) * Math.sin(y)];
+  return poseFromLookAt(position, target, fovYDeg);
+}
+
+// Default views: the viewpoints of the paper's figures, at their 39.6 deg field of view, as the
+// teaser and bistro-pipeline viewpoints of reproduce_quality_table. Sponza opens at the teaser
+// (Fig. 1), lit by its sculpture fill light (vr-sculpture); the Bistro at the pipeline figure
+// (Fig. 2).
+const DEFAULT_POSES: Partial<Record<SceneId, CameraPose>> = {
+  sponza: poseFromPaperCamera([7.238, 1.45, 1.375], -143.0, -1.55, 39.6),
+  bistro: poseFromPaperCamera([-1.9812, 0.3047, 0.8995], -19.332, 1.404, 39.6),
+};
+
+const SKY_URL = `${BASE}scenes/sky/`;
+
+// What each side of the handle shows: a method (or a directly rendered image) and a view.
+type MethodId = "ours" | "mesh" | "iterative" | "splat" | "ground-truth" | "source";
+const METHOD_OPTIONS: { id: MethodId; label: string }[] = [
+  { id: "ours", label: "Ours" },
+  { id: "mesh", label: "Mesh-based warping" },
+  { id: "iterative", label: "Iterative depth (single layer)" },
+  { id: "splat", label: "2×2 depth splatting" },
+  { id: "ground-truth", label: "Ground truth" },
+  { id: "source", label: "Source view" },
+];
+const VIEW_OPTIONS: { id: SideConfig["stage"]; label: string }[] = [
+  { id: "inpainted", label: "After inpainting" },
+  { id: "warped", label: "Before inpainting" },
+  { id: "holes", label: "Holes" },
+  { id: "forward", label: "Forward depth" },
+  { id: "filled", label: "Filled depth" },
+  { id: "corrected", label: "Corrected depth" },
+  { id: "error", label: "Error map" },
+  { id: "pyramid", label: "Pull-push pyramid" },
+  // A directly rendered image: the final image (shown as "inpainted"), the lit image before FXAA
+  // and the targets of the deferred renderer.
+  { id: "lit", label: "Before FXAA" },
+  { id: "albedo", label: "Albedo" },
+  { id: "normal", label: "Normal" },
+  { id: "emissive", label: "Emissive" },
+  { id: "material", label: "Metallic (R), roughness (G)" },
+  { id: "ao", label: "Ambient occlusion" },
+  { id: "depth", label: "Depth" },
+];
+
+// Views of a directly rendered image, in two groups like the views of a warped side.
+const SCENE_VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string; title?: string }[] }[] = [
+  { caption: "Image", views: [{ id: "inpainted", short: "Final" }, { id: "lit", short: "Before FXAA" }] },
+  {
+    caption: "G-buffer",
+    views: [
+      { id: "albedo", short: "Albedo" },
+      { id: "normal", short: "Normal", title: "World-space normal as 0.5 n + 0.5" },
+      { id: "emissive", short: "Emissive" },
+      { id: "material", short: "Metal/rough", title: "Metallic in red, roughness in green" },
+      { id: "ao", short: "AO", title: "Ambient occlusion (HBAO) before the blur of the lighting pass" },
+      { id: "depth", short: "Depth" },
+    ],
+  },
+];
+const SCENE_VIEWS = new Set(SCENE_VIEW_GROUPS.flatMap((g) => g.views.map((v) => v.id)));
+
+// Range of human interpupillary distances (adults mostly 54-74 mm); the IPD control warns outside it.
+const IPD_HUMAN_MIN_MM = 45;
+const IPD_HUMAN_MAX_MM = 80;
+
+// Default source widening s per warping mode, the configurations of the static results: 0.35 for
+// lateral warping; none for center warping, whose alpha and pull-back already widen the view.
+const WIDENING_DEFAULT = { lateral: 0.35, center: 0 } as const;
+
+// The depth tolerances shown under Settings > Advanced.
+const THRESHOLD_FIELDS: { key: keyof Thresholds; label: string; symbol: string; min: number; max: number }[] = [
+  { key: "sameSurface", label: "Same surface", symbol: "s", min: 0.001, max: 0.5 },
+  { key: "outlier", label: "Outlier", symbol: "o", min: 0.001, max: 0.5 },
+  { key: "color", label: "Color filtering", symbol: "c", min: 0.001, max: 0.5 },
+  { key: "pullPush", label: "Pull-push", symbol: "", min: 0.001, max: 0.1 },
+];
+
+// The views grouped for the side panels, with the short labels used inside a group.
+const VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string }[] }[] = [
+  { caption: "Image", views: [{ id: "inpainted", short: "After inpainting" }, { id: "warped", short: "Before inpainting" }, { id: "holes", short: "Holes" }, { id: "error", short: "Error map" }] },
+  { caption: "Depth", views: [{ id: "forward", short: "Forward" }, { id: "filled", short: "Filled" }, { id: "corrected", short: "Corrected" }] },
+  { caption: "Inpaint", views: [{ id: "pyramid", short: "Pull-push pyramid" }] },
+];
+
+// The baselines use the settings of reproduce_quality_table: graphics (mesh), iterative, or
+// compute with the 2x2 splatting kernel; every other setting keeps its default.
+const RUNS: Record<"ours" | "mesh" | "iterative" | "splat", Partial<RunConfig>> = {
+  ours: {},
+  mesh: { method: "mesh" },
+  iterative: { method: "iterative" },
+  splat: { splat2x2: true },
+};
+
+function methodOf(side: SideConfig): MethodId {
+  if (side.source !== "warp") return side.source;
+  if (side.run.method === "mesh") return "mesh";
+  if (side.run.method === "iterative") return "iterative";
+  return side.run.splat2x2 ? "splat" : "ours";
+}
+
+function makeSide(method: MethodId, stage: SideConfig["stage"] = "inpainted", ablation: Partial<RunConfig> = {}, pyramid?: PyramidView): SideConfig {
+  if (method === "ground-truth" || method === "source") return { source: method, stage: SCENE_VIEWS.has(stage) ? stage : "inpainted", run: { ...OURS } };
+  return { source: "warp", stage, run: { ...OURS, ...RUNS[method], ...ablation }, ...(pyramid ? { pyramid } : {}) };
+}
+
+// Views a side can show: the image and G-buffer views for rendered images, no depth stages for the
+// mesh warp. The corrected depth is encoded in the warped image only with depth filling and
+// depth-aware inpainting, as in the public repository's debug view.
+function viewAvailable(method: MethodId, view: SideConfig["stage"], run?: RunConfig) {
+  if (method === "ground-truth" || method === "source") return SCENE_VIEWS.has(view);
+  if (SCENE_VIEWS.has(view) && view !== "inpainted") return false;
+  if (method === "mesh" && (view === "forward" || view === "filled" || view === "corrected")) return false;
+  return !(view === "corrected" && run && !(run.depthFill && run.depthAware));
+}
+
+interface Preset {
+  name: string;
+  sides: [SideConfig, SideConfig];
+}
+
+const COMPARISONS: Preset[] = [
+  { name: "Ours vs. ground truth", sides: [makeSide("ours"), makeSide("ground-truth")] },
+  { name: "Mesh-based vs. ours", sides: [makeSide("mesh"), makeSide("ours")] },
+  { name: "Iterative depth vs. ours", sides: [makeSide("iterative"), makeSide("ours")] },
+  { name: "2×2 splatting vs. ours", sides: [makeSide("splat"), makeSide("ours")] },
+  { name: "Before vs. after inpainting", sides: [makeSide("ours", "holes"), makeSide("ours")] },
+];
+
+// Ablations of our method (supplementary Sec. 3): the step switched off on the left.
+const ABLATIONS: Preset[] = [
+  { name: "Without vs. with depth filling", sides: [makeSide("ours", "holes", { depthFill: false }), makeSide("ours", "holes")] },
+  { name: "Without vs. with outlier correction", sides: [makeSide("ours", "error", { outlierFix: false }), makeSide("ours", "error")] },
+  { name: "Point sampling vs. color filtering", sides: [makeSide("ours", "error", { pointSampling: true }), makeSide("ours", "error")] },
+  { name: "Plain vs. depth-aware pull-push", sides: [makeSide("ours", "inpainted", { depthAware: false }), makeSide("ours")] },
+  {
+    name: "Plain vs. depth-aware pull-push, pyramid",
+    sides: [
+      makeSide("ours", "pyramid", { depthAware: false }, { phase: "push", level: 2, pass: "finite", show: "color" }),
+      makeSide("ours", "pyramid", {}, { phase: "push", level: 2, pass: "finite", show: "color" }),
+    ],
+  },
+  { name: "Mesh: regular vs. adaptive 16×16 grid", sides: [makeSide("mesh", "inpainted", { gridSize: 16 }), makeSide("mesh", "inpainted", { gridSize: 16, adaptiveGrid: true })] },
+  { name: "Mesh: depth-range vs. collinearity adaptive grid", sides: [makeSide("mesh", "inpainted", { gridSize: 16, adaptiveGrid: true }), makeSide("mesh", "inpainted", { gridSize: 16, adaptiveGrid: true, collinearGrid: true })] },
+];
+
+// The guided walkthrough of the pipeline: each step shows the image before a pass on the left and
+// after it on the right. In the pull-push steps the level of the right side runs through the
+// pyramid: up from the warped image, then back down to the inpainted one.
+interface TourStep {
+  title: string;
+  text: string;
+  sides: [SideConfig, SideConfig];
+  sweep?: "pull" | "push"; // the right side steps through the pyramid levels
+}
+const pyramidAt = (phase: "pull" | "push", level: number): PyramidView => ({ phase, level, pass: "finite", show: "color" });
+const TOUR: TourStep[] = [
+  { title: "Input", text: "The rendered left eye (left). The right eye, rendered directly, is what the warp should produce (right).", sides: [makeSide("source"), makeSide("ground-truth")] },
+  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right eye, the nearest one winning. No color moves yet; disocclusions and cracks stay empty (magenta).", sides: [makeSide("source"), makeSide("ours", "forward")] },
+  { title: "2 · Scanline depth filling", text: "One-pixel gaps close, and every remaining hole takes the depth of the background beside it as a guide for the inpainting.", sides: [makeSide("ours", "forward"), makeSide("ours", "filled")] },
+  { title: "3 · Backward color reconstruction", text: "Each pixel of the right eye fetches its color from the left eye where the depths agree. What no source pixel covers stays a hole (magenta).", sides: [makeSide("ours", "filled"), makeSide("ours", "holes")] },
+  { title: "4 · Pull", text: "The image is halved level by level. Only samples near the farthest depth of each footprint are averaged, so foreground color does not spread into the holes.", sides: [makeSide("ours", "holes"), makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))], sweep: "pull" },
+  { title: "4 · Push", text: "Back down the pyramid, the holes of each level take the color of the coarser one, until the full-resolution image is complete.", sides: [makeSide("ours", "holes"), makeSide("ours", "pyramid", {}, pyramidAt("push", 99))], sweep: "push" },
+  { title: "Result", text: "The synthesized right eye (left) against the directly rendered one (right). Drag the divider to compare.", sides: [makeSide("ours"), makeSide("ground-truth")] },
+];
+const TOUR_STEP_MS = 5000;
+const TOUR_LEVEL_MS = 450;
+
+// Grid of the mesh-based warp: one vertex every n source pixels, or with the adaptive grid cells
+// of up to n x n pixels where the source depth is nearly constant (Didyk et al. 2010) or the
+// pixels form a nearly planar surface (Schollmeyer et al. 2017).
+const GRID_SIZES = [1, 2, 4, 8, 16];
+
+type RunFlag = "depthFill" | "outlierFix" | "pointSampling" | "depthAware";
+// Steps that can be switched off, and the methods that have them: the mesh warp has no payload
+// stages.
+const RUN_FLAGS: { key: RunFlag; label: string; off: boolean; methods: MethodId[] }[] = [
+  { key: "depthFill", label: "Scanline depth filling", off: false, methods: ["ours", "iterative", "splat"] },
+  { key: "outlierFix", label: "Outlier correction", off: false, methods: ["ours", "iterative", "splat"] },
+  { key: "pointSampling", label: "Depth-aware color filtering", off: true, methods: ["ours", "iterative", "splat"] },
+  { key: "depthAware", label: "Depth-aware pull-push", off: false, methods: ["ours", "iterative", "splat", "mesh"] },
+];
+
+const sameSides = (a: [SideConfig, SideConfig], b: [SideConfig, SideConfig]) => JSON.stringify(a) === JSON.stringify(b);
+
+type Status = { kind: "loading" } | { kind: "ready" } | { kind: "error"; message: string };
+
+export function WarpDemo() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const rendererRef = useRef<StereoWarpRenderer | null>(null);
+  const keys = useRef(new Set<string>());
+  const drag = useRef<{ mode: "split" | "look"; x: number; y: number } | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const [sides, setSides] = useState<[SideConfig, SideConfig]>(COMPARISONS[0].sides);
+  const [split, setSplit] = useState(0.5);
+  const [ipd, setIpd] = useState(0.065); // --warp-offset default
+  const [warpMode, setWarpMode] = useState<"lateral" | "center">("lateral");
+  // Center warping (Sec. V-B): the synthesized eye and the center camera, --center-alpha 1.05 and
+  // --center-z-offset 0.5 by default as in the public repository.
+  const [targetEye, setTargetEye] = useState<"left" | "right">("right");
+  const [centerAlpha, setCenterAlpha] = useState(1.05);
+  const [centerZOffset, setCenterZOffset] = useState(0.5);
+  // Source widening s (Sec. V-A, Eq. 6), kept per warping mode.
+  const [wideningByMode, setWideningByMode] = useState<{ lateral: number; center: number }>({ ...WIDENING_DEFAULT });
+  const widening = wideningByMode[warpMode];
+  const setWidening = (v: number) => setWideningByMode((w) => ({ ...w, [warpMode]: v }));
+  const [scale, setScale] = useState(DEFAULT_SCALE);
+  const [errorScale, setErrorScale] = useState(8);
+  const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
+  const [autoMove, setAutoMove] = useState(false);
+  const [stats, setStats] = useState<FrameStats | null>(null);
+  const [sceneId, setSceneId] = useState<SceneId | null>(null);
+  const [sceneLoad, setSceneLoad] = useState<{ stage: string; fraction: number } | null>(null);
+  const cameraDefault = useRef<CameraPose | null>(null);
+  const sceneCache = useRef(new Map<SceneId, GltfScene>());
+  const currentScene = sceneId ? sceneCache.current.get(sceneId) ?? null : null;
+  const track = useRef<{ data: CameraTrack; frame: number } | null>(null);
+  const [playingTrack, setPlayingTrack] = useState(false);
+  const [areaLights, setAreaLights] = useState<AreaLightProfile>("vr");
+  const [paperSky, setPaperSky] = useState(false);
+
+  // Renderer lifetime and the animation loop.
+  useEffect(() => {
+    let disposed = false;
+    let raf = 0;
+    const canvas = canvasRef.current!;
+    StereoWarpRenderer.create(canvas)
+      .then((r) => {
+        if (disposed) { r.destroy(); return; }
+        rendererRef.current = r;
+        setStatus({ kind: "ready" });
+        // The paper's environment map (about 5 MB); the analytic sky is shown until it arrives.
+        r.loadSkyMap(SKY_URL).catch((e: unknown) => console.warn("Sky map not loaded:", e));
+        r.lost.then((info) => {
+          if (!disposed && info.reason !== "destroyed") setStatus({ kind: "error", message: `The GPU device was lost: ${info.message}` });
+        });
+        let last = performance.now();
+        let statTimer = 0;
+        const tick = (now: number) => {
+          const dt = Math.min(0.1, (now - last) / 1000);
+          last = now;
+          const v = r.view;
+          const speed = (keys.current.has("shift") ? 6 : 2.5) * dt;
+          const f = [-Math.sin(v.yaw), 0, -Math.cos(v.yaw)];
+          const s = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];
+          const k = keys.current;
+          const mv = (dir: number[], a: number) => { v.position = [v.position[0] + dir[0] * a, v.position[1] + dir[1] * a, v.position[2] + dir[2] * a]; };
+          if (k.has("w") || k.has("arrowup")) mv(f, speed);
+          if (k.has("s") || k.has("arrowdown")) mv(f, -speed);
+          if (k.has("d") || k.has("arrowright")) mv(s, speed);
+          if (k.has("a") || k.has("arrowleft")) mv(s, -speed);
+          if (k.has("e")) mv([0, 1, 0], speed);
+          if (k.has("q")) mv([0, 1, 0], -speed);
+          const tr = track.current;
+          if (tr) {
+            tr.frame += dt * 60;
+            const p = sampleTrack(tr.data, tr.frame);
+            const pose = poseFromLookAt(p.eye, p.target, (v.fovY * 180) / Math.PI);
+            v.position = pose.position;
+            v.yaw = pose.yaw;
+            v.pitch = pose.pitch;
+          } else if (autoMoveRef.current) {
+            // Sway sideways around the scene's default pose.
+            autoPhase.current += dt * 0.6;
+            const home = cameraDefault.current ?? v;
+            const side = Math.sin(autoPhase.current) * 1.5;
+            v.position = [home.position[0] + Math.cos(home.yaw) * side, home.position[1], home.position[2] - Math.sin(home.yaw) * side];
+            v.yaw = home.yaw + Math.sin(autoPhase.current * 0.7) * 0.25;
+          }
+          r.frame();
+          statTimer += dt;
+          if (statTimer > 0.5) { statTimer = 0; setStats({ ...r.stats }); }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      })
+      .catch((e: unknown) => setStatus({ kind: "error", message: e instanceof Error ? e.message : String(e) }));
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      for (const sc of sceneCache.current.values()) sc.destroy();
+      sceneCache.current.clear();
+      rendererRef.current?.destroy();
+      rendererRef.current = null;
+    };
+  }, []);
+
+  const autoMoveRef = useRef(autoMove);
+  const autoPhase = useRef(0);
+  useEffect(() => { autoMoveRef.current = autoMove; }, [autoMove]);
+
+  // Canvas size follows the element; the internal resolution is the device-pixel size times
+  // the resolution scale.
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const apply = () => {
+      const r = rendererRef.current;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let w = Math.round(rect.width * dpr * scale);
+      let h = Math.round(rect.height * dpr * scale);
+      const cap = 2560 / Math.max(w, 1);
+      if (cap < 1) { w = Math.round(w * cap); h = Math.round(h * cap); }
+      canvas.width = Math.max(16, w);
+      canvas.height = Math.max(16, h);
+      r?.resize(canvas.width, canvas.height);
+    };
+    const ro = new ResizeObserver(apply);
+    ro.observe(canvas);
+    apply();
+    return () => ro.disconnect();
+  }, [scale, status.kind]);
+
+  useEffect(() => {
+    const r = rendererRef.current;
+    if (!r) return;
+    r.sides = [structuredClone(sides[0]), structuredClone(sides[1])];
+    r.split = split;
+    r.view.ipd = ipd;
+    r.view.warpMode = warpMode;
+    r.view.targetEye = targetEye;
+    r.view.centerAlpha = centerAlpha;
+    r.view.centerZOffset = centerZOffset;
+    r.view.widening = widening;
+    r.errorScale = errorScale;
+    r.thresholds = { ...thresholds };
+    r.invalidate();
+  }, [sides, split, ipd, warpMode, targetEye, centerAlpha, centerZOffset, widening, errorScale, thresholds, status.kind]);
+  // The eye that is synthesized and scored: always the right eye with lateral warping.
+  const eyeName = warpMode === "center" ? targetEye : "right";
+
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const mode = Math.abs(x - split * rect.width) < 22 ? "split" : "look";
+    drag.current = { mode, x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    boxRef.current?.focus({ preventScroll: true });
+  }, [split]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = drag.current;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!d) {
+      const near = Math.abs(e.clientX - rect.left - split * rect.width) < 22;
+      e.currentTarget.style.cursor = near ? "ew-resize" : "grab";
+      return;
+    }
+    if (d.mode === "split") {
+      setSplit(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)));
+    } else {
+      const r = rendererRef.current;
+      if (track.current) stopTrack();
+      if (r) {
+        r.view.yaw -= (e.clientX - d.x) * 0.004;
+        r.view.pitch = Math.max(-1.4, Math.min(1.4, r.view.pitch - (e.clientY - d.y) * 0.004));
+      }
+      d.x = e.clientX;
+      d.y = e.clientY;
+    }
+  }, [split]);
+
+  const onPointerUp = useCallback(() => { drag.current = null; }, []);
+
+  const hold = (key: string) => ({
+    onPointerDown: () => keys.current.add(key),
+    onPointerUp: () => keys.current.delete(key),
+    onPointerLeave: () => keys.current.delete(key),
+    onPointerCancel: () => keys.current.delete(key),
+  });
+
+  const applyPose = (pose: CameraPose) => {
+    const r = rendererRef.current;
+    if (!r) return;
+    r.view.position = [...pose.position];
+    r.view.yaw = pose.yaw;
+    r.view.pitch = pose.pitch;
+    r.view.fovY = pose.fovY;
+  };
+
+  const stopTrack = () => {
+    track.current = null;
+    setPlayingTrack(false);
+  };
+
+  const toggleTrack = async () => {
+    if (track.current) { stopTrack(); return; }
+    if (!sceneId) return;
+    const text = await (await fetch(SCENES[sceneId].dir + SCENES[sceneId].track)).text();
+    setAutoMove(false);
+    track.current = { data: parseTrack(text), frame: 0 };
+    setPlayingTrack(true);
+  };
+
+  const resetCamera = () => {
+    stopTrack();
+    if (cameraDefault.current) applyPose(cameraDefault.current);
+    autoPhase.current = 0;
+    setAutoMove(false);
+  };
+
+  const selectScene = async (id: SceneId) => {
+    const r = rendererRef.current;
+    if (!r || id === sceneId || sceneLoad) return;
+    setAutoMove(false);
+    stopTrack();
+    try {
+      let scene = sceneCache.current.get(id);
+      if (!scene) {
+        setSceneLoad({ stage: "Downloading", fraction: 0 });
+        scene = await GltfScene.load(r.gpu, SCENES[id].dir, setSceneLoad);
+        sceneCache.current.set(id, scene);
+      }
+      // Each scene starts with the settings of its profile in the paper.
+      // Sponza opens at the teaser, so with the teaser's fill light on the sculpture.
+      const lights = id === "sponza" ? "vr-sculpture" : scene.defaultAreaLights;
+      scene.setAreaLights(lights);
+      scene.setSky(scene.defaultSky);
+      setAreaLights(lights);
+      setPaperSky(scene.defaultSky);
+      r.setScene(scene);
+      // The scene's default view, else the curated viewpoint of its profile at the default
+      // --camera-fov (60).
+      cameraDefault.current = DEFAULT_POSES[id] ?? poseFromLookAt(scene.camera.eye, scene.camera.target, 60);
+      applyPose(cameraDefault.current);
+      setSceneId(id);
+    } catch (e) {
+      setStatus({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setSceneLoad(null);
+    }
+  };
+
+  // The paper scene is loaded as soon as WebGPU is ready.
+  useEffect(() => {
+    if (status.kind === "ready" && !sceneId && !sceneLoad) void selectScene("sponza");
+  }, [status.kind]);
+
+  // The pyramid of each side, read by its pyramid controls.
+  const pyramidInfo = [
+    useCallback(() => rendererRef.current?.pyramidInfo(0) ?? null, []),
+    useCallback(() => rendererRef.current?.pyramidInfo(1) ?? null, []),
+  ] as const;
+
+  // The walkthrough: the step shown, whether it advances by itself, and the sides to restore.
+  const [tour, setTour] = useState<{ index: number; playing: boolean; restore: [SideConfig, SideConfig] } | null>(null);
+  const endTour = (restore = true) => {
+    if (!tour) return;
+    if (restore) setSides(tour.restore);
+    setTour(null);
+  };
+  useEffect(() => {
+    if (!tour) return;
+    const step = TOUR[tour.index];
+    setSides([structuredClone(step.sides[0]), structuredClone(step.sides[1])]);
+    if (!tour.playing && !step.sweep) return;
+    let level = 0, timer = 0;
+    const levels = () => rendererRef.current?.pyramidInfo(1)?.sizes.length ?? 10;
+    // The walkthrough stops on its last step.
+    const next = () => setTour((t) => (t && t.index === tour.index ? (t.index + 1 < TOUR.length ? { ...t, index: t.index + 1 } : { ...t, playing: false }) : t));
+    if (step.sweep) {
+      // One level after the other; the step ends a moment after the last.
+      const total = levels();
+      level = step.sweep === "pull" ? 0 : total - 1;
+      const advance = () => {
+        level += step.sweep === "pull" ? 1 : -1;
+        const done = step.sweep === "pull" ? level >= total - 1 : level <= 0;
+        const clamped = Math.max(0, Math.min(total - 1, level));
+        setSides((prev) => [prev[0], { ...prev[1], pyramid: pyramidAt(step.sweep!, clamped) }]);
+        timer = window.setTimeout(done ? (tour.playing ? next : () => {}) : advance, done ? 1600 : TOUR_LEVEL_MS);
+      };
+      setSides((prev) => [prev[0], { ...prev[1], pyramid: pyramidAt(step.sweep!, level) }]);
+      timer = window.setTimeout(advance, 900);
+    } else {
+      timer = window.setTimeout(next, TOUR_STEP_MS);
+    }
+    return () => window.clearTimeout(timer);
+  }, [tour?.index, tour?.playing]);
+
+  // Choosing anything by hand ends the walkthrough where it is.
+  const setSidesByHand = (v: [SideConfig, SideConfig]) => { endTour(false); setSides(v); };
+  const setSide = (i: 0 | 1, side: SideConfig) => {
+    endTour(false);
+    setSides((prev) => (i === 0 ? [side, prev[1]] : [prev[0], side]));
+  };
+
+  // Changing the method keeps the view where the new method has it.
+  const chooseMethod = (i: 0 | 1, method: MethodId) => {
+    const stage = viewAvailable(method, sides[i].stage) ? sides[i].stage : "inpainted";
+    setSide(i, makeSide(method, stage));
+  };
+
+  // Human interpupillary distances lie within about 45-80 mm (adults mostly 54-74 mm). Outside
+  // that range the demo still works, but no headset shows such a stereo pair.
+  const ipdMm = Math.round(ipd * 1000);
+  const ipdWarning = ipdMm > IPD_HUMAN_MAX_MM
+    ? `${ipdMm} mm is beyond the human range (about ${IPD_HUMAN_MIN_MM}–${IPD_HUMAN_MAX_MM} mm). The wider baseline exaggerates the disocclusions: a stress test, not a stereo pair a headset would show.`
+    : ipdMm < IPD_HUMAN_MIN_MM
+      ? `${ipdMm} mm is below the human range (about ${IPD_HUMAN_MIN_MM}–${IPD_HUMAN_MAX_MM} mm). The disocclusions shrink, so the methods are harder to tell apart than in a headset.`
+      : null;
+
+  const fmtDb = (v: number | null) => (v === null ? "–" : Number.isFinite(v) ? `${v.toFixed(2)} dB` : "∞");
+  const showsError = sides.some((s) => s.source === "warp" && s.stage === "error");
+  const cameraMode = playingTrack ? "track" : autoMove ? "sway" : "still";
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profilerOpen, setProfilerOpen] = useState(false);
+  useEffect(() => {
+    rendererRef.current?.setProfiling(profilerOpen);
+  }, [profilerOpen, status.kind]);
+  const readProfile = useCallback(() => rendererRef.current?.profile() ?? null, []);
+  const thresholdsChanged = (Object.keys(DEFAULT_THRESHOLDS) as (keyof Thresholds)[]).some((k) => Math.abs(thresholds[k] - DEFAULT_THRESHOLDS[k]) > 1e-6);
+
+  // The comparison menu: common comparisons and the ablations, or "custom" once a side was edited.
+  const comparison = (() => {
+    const c = COMPARISONS.findIndex((p) => sameSides(p.sides, sides));
+    if (c >= 0) return `c${c}`;
+    const a = ABLATIONS.findIndex((p) => sameSides(p.sides, sides));
+    return a >= 0 ? `a${a}` : "custom";
+  })();
+  const chooseComparison = (v: string) => {
+    if (v === "custom") return;
+    setSidesByHand((v[0] === "c" ? COMPARISONS : ABLATIONS)[Number(v.slice(1))].sides);
+  };
+
+  // Lanes of the profiler: the two rendered views, the two sides of the comparison, presentation.
+  const profileLanes: Record<Lane, LaneInfo> = {
+    source: { label: "Source view", sub: warpMode === "center" ? "center view" : "left eye" },
+    target: { label: "Ground truth", sub: `${warpMode === "center" ? targetEye : "right"} eye` },
+    side0: { label: "Left side", sub: METHOD_OPTIONS.find((m) => m.id === methodOf(sides[0]))!.label },
+    side1: { label: "Right side", sub: METHOD_OPTIONS.find((m) => m.id === methodOf(sides[1]))!.label },
+    present: { label: "Presentation" },
+  };
+
+  // What a side shows, for the strip above the view: method (with switched-off stages), view,
+  // and its scores.
+  const sideInfo = (i: 0 | 1): SideDescription => {
+    const side = sides[i];
+    const sc = stats?.scores[i];
+    const method = METHOD_OPTIONS.find((m) => m.id === methodOf(side))!.label;
+    const off = side.source === "warp" ? RUN_FLAGS.filter((f) => f.methods.includes(methodOf(side)) && side.run[f.key] === f.off).map((f) => f.label.toLowerCase()) : [];
+    const pyramid = side.pyramid;
+    const view = side.stage === "pyramid"
+      ? `${pyramid?.phase === "push" ? "Push" : "Pull"} level ${pyramid?.level ?? 3}${rendererRef.current?.pyramidInfo(i)?.skyPass ? `, ${pyramid?.pass === "sky" ? "sky" : "depth"} pass` : ""}`
+      : side.source === "warp" || side.stage !== "inpainted" ? VIEW_OPTIONS.find((v) => v.id === side.stage)!.label : undefined;
+    const metrics = side.source === "warp" && sc
+      ? [[
+          { label: "PSNR", value: fmtDb(sc.psnr) },
+          { label: "Holes", value: `${(sc.holeFraction * 100).toFixed(1)} %` },
+          ...(sc.holePsnr !== null ? [{ label: "Hole PSNR", value: fmtDb(sc.holePsnr) }] : []),
+        ]]
+      : [];
+    return {
+      title: method,
+      subtitle: side.source === "warp" ? [view, off.length ? `without ${off.join(", ")}` : ""].filter(Boolean).join(" · ") : ["Rendered directly", view].filter(Boolean).join(" · "),
+      metrics,
+    };
+  };
+
+  // Method, view and the stages of the method for one side of the divider.
+  const sidePanel = (i: 0 | 1) => {
+    const side = sides[i];
+    const method = methodOf(side);
+    const flags = RUN_FLAGS.filter((f) => f.methods.includes(method));
+    return (
+      <div className={`flex min-w-0 flex-col gap-2.5 p-3 ${i === 1 ? `border-t sm:border-t-0 sm:border-l ${divider}` : ""}`}>
+        <div className="flex items-center gap-2">
+          <span className={`h-2 w-2 rounded-full ${sideDot[i]}`} />
+          <Caption>{i === 0 ? "Left" : "Right"}</Caption>
+          <select className={`${selectClass} ml-auto min-w-0 flex-1 sm:max-w-64`} value={method} onChange={(e) => chooseMethod(i, e.target.value as MethodId)} aria-label={`Method, ${i === 0 ? "left" : "right"}`}>
+            {METHOD_OPTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        </div>
+        {side.source !== "warp" ? (
+          <>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {side.source === "ground-truth"
+                ? `The ${eyeName} eye rendered directly; the reference for the scores.`
+                : warpMode === "center"
+                  ? "The wider center view both eyes are synthesized from, rendered directly."
+                  : "The left eye, rendered directly; the right eye is synthesized from it."}
+            </p>
+            {SCENE_VIEW_GROUPS.map((g) => (
+              <div key={g.caption} className="flex items-center gap-2">
+                <Caption className="w-16 shrink-0">{g.caption}</Caption>
+                <Segmented
+                  className="min-w-0"
+                  label={`${g.caption} view, ${i === 0 ? "left" : "right"}`}
+                  value={g.views.some((v) => v.id === side.stage) ? side.stage : null}
+                  onChange={(stage) => setSide(i, { ...side, stage })}
+                  options={g.views.map((v) => ({ value: v.id, label: v.short, title: v.title }))}
+                />
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            {/* One choice, shown as two groups so that every view fits: image views and depth views. */}
+            {VIEW_GROUPS.map((g) => (
+              <div key={g.caption} className="flex items-center gap-2">
+                <Caption className="w-11">{g.caption}</Caption>
+                <Segmented
+                  className="min-w-0"
+                  label={`${g.caption} view, ${i === 0 ? "left" : "right"}`}
+                  value={g.views.some((v) => v.id === side.stage) ? side.stage : null}
+                  onChange={(stage) => setSide(i, { ...side, stage })}
+                  options={g.views.map((v) => {
+                    const ok = viewAvailable(method, v.id, side.run);
+                    return { value: v.id, label: v.short, disabled: !ok, title: ok ? undefined : method === "mesh" ? "The mesh-based warp has no forward projection or depth filling" : "Needs scanline depth filling and depth-aware pull-push" };
+                  })}
+                />
+              </div>
+            ))}
+            {side.stage === "pyramid" && (
+              <PyramidControls
+                side={i}
+                view={side.pyramid}
+                getInfo={pyramidInfo[i]}
+                depthAware={side.run.depthAware}
+                attachStrip={(canvas) => rendererRef.current?.attachPyramidStrip(i, canvas)}
+                onChange={(pyramid) => setSide(i, { ...side, pyramid })}
+              />
+            )}
+            {method === "mesh" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Caption className="w-11">Grid</Caption>
+                <Segmented
+                  label={`Grid, ${i === 0 ? "left" : "right"}`}
+                  value={!side.run.adaptiveGrid ? "regular" : side.run.collinearGrid ? "collinear" : "adaptive"}
+                  onChange={(kind) => setSide(i, { ...side, run: { ...side.run, adaptiveGrid: kind !== "regular", collinearGrid: kind === "collinear" } })}
+                  options={[
+                    { value: "regular", label: "Regular", title: "One vertex every n source pixels" },
+                    { value: "adaptive", label: "Depth range", title: "Adaptive: cells of up to n × n pixels where the source depth is nearly constant (Didyk et al. 2010)" },
+                    { value: "collinear", label: "Collinearity", title: "Adaptive: cells of up to n × n pixels where the pixels form a nearly planar surface (Schollmeyer et al. 2017)" },
+                  ]}
+                />
+                <Segmented
+                  label={`Cell size, ${i === 0 ? "left" : "right"}`}
+                  value={String(side.run.gridSize)}
+                  onChange={(n) => setSide(i, { ...side, run: { ...side.run, gridSize: Number(n) } })}
+                  options={GRID_SIZES.map((n) => ({ value: String(n), label: `${n}×${n}`, title: side.run.adaptiveGrid ? `Cells of up to ${n} × ${n} pixels` : `One vertex every ${n} source pixels` }))}
+                />
+              </div>
+            )}
+            <details className="group text-xs text-zinc-600 dark:text-zinc-400">
+              <summary className="flex cursor-pointer list-none items-center gap-1 select-none hover:text-zinc-900 dark:hover:text-white">
+                <span className="transition-transform group-open:rotate-90">›</span> Pipeline stages
+                {flags.some((f) => side.run[f.key] === f.off) && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
+              </summary>
+              <div className="mt-2 grid gap-1.5 pl-3 sm:grid-cols-2">
+                {flags.map((f) => (
+                  <label key={f.key} className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800"
+                      checked={side.run[f.key] !== f.off}
+                      onChange={(e) => {
+                        const run = { ...side.run, [f.key]: e.target.checked !== f.off };
+                        setSide(i, { ...side, run, stage: viewAvailable(method, side.stage, run) ? side.stage : "inpainted" });
+                      }}
+                    />
+                    {f.label}
+                  </label>
+                ))}
+              </div>
+            </details>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const touchButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-black/50 text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/70";
+
+  return (
+    <div className={`${card} my-6`}>
+      {/* Header: scene and comparison. */}
+      <div className={`${bar} border-b ${divider}`}>
+        <Segmented
+          label="Scene"
+          value={sceneId}
+          onChange={(id) => void selectScene(id)}
+          options={(Object.keys(SCENES) as SceneId[]).map((id) => ({ value: id, label: SCENES[id].label, title: SCENES[id].size, disabled: status.kind !== "ready" || !!sceneLoad }))}
+        />
+        <button
+          type="button"
+          className={`${quietButton} ml-auto`}
+          disabled={status.kind !== "ready" || !sceneId}
+          onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))}
+          title="Step through the passes of the method on the current view"
+        >
+          <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />
+          {tour ? "End walkthrough" : "Walk through the pipeline"}
+        </button>
+        <label className="flex min-w-0 items-center gap-2">
+          <Caption>Compare</Caption>
+          <select className={`${selectClass} min-w-0`} value={comparison} onChange={(e) => chooseComparison(e.target.value)}>
+            <optgroup label="Methods">
+              {COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}
+            </optgroup>
+            <optgroup label="Ablations of ours">
+              {ABLATIONS.map((p, k) => <option key={p.name} value={`a${k}`}>{p.name}</option>)}
+            </optgroup>
+            {comparison === "custom" && <option value="custom">Custom</option>}
+          </select>
+        </label>
+      </div>
+
+      {/* What each side of the divider shows, above the view rather than over it. */}
+      {status.kind === "ready" && <SideInfoBar left={sideInfo(0)} right={sideInfo(1)} />}
+
+      <div
+        ref={boxRef}
+        tabIndex={0}
+        className="relative aspect-video w-full overflow-hidden bg-zinc-950 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset"
+        onKeyDown={(e) => {
+          const k = e.key.toLowerCase();
+          if (["w", "a", "s", "d", "q", "e", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+            keys.current.add(k);
+            e.preventDefault();
+          }
+        }}
+        onKeyUp={(e) => keys.current.delete(e.key.toLowerCase())}
+        onBlur={() => keys.current.clear()}
+      >
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full touch-none select-none"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        />
+        {status.kind === "ready" && (
+          <>
+            <DividerHandle position={split} />
+            <div className="absolute right-2.5 bottom-2.5 grid grid-cols-3 gap-1 sm:hidden">
+              <span />
+              <button type="button" aria-label="Move forward" className={touchButton} {...hold("w")}><Icon name="up" /></button>
+              <span />
+              <button type="button" aria-label="Move left" className={touchButton} {...hold("a")}><Icon name="left" /></button>
+              <button type="button" aria-label="Move back" className={touchButton} {...hold("s")}><Icon name="down" /></button>
+              <button type="button" aria-label="Move right" className={touchButton} {...hold("d")}><Icon name="right" /></button>
+            </div>
+            {/* Up and down, the E and Q keys. */}
+            <div className="absolute bottom-2.5 left-2.5 flex flex-col gap-1 sm:hidden">
+              <button type="button" aria-label="Move up" className={touchButton} {...hold("e")}><Icon name="rise" /></button>
+              <button type="button" aria-label="Move down" className={touchButton} {...hold("q")}><Icon name="sink" /></button>
+            </div>
+          </>
+        )}
+        {tour && (
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex justify-center sm:bottom-3">
+            <div className="pointer-events-auto max-w-xl rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
+                <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{tour.index + 1} / {TOUR.length}</span>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-zinc-300">{TOUR[tour.index].text}</p>
+              <div className="mt-2 flex items-center gap-1.5 text-xs">
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === 0} onClick={() => setTour({ ...tour, index: tour.index - 1, playing: false })}>‹ Back</button>
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10" onClick={() => setTour({ ...tour, playing: !tour.playing })}>{tour.playing ? "Pause" : "Play"}</button>
+                <button type="button" className="rounded px-2 py-1 hover:bg-white/10 disabled:opacity-40" disabled={tour.index === TOUR.length - 1} onClick={() => setTour({ ...tour, index: tour.index + 1, playing: false })}>Next ›</button>
+                <button type="button" className="ml-auto rounded px-2 py-1 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => endTour()}>Done</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {sceneLoad && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-zinc-100 backdrop-blur-sm">
+            <span className="text-sm">{sceneLoad.stage}…</span>
+            <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${Math.round(sceneLoad.fraction * 100)}%` }} />
+            </div>
+          </div>
+        )}
+        {status.kind !== "ready" && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-zinc-200">
+            {status.kind === "loading" ? "Starting WebGPU…" : (
+              <div className="max-w-md">
+                <p className="mb-2 font-semibold">The live demo needs WebGPU.</p>
+                <p className="text-zinc-400">{status.message}</p>
+                <p className="mt-2 text-zinc-400">Use a recent Chrome, Edge or Safari, or see the pre-rendered results below.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={`grid border-b sm:grid-cols-2 ${divider}`}>
+        {sidePanel(0)}
+        {sidePanel(1)}
+      </div>
+
+      {/* Footer: camera, IPD, error gain, settings. */}
+      <div className={bar}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Caption>Camera</Caption>
+          <Segmented
+            label="Camera"
+            value={cameraMode}
+            onChange={(m) => {
+              if (m === "track") { void toggleTrack(); return; }
+              stopTrack();
+              setAutoMove(m === "sway");
+            }}
+            options={[
+              { value: "still", label: "Fixed" },
+              { value: "sway", label: "Side-to-side" },
+              { value: "track", label: "Paper track", title: "The camera track of the paper's timing measurements", disabled: !sceneId },
+            ]}
+          />
+          <button type="button" className={quietButton} onClick={resetCamera} title="Back to the scene's default view">↺ Reset view</button>
+        </div>
+        {/* Interpupillary distance; 65 mm, --warp-offset 0.065 of the paper's application. */}
+        <ValueSlider className="min-w-60 flex-1" label="IPD" value={Math.round(ipd * 1000)} min={20} max={600} step={1} defaultValue={65} unit=" mm" onChange={(mm) => setIpd(mm / 1000)} />
+        {ipdWarning && (
+          <p role="status" className="order-last flex basis-full items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
+            <svg viewBox="0 0 24 24" className="mt-px h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01" /></svg>
+            <span>{ipdWarning}</span>
+          </p>
+        )}
+        {showsError && (
+          <ValueSlider className="min-w-52" label="Error gain" value={errorScale} min={1} max={32} step={1} defaultValue={8} unit="×" onChange={setErrorScale} />
+        )}
+        <button type="button" className={`${quietButton} ${settingsOpen ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white" : ""}`} aria-expanded={settingsOpen} onClick={() => setSettingsOpen((o) => !o)}>
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+          Settings
+        </button>
+        <button type="button" className={`${quietButton} ${profilerOpen ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white" : ""}`} aria-expanded={profilerOpen} onClick={() => setProfilerOpen((o) => !o)} title="GPU time of every pass, and the render graph">
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+          Profiler
+        </button>
+      </div>
+
+      {settingsOpen && (
+        <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 sm:grid-cols-2 ${divider}`}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Caption>Warping</Caption>
+            <Segmented
+              label="Warping"
+              value={warpMode}
+              onChange={setWarpMode}
+              options={[
+                { value: "lateral", label: "Lateral", title: "The left eye is rendered and the right eye is synthesized from it" },
+                { value: "center", label: "Center", title: "A wider center view is rendered and both eyes are synthesized from it" },
+              ]}
+            />
+            {warpMode === "center" && (
+              <div className="flex items-center gap-2">
+                <Caption>Eye</Caption>
+                <Segmented
+                  label="Synthesized eye"
+                  value={targetEye}
+                  onChange={setTargetEye}
+                  options={[
+                    { value: "left", label: "Left" },
+                    { value: "right", label: "Right" },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+          <ValueSlider label="Render scale" value={Math.round(scale * 100)} min={25} max={100} step={5} defaultValue={Math.round(DEFAULT_SCALE * 100)} unit=" %" onChange={(p) => setScale(p / 100)} />
+          {currentScene && (
+            <label className="flex items-center gap-2.5">
+              <Caption>Area lights</Caption>
+              <select
+                className={`${selectClass} min-w-0 flex-1`}
+                value={areaLights}
+                onChange={(e) => {
+                  const p = e.target.value as AreaLightProfile;
+                  setAreaLights(p);
+                  currentScene.setAreaLights(p);
+                }}
+              >
+                <option value="vr">VR letters</option>
+                <option value="vr-sculpture">VR letters + sculpture fill (teaser)</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+          )}
+          {currentScene && (
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <Caption>Sky</Caption>
+              <input
+                type="checkbox"
+                className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800"
+                checked={paperSky}
+                onChange={(e) => {
+                  setPaperSky(e.target.checked);
+                  currentScene.setSky(e.target.checked);
+                }}
+              />
+              <span className="text-xs text-zinc-600 dark:text-zinc-400">Environment map</span>
+            </label>
+          )}
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            {/* Sec. V-A, Eq. 6: the source frustum is widened toward the target view(s), so the
+                band at the frame edge that the source does not see receives samples. */}
+            <ValueSlider
+              className="sm:max-w-[calc(50%-0.75rem)]"
+              plainLabel
+              labelWidth="w-24 sm:w-36"
+              label="Source widening s"
+              display={<>Source widening <i>s</i></>}
+              value={widening}
+              min={0}
+              max={1}
+              step={0.05}
+              decimals={2}
+              defaultValue={WIDENING_DEFAULT[warpMode]}
+              unit=""
+              onChange={setWidening}
+            />
+            <p className="text-[11px] leading-4 text-zinc-500">
+              Widens the rendered source toward the {warpMode === "center" ? "eyes" : "right eye"}, so the band along the frame edge that the source cannot see is filled with real samples instead of inpainting. 0 turns it off. The default is that of the static results: 0.35 for lateral warping, 0 for center warping, where α and the pull-back already widen the view.
+            </p>
+          </div>
+          {warpMode === "center" && (
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:col-span-2 sm:grid-cols-2">
+              {/* Sec. V-B: tan(theta_C) = alpha * tan(theta); the center view keeps the angular
+                  density of the eyes, so it is alpha times as wide. */}
+              <ValueSlider
+                plainLabel
+                labelWidth="w-24 sm:w-36"
+                label="Center field of view α"
+                display={<>Center field of view <i>α</i></>}
+                value={centerAlpha}
+                min={1}
+                max={1.5}
+                step={0.01}
+                decimals={2}
+                defaultValue={1.05}
+                unit=""
+                onChange={setCenterAlpha}
+              />
+              <ValueSlider
+                plainLabel
+                labelWidth="w-24 sm:w-36"
+                label="Center pull-back"
+                value={centerZOffset}
+                min={0}
+                max={1}
+                step={0.05}
+                decimals={2}
+                defaultValue={0.5}
+                unit=""
+                onChange={setCenterZOffset}
+              />
+              <p className="text-[11px] leading-4 text-zinc-500 sm:col-span-2">
+                The center camera sits between the eyes with its horizontal field of view widened by α, and is moved back by the given fraction of (IPD / 2) · tan θ<sub>h</sub>. Both eyes are synthesized from it; the scores are for the eye selected above.
+              </p>
+            </div>
+          )}
+          {/* Advanced: the depth tolerances (supplementary Eq. 1 and 3), collapsed by default. */}
+          <details className="group sm:col-span-2">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-zinc-600 select-none hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
+              <span className="transition-transform group-open:rotate-90">›</span>
+              <Caption>Advanced</Caption>
+              <span>depth tolerances</span>
+              {thresholdsChanged && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
+            </summary>
+            <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 pl-3 sm:grid-cols-2">
+              {THRESHOLD_FIELDS.map((f) => (
+                <ValueSlider
+                  key={f.key}
+                  plainLabel
+                  labelWidth="w-24 sm:w-36"
+                  label={`${f.label} t${f.symbol ? ` ${f.symbol}` : ""}`}
+                  display={<>{f.label} <i>t</i>{f.symbol && <sub>{f.symbol}</sub>}</>}
+                  value={thresholds[f.key]}
+                  min={f.min}
+                  max={f.max}
+                  step={0.001}
+                  decimals={3}
+                  defaultValue={DEFAULT_THRESHOLDS[f.key]}
+                  unit=""
+                  onChange={(v) => setThresholds((t) => ({ ...t, [f.key]: v }))}
+                />
+              ))}
+              <p className="text-[11px] leading-4 text-zinc-500 sm:col-span-2">
+                Relative depth tolerances of supplementary Eq. 1; the defaults are those of the paper (Table 1). The pull-push uses min(t · 2<sup>l</sup>, 0.1) at level l. The static results below always use the defaults.
+                {thresholdsChanged && (
+                  <button type="button" className="ml-2 font-medium text-blue-600 hover:underline dark:text-blue-400" onClick={() => setThresholds(DEFAULT_THRESHOLDS)}>
+                    Reset all
+                  </button>
+                )}
+              </p>
+            </div>
+          </details>
+          {stats && (
+            <p className="font-mono text-[11px] text-zinc-500 sm:col-span-2">
+              {stats.width} × {stats.height}
+              {stats.sourceWidth !== stats.width && ` · ${warpMode === "center" ? "center view" : "source"} ${stats.sourceWidth} × ${stats.height}`}
+            </p>
+          )}
+        </div>
+      )}
+
+      {profilerOpen && <ProfilerPanel read={readProfile} lanes={profileLanes} />}
+
+      {/* How to use it, below the view rather than over it. */}
+      {(
+        <div className={`hidden flex-wrap items-center gap-x-3 gap-y-1 border-t bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 sm:flex dark:bg-zinc-900/60 dark:text-zinc-400 ${divider}`}>
+          <span>Drag the handle to compare</span>
+          <span>Drag the view to look around</span>
+          <span><Kbd>W</Kbd> <Kbd>A</Kbd> <Kbd>S</Kbd> <Kbd>D</Kbd> move</span>
+          <span><Kbd>Q</Kbd> <Kbd>E</Kbd> down / up</span>
+          <span><Kbd>Shift</Kbd> faster</span>
+        </div>
+      )}
+    </div>
+  );
+}

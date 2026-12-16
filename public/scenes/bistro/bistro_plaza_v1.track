@@ -1,0 +1,8 @@
+# Bistro exterior (--scene-profile bistro): down the street from the east past a lamp post,
+# across the square, ending on the cafe facade. Camera height 1.6 m above the street.
+# Format: px py pz  tx ty tz  frames [easing]  (eye position, look-at target, segment length)
+
+ -1.0  0.6   8.0    -6.0  0.6  -0.7    0
+ -4.0  0.6   7.5    -8.0  0.8  -1.0   90  smoothstep
+ -7.0  0.6   7.0    -7.0  0.9  -3.0   90  smoothstep
+ -5.0  0.6   4.5    -5.0  0.9  -4.0   90  smoothstep

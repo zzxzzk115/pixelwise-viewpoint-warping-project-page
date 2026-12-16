@@ -1,0 +1,12 @@
+{
+ "source": "citrus_orchard_puresky_4k.hdr, Poly Haven (CC0)",
+ "file": "citrus_orchard_puresky.rgb9e5.gz",
+ "width": 2048,
+ "height": 1024,
+ "toSun": [
+  0.9445017620678416,
+  0.1338206561937547,
+  -0.300014088713539
+ ],
+ "peakLuminance": 34.06755
+}

@@ -1,0 +1,52 @@
+---
+// Theme choice: follow the system, or force light or dark. The choice is stored in localStorage
+// and applied by the inline script in index.astro before the page is painted.
+const options = [
+  { value: "device", label: "System", icon: "M4 5h16v10H4zM8 19h8M12 15v4" },
+  { value: "light", label: "Light", icon: "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" },
+  { value: "dark", label: "Dark", icon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" },
+];
+---
+
+<div
+  id="theme-toggle"
+  role="radiogroup"
+  aria-label="Color theme"
+  class="not-prose absolute top-3 right-3 z-50 inline-flex gap-0.5 rounded-lg border border-zinc-200 bg-white/80 p-0.5 shadow-sm backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/80"
+>
+  {
+    options.map((o) => (
+      <button
+        type="button"
+        role="radio"
+        data-value={o.value}
+        title={o.label}
+        aria-label={o.label}
+        class="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:text-zinc-900 aria-checked:bg-zinc-100 aria-checked:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:aria-checked:bg-zinc-700 dark:aria-checked:text-white"
+      >
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d={o.icon} />
+        </svg>
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  const root = document.documentElement;
+  const buttons = document.querySelectorAll<HTMLButtonElement>("#theme-toggle button");
+  const sync = () => {
+    const current = root.dataset.theme ?? "device";
+    buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.value === current)));
+  };
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      const value = b.dataset.value!;
+      root.dataset.theme = value;
+      if (value === "device") localStorage.removeItem("theme");
+      else localStorage.setItem("theme", value);
+      sync();
+    }),
+  );
+  sync();
+</script>

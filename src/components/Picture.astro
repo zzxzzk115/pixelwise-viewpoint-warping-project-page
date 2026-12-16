@@ -1,0 +1,23 @@
+---
+import { Picture as AstroPicture } from "astro:assets";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  priority?: boolean;
+  invertInDarkMode?: boolean;
+}
+
+const { src: image, alt, priority = false, invertInDarkMode = false } = Astro.props;
+---
+
+<AstroPicture
+  class={`rounded-lg max-h-[calc(100svh-3rem)] max-w-full w-min mx-auto ${invertInDarkMode ? "dark:invert" : ""}`}
+  src={image}
+  alt={alt}
+  layout="constrained"
+  formats={["avif"]}
+  fallbackFormat={image.format === "webp" ? "webp" : undefined}
+  priority={priority}
+  fit="contain"
+/>

@@ -1,0 +1,5653 @@
+{
+  "views": [
+    {
+      "key": "result",
+      "label": "After inpainting"
+    },
+    {
+      "key": "warped",
+      "label": "Before inpainting"
+    },
+    {
+      "key": "warped_holes",
+      "label": "Holes"
+    },
+    {
+      "key": "forward_depth",
+      "label": "Forward depth"
+    },
+    {
+      "key": "filled_depth",
+      "label": "Filled depth"
+    },
+    {
+      "key": "corrected_depth",
+      "label": "Corrected depth"
+    },
+    {
+      "key": "flip_error",
+      "label": "FLIP error"
+    },
+    {
+      "key": "hole_region",
+      "label": "Scored hole region"
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "sculpture-a",
+      "label": "Sculpture, supplementary Table 3, viewpoint A",
+      "scene": "sponza",
+      "settings": {
+        "scene": "intel-sponza-tree",
+        "width": 3234,
+        "height": 3826,
+        "fov_y_deg": 70,
+        "eye_separation_m": 0.065,
+        "source_widening": 0.35,
+        "warp": "left-to-right",
+        "camera_pos": [
+          6.885,
+          1.394,
+          0.155
+        ],
+        "yaw": -165.8,
+        "pitch": -3.51,
+        "fov": 70,
+        "area_light_profile": "none",
+        "sky": false
+      },
+      "hole_region": {
+        "px": 660078,
+        "methods": [
+          "mesh",
+          "splat2x2",
+          "iterative",
+          "ours"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mesh",
+          "name": "Mesh-based warping (1:1 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.48,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 630108,
+            "hole_psnr_db": 34.44,
+            "hole_ssim": 0.9116,
+            "hole_flip": 0.1394,
+            "grid_cells": 14745375,
+            "grid_cells_percent": 100
+          }
+        },
+        {
+          "key": "splat2x2",
+          "name": "2x2 depth splatting",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.868,
+            "ssim": 0.9933,
+            "flip": 0.018,
+            "hole_px": 433494,
+            "hole_psnr_db": 34.55,
+            "hole_ssim": 0.9113,
+            "hole_flip": 0.1348
+          }
+        },
+        {
+          "key": "iterative",
+          "name": "Iterative depth (single layer)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.333,
+            "ssim": 0.9927,
+            "flip": 0.0184,
+            "hole_px": 543738,
+            "hole_psnr_db": 33.74,
+            "hole_ssim": 0.9059,
+            "hole_flip": 0.1412
+          }
+        },
+        {
+          "key": "ours",
+          "name": "Ours",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 38.281,
+            "ssim": 0.9939,
+            "flip": 0.0177,
+            "hole_px": 496449,
+            "hole_psnr_db": 35.1,
+            "hole_ssim": 0.9196,
+            "hole_flip": 0.1318
+          }
+        },
+        {
+          "key": "mesh_grid_2",
+          "name": "Mesh-based warping (1:2 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 36.572,
+            "ssim": 0.9909,
+            "flip": 0.0201,
+            "hole_px": 642090,
+            "hole_psnr_db": 33.84,
+            "hole_ssim": 0.9001,
+            "hole_flip": 0.146,
+            "grid_cells": 3688264,
+            "grid_cells_percent": 25.01
+          }
+        },
+        {
+          "key": "mesh_grid_4",
+          "name": "Mesh-based warping (1:4 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 35.524,
+            "ssim": 0.989,
+            "flip": 0.0213,
+            "hole_px": 617900,
+            "hole_psnr_db": 33.28,
+            "hole_ssim": 0.8914,
+            "hole_flip": 0.1497,
+            "grid_cells": 922548,
+            "grid_cells_percent": 6.26
+          }
+        },
+        {
+          "key": "mesh_grid_8",
+          "name": "Mesh-based warping (1:8 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 34.205,
+            "ssim": 0.9867,
+            "flip": 0.0232,
+            "hole_px": 577636,
+            "hole_psnr_db": 32.95,
+            "hole_ssim": 0.8841,
+            "hole_flip": 0.1552,
+            "grid_cells": 230878,
+            "grid_cells_percent": 1.57
+          }
+        },
+        {
+          "key": "mesh_grid_16",
+          "name": "Mesh-based warping (1:16 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.044,
+            "ssim": 0.9847,
+            "flip": 0.0259,
+            "hole_px": 571283,
+            "hole_psnr_db": 32.83,
+            "hole_ssim": 0.8819,
+            "hole_flip": 0.1587,
+            "grid_cells": 57840,
+            "grid_cells_percent": 0.39
+          }
+        },
+        {
+          "key": "mesh_adaptive_2",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.484,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 629976,
+            "hole_psnr_db": 34.44,
+            "hole_ssim": 0.9117,
+            "hole_flip": 0.1393,
+            "grid_cells": 4409376,
+            "grid_cells_percent": 29.9
+          }
+        },
+        {
+          "key": "mesh_adaptive_4",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.483,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 630071,
+            "hole_psnr_db": 34.44,
+            "hole_ssim": 0.9117,
+            "hole_flip": 0.1393,
+            "grid_cells": 2122920,
+            "grid_cells_percent": 14.4
+          }
+        },
+        {
+          "key": "mesh_adaptive_8",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.482,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 630153,
+            "hole_psnr_db": 34.44,
+            "hole_ssim": 0.9117,
+            "hole_flip": 0.1393,
+            "grid_cells": 1663659,
+            "grid_cells_percent": 11.28
+          }
+        },
+        {
+          "key": "mesh_adaptive_16",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.482,
+            "ssim": 0.9926,
+            "flip": 0.019,
+            "hole_px": 630238,
+            "hole_psnr_db": 34.44,
+            "hole_ssim": 0.9117,
+            "hole_flip": 0.1393,
+            "grid_cells": 1594296,
+            "grid_cells_percent": 10.81
+          }
+        },
+        {
+          "key": "mesh_collinear_2",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.49,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 629028,
+            "hole_psnr_db": 34.47,
+            "hole_ssim": 0.9119,
+            "hole_flip": 0.1392,
+            "grid_cells": 4164363,
+            "grid_cells_percent": 28.24
+          }
+        },
+        {
+          "key": "mesh_collinear_4",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.489,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 629067,
+            "hole_psnr_db": 34.47,
+            "hole_ssim": 0.9118,
+            "hole_flip": 0.1392,
+            "grid_cells": 1745592,
+            "grid_cells_percent": 11.84
+          }
+        },
+        {
+          "key": "mesh_collinear_8",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.489,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 629147,
+            "hole_psnr_db": 34.47,
+            "hole_ssim": 0.9118,
+            "hole_flip": 0.1392,
+            "grid_cells": 1263969,
+            "grid_cells_percent": 8.57
+          }
+        },
+        {
+          "key": "mesh_collinear_16",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.489,
+            "ssim": 0.9926,
+            "flip": 0.0189,
+            "hole_px": 629183,
+            "hole_psnr_db": 34.47,
+            "hole_ssim": 0.9119,
+            "hole_flip": 0.1392,
+            "grid_cells": 1200351,
+            "grid_cells_percent": 8.14
+          }
+        }
+      ],
+      "center": {
+        "settings": {
+          "scene": "intel-sponza-tree",
+          "width": 3234,
+          "height": 3826,
+          "fov_y_deg": 70,
+          "eye_separation_m": 0.065,
+          "source_widening": 0,
+          "warp": "center",
+          "camera_pos": [
+            6.885,
+            1.394,
+            0.155
+          ],
+          "yaw": -165.8,
+          "pitch": -3.51,
+          "fov": 70,
+          "area_light_profile": "none",
+          "sky": false,
+          "center_alpha": 1.05,
+          "center_z_offset": 0.5,
+          "center_view_width": 3638,
+          "center_view_height": 4099
+        },
+        "hole_region": {
+          "px": {
+            "left": 416389,
+            "right": 384258
+          },
+          "methods": [
+            "mesh",
+            "splat2x2",
+            "iterative",
+            "ours"
+          ]
+        },
+        "methods": [
+          {
+            "key": "mesh",
+            "name": "Mesh-based warping (1:1 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.688,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 414971,
+                  "hole_psnr_db": 30.02,
+                  "hole_ssim": 0.866,
+                  "hole_flip": 0.1719,
+                  "grid_cells": 14904426,
+                  "grid_cells_percent": 100
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.076,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382374,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9153,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 14904426,
+                  "grid_cells_percent": 100
+                }
+              }
+            }
+          },
+          {
+            "key": "splat2x2",
+            "name": "2x2 depth splatting",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.682,
+                  "ssim": 0.993,
+                  "flip": 0.0181,
+                  "hole_px": 261352,
+                  "hole_psnr_db": 29.67,
+                  "hole_ssim": 0.868,
+                  "hole_flip": 0.1645
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.31,
+                  "ssim": 0.995,
+                  "flip": 0.0161,
+                  "hole_px": 230750,
+                  "hole_psnr_db": 33.55,
+                  "hole_ssim": 0.9157,
+                  "hole_flip": 0.1267
+                }
+              }
+            }
+          },
+          {
+            "key": "iterative",
+            "name": "Iterative depth (single layer)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.805,
+                  "ssim": 0.9932,
+                  "flip": 0.0178,
+                  "hole_px": 284685,
+                  "hole_psnr_db": 29.81,
+                  "hole_ssim": 0.8693,
+                  "hole_flip": 0.1637
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.159,
+                  "ssim": 0.9951,
+                  "flip": 0.0161,
+                  "hole_px": 258625,
+                  "hole_psnr_db": 33.32,
+                  "hole_ssim": 0.9184,
+                  "hole_flip": 0.127
+                }
+              }
+            }
+          },
+          {
+            "key": "ours",
+            "name": "Ours",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.791,
+                  "ssim": 0.9933,
+                  "flip": 0.0177,
+                  "hole_px": 302695,
+                  "hole_psnr_db": 29.74,
+                  "hole_ssim": 0.8696,
+                  "hole_flip": 0.1645
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.523,
+                  "ssim": 0.9954,
+                  "flip": 0.016,
+                  "hole_px": 273222,
+                  "hole_psnr_db": 33.73,
+                  "hole_ssim": 0.9225,
+                  "hole_flip": 0.1248
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_2",
+            "name": "Mesh-based warping (1:2 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.203,
+                  "ssim": 0.9915,
+                  "flip": 0.0191,
+                  "hole_px": 384997,
+                  "hole_psnr_db": 29.91,
+                  "hole_ssim": 0.8602,
+                  "hole_flip": 0.1711,
+                  "grid_cells": 3727131,
+                  "grid_cells_percent": 25.01
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 38.243,
+                  "ssim": 0.9935,
+                  "flip": 0.0173,
+                  "hole_px": 363055,
+                  "hole_psnr_db": 33.19,
+                  "hole_ssim": 0.9057,
+                  "hole_flip": 0.1352,
+                  "grid_cells": 3727131,
+                  "grid_cells_percent": 25.01
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_4",
+            "name": "Mesh-based warping (1:4 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 35.382,
+                  "ssim": 0.9898,
+                  "flip": 0.02,
+                  "hole_px": 329265,
+                  "hole_psnr_db": 29.85,
+                  "hole_ssim": 0.8536,
+                  "hole_flip": 0.1732,
+                  "grid_cells": 932750,
+                  "grid_cells_percent": 6.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.891,
+                  "ssim": 0.9917,
+                  "flip": 0.0183,
+                  "hole_px": 319307,
+                  "hole_psnr_db": 32.89,
+                  "hole_ssim": 0.8937,
+                  "hole_flip": 0.1399,
+                  "grid_cells": 932750,
+                  "grid_cells_percent": 6.26
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_8",
+            "name": "Mesh-based warping (1:8 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.362,
+                  "ssim": 0.9881,
+                  "flip": 0.0213,
+                  "hole_px": 322732,
+                  "hole_psnr_db": 29.77,
+                  "hole_ssim": 0.8458,
+                  "hole_flip": 0.1774,
+                  "grid_cells": 233415,
+                  "grid_cells_percent": 1.57
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 35.536,
+                  "ssim": 0.9902,
+                  "flip": 0.0195,
+                  "hole_px": 292878,
+                  "hole_psnr_db": 32.54,
+                  "hole_ssim": 0.8861,
+                  "hole_flip": 0.1462,
+                  "grid_cells": 233415,
+                  "grid_cells_percent": 1.57
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_16",
+            "name": "Mesh-based warping (1:16 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.133,
+                  "ssim": 0.9864,
+                  "flip": 0.0233,
+                  "hole_px": 309489,
+                  "hole_psnr_db": 29.7,
+                  "hole_ssim": 0.843,
+                  "hole_flip": 0.1807,
+                  "grid_cells": 58596,
+                  "grid_cells_percent": 0.39
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.936,
+                  "ssim": 0.9884,
+                  "flip": 0.0215,
+                  "hole_px": 317989,
+                  "hole_psnr_db": 32.17,
+                  "hole_ssim": 0.8818,
+                  "hole_flip": 0.1513,
+                  "grid_cells": 58596,
+                  "grid_cells_percent": 0.39
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_2",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.685,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 414980,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.8659,
+                  "hole_flip": 0.172,
+                  "grid_cells": 4135839,
+                  "grid_cells_percent": 27.75
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.069,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382387,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9152,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 4135839,
+                  "grid_cells_percent": 27.75
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_4",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.686,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415084,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.8662,
+                  "hole_flip": 0.1718,
+                  "grid_cells": 1578636,
+                  "grid_cells_percent": 10.59
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.07,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382500,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9153,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 1578636,
+                  "grid_cells_percent": 10.59
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_8",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.684,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415187,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.8661,
+                  "hole_flip": 0.1719,
+                  "grid_cells": 1026468,
+                  "grid_cells_percent": 6.89
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.065,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382594,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9153,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 1026468,
+                  "grid_cells_percent": 6.89
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_16",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.681,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415258,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.866,
+                  "hole_flip": 0.1719,
+                  "grid_cells": 920118,
+                  "grid_cells_percent": 6.17
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.061,
+                  "ssim": 0.9946,
+                  "flip": 0.0168,
+                  "hole_px": 382656,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9152,
+                  "hole_flip": 0.1332,
+                  "grid_cells": 920118,
+                  "grid_cells_percent": 6.17
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_2",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.686,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 414960,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.8659,
+                  "hole_flip": 0.1719,
+                  "grid_cells": 4101726,
+                  "grid_cells_percent": 27.52
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.074,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382263,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9153,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 4101726,
+                  "grid_cells_percent": 27.52
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_4",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.687,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415034,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.866,
+                  "hole_flip": 0.1718,
+                  "grid_cells": 1614759,
+                  "grid_cells_percent": 10.83
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.073,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382317,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9152,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 1614759,
+                  "grid_cells_percent": 10.83
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_8",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.686,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415124,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.866,
+                  "hole_flip": 0.1718,
+                  "grid_cells": 1090737,
+                  "grid_cells_percent": 7.32
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.073,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382405,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9152,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 1090737,
+                  "grid_cells_percent": 7.32
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_16",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.686,
+                  "ssim": 0.9926,
+                  "flip": 0.0186,
+                  "hole_px": 415185,
+                  "hole_psnr_db": 30.01,
+                  "hole_ssim": 0.866,
+                  "hole_flip": 0.1718,
+                  "grid_cells": 1017126,
+                  "grid_cells_percent": 6.82
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 39.073,
+                  "ssim": 0.9946,
+                  "flip": 0.0167,
+                  "hole_px": 382467,
+                  "hole_psnr_db": 33.46,
+                  "hole_ssim": 0.9152,
+                  "hole_flip": 0.1331,
+                  "grid_cells": 1017126,
+                  "grid_cells_percent": 6.82
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "teaser",
+      "label": "Sponza, teaser (Fig. 1)",
+      "scene": "sponza",
+      "settings": {
+        "scene": "intel-sponza-tree",
+        "width": 1600,
+        "height": 1600,
+        "fov_y_deg": 39.6,
+        "eye_separation_m": 0.065,
+        "source_widening": 0.35,
+        "warp": "left-to-right",
+        "camera_pos": [
+          7.238,
+          1.45,
+          1.375
+        ],
+        "yaw": -143,
+        "pitch": -1.55,
+        "fov": 39.6,
+        "area_light_profile": "vr-sculpture",
+        "sky": false
+      },
+      "hole_region": {
+        "px": 115842,
+        "methods": [
+          "mesh",
+          "splat2x2",
+          "iterative",
+          "ours"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mesh",
+          "name": "Mesh-based warping (1:1 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.563,
+            "ssim": 0.9745,
+            "flip": 0.0364,
+            "hole_px": 103023,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7373,
+            "hole_flip": 0.2476,
+            "grid_cells": 3365895,
+            "grid_cells_percent": 100
+          }
+        },
+        {
+          "key": "splat2x2",
+          "name": "2x2 depth splatting",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 34.415,
+            "ssim": 0.9775,
+            "flip": 0.0327,
+            "hole_px": 75374,
+            "hole_psnr_db": 24.61,
+            "hole_ssim": 0.7558,
+            "hole_flip": 0.2238
+          }
+        },
+        {
+          "key": "iterative",
+          "name": "Iterative depth (single layer)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.336,
+            "ssim": 0.9737,
+            "flip": 0.0361,
+            "hole_px": 108561,
+            "hole_psnr_db": 22.52,
+            "hole_ssim": 0.707,
+            "hole_flip": 0.2638
+          }
+        },
+        {
+          "key": "ours",
+          "name": "Ours",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 34.502,
+            "ssim": 0.9781,
+            "flip": 0.0328,
+            "hole_px": 86955,
+            "hole_psnr_db": 24.68,
+            "hole_ssim": 0.7649,
+            "hole_flip": 0.2232
+          }
+        },
+        {
+          "key": "mesh_grid_2",
+          "name": "Mesh-based warping (1:2 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 31.009,
+            "ssim": 0.9637,
+            "flip": 0.0438,
+            "hole_px": 109861,
+            "hole_psnr_db": 21.32,
+            "hole_ssim": 0.6679,
+            "hole_flip": 0.2855,
+            "grid_cells": 842400,
+            "grid_cells_percent": 25.03
+          }
+        },
+        {
+          "key": "mesh_grid_4",
+          "name": "Mesh-based warping (1:4 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.171,
+            "ssim": 0.9556,
+            "flip": 0.0498,
+            "hole_px": 106642,
+            "hole_psnr_db": 20.64,
+            "hole_ssim": 0.6487,
+            "hole_flip": 0.3038,
+            "grid_cells": 210800,
+            "grid_cells_percent": 6.26
+          }
+        },
+        {
+          "key": "mesh_grid_8",
+          "name": "Mesh-based warping (1:8 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 28.385,
+            "ssim": 0.9522,
+            "flip": 0.0534,
+            "hole_px": 98708,
+            "hole_psnr_db": 20.31,
+            "hole_ssim": 0.6485,
+            "hole_flip": 0.3122,
+            "grid_cells": 52800,
+            "grid_cells_percent": 1.57
+          }
+        },
+        {
+          "key": "mesh_grid_16",
+          "name": "Mesh-based warping (1:16 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 26.882,
+            "ssim": 0.9414,
+            "flip": 0.0622,
+            "hole_px": 110585,
+            "hole_psnr_db": 19.09,
+            "hole_ssim": 0.6229,
+            "hole_flip": 0.3333,
+            "grid_cells": 13200,
+            "grid_cells_percent": 0.39
+          }
+        },
+        {
+          "key": "mesh_adaptive_2",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.566,
+            "ssim": 0.9745,
+            "flip": 0.0363,
+            "hole_px": 102992,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7374,
+            "hole_flip": 0.2477,
+            "grid_cells": 925308,
+            "grid_cells_percent": 27.49
+          }
+        },
+        {
+          "key": "mesh_adaptive_4",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.563,
+            "ssim": 0.9745,
+            "flip": 0.0364,
+            "hole_px": 102997,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7375,
+            "hole_flip": 0.2477,
+            "grid_cells": 342735,
+            "grid_cells_percent": 10.18
+          }
+        },
+        {
+          "key": "mesh_adaptive_8",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.55,
+            "ssim": 0.9744,
+            "flip": 0.0365,
+            "hole_px": 103029,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7372,
+            "hole_flip": 0.2478,
+            "grid_cells": 214830,
+            "grid_cells_percent": 6.38
+          }
+        },
+        {
+          "key": "mesh_adaptive_16",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.534,
+            "ssim": 0.9743,
+            "flip": 0.0368,
+            "hole_px": 103050,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7372,
+            "hole_flip": 0.2478,
+            "grid_cells": 194769,
+            "grid_cells_percent": 5.79
+          }
+        },
+        {
+          "key": "mesh_collinear_2",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.565,
+            "ssim": 0.9745,
+            "flip": 0.0364,
+            "hole_px": 102952,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7375,
+            "hole_flip": 0.2476,
+            "grid_cells": 914148,
+            "grid_cells_percent": 27.16
+          }
+        },
+        {
+          "key": "mesh_collinear_4",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.564,
+            "ssim": 0.9745,
+            "flip": 0.0364,
+            "hole_px": 102964,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7375,
+            "hole_flip": 0.2477,
+            "grid_cells": 364113,
+            "grid_cells_percent": 10.82
+          }
+        },
+        {
+          "key": "mesh_collinear_8",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.563,
+            "ssim": 0.9745,
+            "flip": 0.0364,
+            "hole_px": 102994,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7374,
+            "hole_flip": 0.2477,
+            "grid_cells": 255240,
+            "grid_cells_percent": 7.58
+          }
+        },
+        {
+          "key": "mesh_collinear_16",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 33.563,
+            "ssim": 0.9745,
+            "flip": 0.0365,
+            "hole_px": 103003,
+            "hole_psnr_db": 23.12,
+            "hole_ssim": 0.7374,
+            "hole_flip": 0.2477,
+            "grid_cells": 239451,
+            "grid_cells_percent": 7.11
+          }
+        }
+      ],
+      "center": {
+        "settings": {
+          "scene": "intel-sponza-tree",
+          "width": 1600,
+          "height": 1600,
+          "fov_y_deg": 39.6,
+          "eye_separation_m": 0.065,
+          "source_widening": 0,
+          "warp": "center",
+          "camera_pos": [
+            7.238,
+            1.45,
+            1.375
+          ],
+          "yaw": -143,
+          "pitch": -1.55,
+          "fov": 39.6,
+          "area_light_profile": "vr-sculpture",
+          "sky": false,
+          "center_alpha": 1.05,
+          "center_z_offset": 0.5,
+          "center_view_width": 1737,
+          "center_view_height": 1654
+        },
+        "hole_region": {
+          "px": {
+            "left": 59147,
+            "right": 53997
+          },
+          "methods": [
+            "mesh",
+            "splat2x2",
+            "iterative",
+            "ours"
+          ]
+        },
+        "methods": [
+          {
+            "key": "mesh",
+            "name": "Mesh-based warping (1:1 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.017,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59038,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6404,
+                  "hole_flip": 0.342,
+                  "grid_cells": 2869608,
+                  "grid_cells_percent": 100
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.482,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53973,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7503,
+                  "hole_flip": 0.2546,
+                  "grid_cells": 2869608,
+                  "grid_cells_percent": 100
+                }
+              }
+            }
+          },
+          {
+            "key": "splat2x2",
+            "name": "2x2 depth splatting",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.796,
+                  "ssim": 0.9764,
+                  "flip": 0.0344,
+                  "hole_px": 36670,
+                  "hole_psnr_db": 19.58,
+                  "hole_ssim": 0.6698,
+                  "hole_flip": 0.3147
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.327,
+                  "ssim": 0.9818,
+                  "flip": 0.03,
+                  "hole_px": 31940,
+                  "hole_psnr_db": 24.14,
+                  "hole_ssim": 0.7945,
+                  "hole_flip": 0.2096
+                }
+              }
+            }
+          },
+          {
+            "key": "iterative",
+            "name": "Iterative depth (single layer)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.932,
+                  "ssim": 0.9772,
+                  "flip": 0.0339,
+                  "hole_px": 41492,
+                  "hole_psnr_db": 19.59,
+                  "hole_ssim": 0.6739,
+                  "hole_flip": 0.3117
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.277,
+                  "ssim": 0.9818,
+                  "flip": 0.0302,
+                  "hole_px": 36509,
+                  "hole_psnr_db": 24.25,
+                  "hole_ssim": 0.7974,
+                  "hole_flip": 0.2112
+                }
+              }
+            }
+          },
+          {
+            "key": "ours",
+            "name": "Ours",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.924,
+                  "ssim": 0.9772,
+                  "flip": 0.034,
+                  "hole_px": 45696,
+                  "hole_psnr_db": 19.58,
+                  "hole_ssim": 0.6748,
+                  "hole_flip": 0.3118
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 36.38,
+                  "ssim": 0.982,
+                  "flip": 0.0301,
+                  "hole_px": 40660,
+                  "hole_psnr_db": 24.28,
+                  "hole_ssim": 0.8001,
+                  "hole_flip": 0.2103
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_2",
+            "name": "Mesh-based warping (1:2 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.588,
+                  "ssim": 0.9678,
+                  "flip": 0.0417,
+                  "hole_px": 57153,
+                  "hole_psnr_db": 18.96,
+                  "hole_ssim": 0.5953,
+                  "hole_flip": 0.3682,
+                  "grid_cells": 717836,
+                  "grid_cells_percent": 25.02
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.536,
+                  "ssim": 0.9712,
+                  "flip": 0.039,
+                  "hole_px": 51614,
+                  "hole_psnr_db": 20.88,
+                  "hole_ssim": 0.6991,
+                  "hole_flip": 0.2823,
+                  "grid_cells": 717836,
+                  "grid_cells_percent": 25.02
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_4",
+            "name": "Mesh-based warping (1:4 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 30.572,
+                  "ssim": 0.9638,
+                  "flip": 0.0448,
+                  "hole_px": 50370,
+                  "hole_psnr_db": 17.68,
+                  "hole_ssim": 0.5616,
+                  "hole_flip": 0.4007,
+                  "grid_cells": 179676,
+                  "grid_cells_percent": 6.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.427,
+                  "ssim": 0.9678,
+                  "flip": 0.0415,
+                  "hole_px": 45614,
+                  "hole_psnr_db": 20.38,
+                  "hole_ssim": 0.6815,
+                  "hole_flip": 0.3033,
+                  "grid_cells": 179676,
+                  "grid_cells_percent": 6.26
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_8",
+            "name": "Mesh-based warping (1:8 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 29.585,
+                  "ssim": 0.959,
+                  "flip": 0.0483,
+                  "hole_px": 55178,
+                  "hole_psnr_db": 17.28,
+                  "hole_ssim": 0.5413,
+                  "hole_flip": 0.4206,
+                  "grid_cells": 44919,
+                  "grid_cells_percent": 1.57
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 30.204,
+                  "ssim": 0.9632,
+                  "flip": 0.0449,
+                  "hole_px": 52731,
+                  "hole_psnr_db": 19.32,
+                  "hole_ssim": 0.661,
+                  "hole_flip": 0.3229,
+                  "grid_cells": 44919,
+                  "grid_cells_percent": 1.57
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_16",
+            "name": "Mesh-based warping (1:16 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 28.894,
+                  "ssim": 0.9534,
+                  "flip": 0.0534,
+                  "hole_px": 62103,
+                  "hole_psnr_db": 16.44,
+                  "hole_ssim": 0.5239,
+                  "hole_flip": 0.4505,
+                  "grid_cells": 11336,
+                  "grid_cells_percent": 0.4
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 29.099,
+                  "ssim": 0.9571,
+                  "flip": 0.0504,
+                  "hole_px": 63278,
+                  "hole_psnr_db": 18.9,
+                  "hole_ssim": 0.6404,
+                  "hole_flip": 0.3352,
+                  "grid_cells": 11336,
+                  "grid_cells_percent": 0.4
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_2",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.013,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59048,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6403,
+                  "hole_flip": 0.3423,
+                  "grid_cells": 765303,
+                  "grid_cells_percent": 26.67
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.482,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53960,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7506,
+                  "hole_flip": 0.2546,
+                  "grid_cells": 765303,
+                  "grid_cells_percent": 26.67
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_4",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.015,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59059,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6407,
+                  "hole_flip": 0.3418,
+                  "grid_cells": 252348,
+                  "grid_cells_percent": 8.79
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.474,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53969,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7504,
+                  "hole_flip": 0.2547,
+                  "grid_cells": 252348,
+                  "grid_cells_percent": 8.79
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_8",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.013,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59072,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6405,
+                  "hole_flip": 0.342,
+                  "grid_cells": 131826,
+                  "grid_cells_percent": 4.59
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.468,
+                  "ssim": 0.9771,
+                  "flip": 0.0348,
+                  "hole_px": 53981,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7505,
+                  "hole_flip": 0.2546,
+                  "grid_cells": 131826,
+                  "grid_cells_percent": 4.59
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_16",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.01,
+                  "ssim": 0.9735,
+                  "flip": 0.0376,
+                  "hole_px": 59117,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6407,
+                  "hole_flip": 0.3418,
+                  "grid_cells": 106335,
+                  "grid_cells_percent": 3.71
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.457,
+                  "ssim": 0.977,
+                  "flip": 0.0349,
+                  "hole_px": 53997,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7505,
+                  "hole_flip": 0.2546,
+                  "grid_cells": 106335,
+                  "grid_cells_percent": 3.71
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_2",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.012,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59047,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6403,
+                  "hole_flip": 0.3423,
+                  "grid_cells": 762855,
+                  "grid_cells_percent": 26.58
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.482,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53959,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7506,
+                  "hole_flip": 0.2546,
+                  "grid_cells": 762855,
+                  "grid_cells_percent": 26.58
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_4",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.019,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59059,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6406,
+                  "hole_flip": 0.3418,
+                  "grid_cells": 274317,
+                  "grid_cells_percent": 9.56
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.476,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53971,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7505,
+                  "hole_flip": 0.2547,
+                  "grid_cells": 274317,
+                  "grid_cells_percent": 9.56
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_8",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.02,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59081,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6406,
+                  "hole_flip": 0.3418,
+                  "grid_cells": 175335,
+                  "grid_cells_percent": 6.11
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.476,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 53995,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7505,
+                  "hole_flip": 0.2547,
+                  "grid_cells": 175335,
+                  "grid_cells_percent": 6.11
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_16",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.019,
+                  "ssim": 0.9736,
+                  "flip": 0.0375,
+                  "hole_px": 59101,
+                  "hole_psnr_db": 19.22,
+                  "hole_ssim": 0.6406,
+                  "hole_flip": 0.3418,
+                  "grid_cells": 160050,
+                  "grid_cells_percent": 5.58
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 34.476,
+                  "ssim": 0.9771,
+                  "flip": 0.0347,
+                  "hole_px": 54011,
+                  "hole_psnr_db": 21.31,
+                  "hole_ssim": 0.7505,
+                  "hole_flip": 0.2547,
+                  "grid_cells": 160050,
+                  "grid_cells_percent": 5.58
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bistro-pipeline",
+      "label": "Bistro, pipeline (Fig. 2)",
+      "scene": "bistro",
+      "settings": {
+        "scene": "bistro",
+        "width": 1600,
+        "height": 1600,
+        "fov_y_deg": 39.6,
+        "eye_separation_m": 0.065,
+        "source_widening": 0.35,
+        "warp": "left-to-right",
+        "camera_pos": [
+          -1.9812,
+          0.3047,
+          0.8995
+        ],
+        "yaw": -19.332,
+        "pitch": 1.404,
+        "fov": 39.6,
+        "area_light_profile": "none",
+        "sky": true
+      },
+      "hole_region": {
+        "px": 74582,
+        "methods": [
+          "mesh",
+          "splat2x2",
+          "iterative",
+          "ours"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mesh",
+          "name": "Mesh-based warping (1:1 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.883,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68558,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 3365895,
+            "grid_cells_percent": 100
+          }
+        },
+        {
+          "key": "splat2x2",
+          "name": "2x2 depth splatting",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 42.19,
+            "ssim": 0.9968,
+            "flip": 0.0112,
+            "hole_px": 46876,
+            "hole_psnr_db": 39.02,
+            "hole_ssim": 0.9583,
+            "hole_flip": 0.0789
+          }
+        },
+        {
+          "key": "iterative",
+          "name": "Iterative depth (single layer)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.613,
+            "ssim": 0.9947,
+            "flip": 0.0125,
+            "hole_px": 62753,
+            "hole_psnr_db": 34.01,
+            "hole_ssim": 0.9217,
+            "hole_flip": 0.1029
+          }
+        },
+        {
+          "key": "ours",
+          "name": "Ours",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 42.209,
+            "ssim": 0.9969,
+            "flip": 0.0113,
+            "hole_px": 53233,
+            "hole_psnr_db": 39.43,
+            "hole_ssim": 0.9606,
+            "hole_flip": 0.0791
+          }
+        },
+        {
+          "key": "mesh_grid_2",
+          "name": "Mesh-based warping (1:2 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 37.658,
+            "ssim": 0.9914,
+            "flip": 0.0151,
+            "hole_px": 72537,
+            "hole_psnr_db": 34.26,
+            "hole_ssim": 0.8936,
+            "hole_flip": 0.1258,
+            "grid_cells": 842400,
+            "grid_cells_percent": 25.03
+          }
+        },
+        {
+          "key": "mesh_grid_4",
+          "name": "Mesh-based warping (1:4 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 35.139,
+            "ssim": 0.9876,
+            "flip": 0.0167,
+            "hole_px": 69575,
+            "hole_psnr_db": 32.84,
+            "hole_ssim": 0.8781,
+            "hole_flip": 0.127,
+            "grid_cells": 210800,
+            "grid_cells_percent": 6.26
+          }
+        },
+        {
+          "key": "mesh_grid_8",
+          "name": "Mesh-based warping (1:8 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 32.673,
+            "ssim": 0.9835,
+            "flip": 0.0199,
+            "hole_px": 77923,
+            "hole_psnr_db": 32.12,
+            "hole_ssim": 0.867,
+            "hole_flip": 0.1365,
+            "grid_cells": 52800,
+            "grid_cells_percent": 1.57
+          }
+        },
+        {
+          "key": "mesh_grid_16",
+          "name": "Mesh-based warping (1:16 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.435,
+            "ssim": 0.9795,
+            "flip": 0.0243,
+            "hole_px": 92411,
+            "hole_psnr_db": 30.77,
+            "hole_ssim": 0.844,
+            "hole_flip": 0.1515,
+            "grid_cells": 13200,
+            "grid_cells_percent": 0.39
+          }
+        },
+        {
+          "key": "mesh_adaptive_2",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.883,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68564,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 945273,
+            "grid_cells_percent": 28.08
+          }
+        },
+        {
+          "key": "mesh_adaptive_4",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.88,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68582,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 365748,
+            "grid_cells_percent": 10.87
+          }
+        },
+        {
+          "key": "mesh_adaptive_8",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.881,
+            "ssim": 0.9945,
+            "flip": 0.0133,
+            "hole_px": 68607,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 256680,
+            "grid_cells_percent": 7.63
+          }
+        },
+        {
+          "key": "mesh_adaptive_16",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.877,
+            "ssim": 0.9945,
+            "flip": 0.0133,
+            "hole_px": 68625,
+            "hole_psnr_db": 36.19,
+            "hole_ssim": 0.9389,
+            "hole_flip": 0.099,
+            "grid_cells": 234447,
+            "grid_cells_percent": 6.97
+          }
+        },
+        {
+          "key": "mesh_collinear_2",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.883,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68561,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 944679,
+            "grid_cells_percent": 28.07
+          }
+        },
+        {
+          "key": "mesh_collinear_4",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.884,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68572,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 398472,
+            "grid_cells_percent": 11.84
+          }
+        },
+        {
+          "key": "mesh_collinear_8",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.882,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68579,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 288474,
+            "grid_cells_percent": 8.57
+          }
+        },
+        {
+          "key": "mesh_collinear_16",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 39.882,
+            "ssim": 0.9945,
+            "flip": 0.0132,
+            "hole_px": 68590,
+            "hole_psnr_db": 36.2,
+            "hole_ssim": 0.939,
+            "hole_flip": 0.0989,
+            "grid_cells": 272697,
+            "grid_cells_percent": 8.1
+          }
+        }
+      ],
+      "center": {
+        "settings": {
+          "scene": "bistro",
+          "width": 1600,
+          "height": 1600,
+          "fov_y_deg": 39.6,
+          "eye_separation_m": 0.065,
+          "source_widening": 0,
+          "warp": "center",
+          "camera_pos": [
+            -1.9812,
+            0.3047,
+            0.8995
+          ],
+          "yaw": -19.332,
+          "pitch": 1.404,
+          "fov": 39.6,
+          "area_light_profile": "none",
+          "sky": true,
+          "center_alpha": 1.05,
+          "center_z_offset": 0.5,
+          "center_view_width": 1737,
+          "center_view_height": 1654
+        },
+        "hole_region": {
+          "px": {
+            "left": 46873,
+            "right": 37858
+          },
+          "methods": [
+            "mesh",
+            "splat2x2",
+            "iterative",
+            "ours"
+          ]
+        },
+        "methods": [
+          {
+            "key": "mesh",
+            "name": "Mesh-based warping (1:1 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.177,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46749,
+                  "hole_psnr_db": 35.99,
+                  "hole_ssim": 0.9397,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 2869608,
+                  "grid_cells_percent": 100
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.071,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37674,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 2869608,
+                  "grid_cells_percent": 100
+                }
+              }
+            }
+          },
+          {
+            "key": "splat2x2",
+            "name": "2x2 depth splatting",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.786,
+                  "ssim": 0.9963,
+                  "flip": 0.0126,
+                  "hole_px": 32036,
+                  "hole_psnr_db": 39.24,
+                  "hole_ssim": 0.9663,
+                  "hole_flip": 0.0735
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.527,
+                  "ssim": 0.9964,
+                  "flip": 0.0126,
+                  "hole_px": 23006,
+                  "hole_psnr_db": 38.6,
+                  "hole_ssim": 0.9643,
+                  "hole_flip": 0.074
+                }
+              }
+            }
+          },
+          {
+            "key": "iterative",
+            "name": "Iterative depth (single layer)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.833,
+                  "ssim": 0.9963,
+                  "flip": 0.0125,
+                  "hole_px": 33235,
+                  "hole_psnr_db": 39.22,
+                  "hole_ssim": 0.9662,
+                  "hole_flip": 0.0732
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.518,
+                  "ssim": 0.9964,
+                  "flip": 0.0126,
+                  "hole_px": 26200,
+                  "hole_psnr_db": 38.35,
+                  "hole_ssim": 0.9639,
+                  "hole_flip": 0.0753
+                }
+              }
+            }
+          },
+          {
+            "key": "ours",
+            "name": "Ours",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.741,
+                  "ssim": 0.9963,
+                  "flip": 0.0126,
+                  "hole_px": 35246,
+                  "hole_psnr_db": 38.99,
+                  "hole_ssim": 0.9656,
+                  "hole_flip": 0.0741
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 41.498,
+                  "ssim": 0.9964,
+                  "flip": 0.0126,
+                  "hole_px": 28047,
+                  "hole_psnr_db": 38.71,
+                  "hole_ssim": 0.9655,
+                  "hole_flip": 0.0748
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_2",
+            "name": "Mesh-based warping (1:2 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 38.148,
+                  "ssim": 0.9922,
+                  "flip": 0.0152,
+                  "hole_px": 47404,
+                  "hole_psnr_db": 35.22,
+                  "hole_ssim": 0.9089,
+                  "hole_flip": 0.1127,
+                  "grid_cells": 717836,
+                  "grid_cells_percent": 25.02
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 38.29,
+                  "ssim": 0.9927,
+                  "flip": 0.015,
+                  "hole_px": 35942,
+                  "hole_psnr_db": 33.78,
+                  "hole_ssim": 0.9006,
+                  "hole_flip": 0.1182,
+                  "grid_cells": 717836,
+                  "grid_cells_percent": 25.02
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_4",
+            "name": "Mesh-based warping (1:4 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 35.611,
+                  "ssim": 0.9886,
+                  "flip": 0.017,
+                  "hole_px": 53335,
+                  "hole_psnr_db": 34.98,
+                  "hole_ssim": 0.8775,
+                  "hole_flip": 0.1262,
+                  "grid_cells": 179676,
+                  "grid_cells_percent": 6.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 35.802,
+                  "ssim": 0.9892,
+                  "flip": 0.0167,
+                  "hole_px": 39278,
+                  "hole_psnr_db": 33.29,
+                  "hole_ssim": 0.862,
+                  "hole_flip": 0.1332,
+                  "grid_cells": 179676,
+                  "grid_cells_percent": 6.26
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_8",
+            "name": "Mesh-based warping (1:8 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.034,
+                  "ssim": 0.985,
+                  "flip": 0.0197,
+                  "hole_px": 60048,
+                  "hole_psnr_db": 33.87,
+                  "hole_ssim": 0.858,
+                  "hole_flip": 0.1374,
+                  "grid_cells": 44919,
+                  "grid_cells_percent": 1.57
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 33.275,
+                  "ssim": 0.986,
+                  "flip": 0.0192,
+                  "hole_px": 47608,
+                  "hole_psnr_db": 32.4,
+                  "hole_ssim": 0.8404,
+                  "hole_flip": 0.1467,
+                  "grid_cells": 44919,
+                  "grid_cells_percent": 1.57
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_16",
+            "name": "Mesh-based warping (1:16 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.281,
+                  "ssim": 0.9821,
+                  "flip": 0.0222,
+                  "hole_px": 28638,
+                  "hole_psnr_db": 27.77,
+                  "hole_ssim": 0.7674,
+                  "hole_flip": 0.2045,
+                  "grid_cells": 11336,
+                  "grid_cells_percent": 0.4
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 30.841,
+                  "ssim": 0.9817,
+                  "flip": 0.0226,
+                  "hole_px": 38757,
+                  "hole_psnr_db": 28.57,
+                  "hole_ssim": 0.7723,
+                  "hole_flip": 0.1897,
+                  "grid_cells": 11336,
+                  "grid_cells_percent": 0.4
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_2",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.178,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46748,
+                  "hole_psnr_db": 36.01,
+                  "hole_ssim": 0.9398,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 761388,
+                  "grid_cells_percent": 26.53
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.073,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37687,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 761388,
+                  "grid_cells_percent": 26.53
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_4",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.175,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46754,
+                  "hole_psnr_db": 36,
+                  "hole_ssim": 0.9397,
+                  "hole_flip": 0.0996,
+                  "grid_cells": 244185,
+                  "grid_cells_percent": 8.51
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.069,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37706,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 244185,
+                  "grid_cells_percent": 8.51
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_8",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.171,
+                  "ssim": 0.9947,
+                  "flip": 0.014,
+                  "hole_px": 46763,
+                  "hole_psnr_db": 36,
+                  "hole_ssim": 0.9397,
+                  "hole_flip": 0.0996,
+                  "grid_cells": 120444,
+                  "grid_cells_percent": 4.2
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.062,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37719,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 120444,
+                  "grid_cells_percent": 4.2
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_16",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.173,
+                  "ssim": 0.9947,
+                  "flip": 0.014,
+                  "hole_px": 46768,
+                  "hole_psnr_db": 36,
+                  "hole_ssim": 0.9397,
+                  "hole_flip": 0.0996,
+                  "grid_cells": 94701,
+                  "grid_cells_percent": 3.3
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.052,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37728,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 94701,
+                  "grid_cells_percent": 3.3
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_2",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.18,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46744,
+                  "hole_psnr_db": 36.01,
+                  "hole_ssim": 0.9399,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 763077,
+                  "grid_cells_percent": 26.59
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.073,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37685,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 763077,
+                  "grid_cells_percent": 26.59
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_4",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.18,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46749,
+                  "hole_psnr_db": 36.01,
+                  "hole_ssim": 0.9399,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 272811,
+                  "grid_cells_percent": 9.51
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.074,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37696,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 272811,
+                  "grid_cells_percent": 9.51
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_8",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.179,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46752,
+                  "hole_psnr_db": 36.01,
+                  "hole_ssim": 0.9398,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 167643,
+                  "grid_cells_percent": 5.84
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.074,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37700,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 167643,
+                  "grid_cells_percent": 5.84
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_16",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.179,
+                  "ssim": 0.9947,
+                  "flip": 0.0139,
+                  "hole_px": 46785,
+                  "hole_psnr_db": 36.01,
+                  "hole_ssim": 0.9398,
+                  "hole_flip": 0.0995,
+                  "grid_cells": 150984,
+                  "grid_cells_percent": 5.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 40.074,
+                  "ssim": 0.9948,
+                  "flip": 0.014,
+                  "hole_px": 37712,
+                  "hole_psnr_db": 34.58,
+                  "hole_ssim": 0.928,
+                  "hole_flip": 0.1103,
+                  "grid_cells": 150984,
+                  "grid_cells_percent": 5.26
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bistro-balcony",
+      "label": "Bistro, balcony",
+      "scene": "bistro",
+      "settings": {
+        "scene": "bistro",
+        "width": 1600,
+        "height": 1600,
+        "fov_y_deg": 60,
+        "eye_separation_m": 0.065,
+        "source_widening": 0.35,
+        "warp": "left-to-right",
+        "camera_pos": [
+          -6.5,
+          15.5,
+          9.5
+        ],
+        "yaw": -45,
+        "pitch": 0,
+        "fov": 60,
+        "area_light_profile": "none",
+        "sky": true
+      },
+      "hole_region": {
+        "px": 305712,
+        "methods": [
+          "mesh",
+          "splat2x2",
+          "iterative",
+          "ours"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mesh",
+          "name": "Mesh-based warping (1:1 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.897,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303015,
+            "hole_psnr_db": 17.01,
+            "hole_ssim": 0.8468,
+            "hole_flip": 0.1765,
+            "grid_cells": 3062085,
+            "grid_cells_percent": 100
+          }
+        },
+        {
+          "key": "splat2x2",
+          "name": "2x2 depth splatting",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 31.722,
+            "ssim": 0.9757,
+            "flip": 0.0321,
+            "hole_px": 277861,
+            "hole_psnr_db": 22.35,
+            "hole_ssim": 0.8531,
+            "hole_flip": 0.1713
+          }
+        },
+        {
+          "key": "iterative",
+          "name": "Iterative depth (single layer)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 31.518,
+            "ssim": 0.9753,
+            "flip": 0.0329,
+            "hole_px": 291050,
+            "hole_psnr_db": 21.69,
+            "hole_ssim": 0.8513,
+            "hole_flip": 0.1746
+          }
+        },
+        {
+          "key": "ours",
+          "name": "Ours",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 31.522,
+            "ssim": 0.9762,
+            "flip": 0.0321,
+            "hole_px": 285759,
+            "hole_psnr_db": 21.35,
+            "hole_ssim": 0.8528,
+            "hole_flip": 0.1735
+          }
+        },
+        {
+          "key": "mesh_grid_2",
+          "name": "Mesh-based warping (1:2 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.518,
+            "ssim": 0.9677,
+            "flip": 0.0372,
+            "hole_px": 310587,
+            "hole_psnr_db": 16.41,
+            "hole_ssim": 0.8405,
+            "hole_flip": 0.1807,
+            "grid_cells": 766400,
+            "grid_cells_percent": 25.03
+          }
+        },
+        {
+          "key": "mesh_grid_4",
+          "name": "Mesh-based warping (1:4 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 28.144,
+            "ssim": 0.9612,
+            "flip": 0.0426,
+            "hole_px": 326926,
+            "hole_psnr_db": 14.29,
+            "hole_ssim": 0.8327,
+            "hole_flip": 0.1899,
+            "grid_cells": 191600,
+            "grid_cells_percent": 6.26
+          }
+        },
+        {
+          "key": "mesh_grid_8",
+          "name": "Mesh-based warping (1:8 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 26.226,
+            "ssim": 0.9524,
+            "flip": 0.0505,
+            "hole_px": 384303,
+            "hole_psnr_db": 13.06,
+            "hole_ssim": 0.8181,
+            "hole_flip": 0.2033,
+            "grid_cells": 48000,
+            "grid_cells_percent": 1.57
+          }
+        },
+        {
+          "key": "mesh_grid_16",
+          "name": "Mesh-based warping (1:16 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 24.69,
+            "ssim": 0.9399,
+            "flip": 0.0652,
+            "hole_px": 473695,
+            "hole_psnr_db": 12.6,
+            "hole_ssim": 0.8128,
+            "hole_flip": 0.2129,
+            "grid_cells": 12000,
+            "grid_cells_percent": 0.39
+          }
+        },
+        {
+          "key": "mesh_adaptive_2",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.911,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303019,
+            "hole_psnr_db": 17.02,
+            "hole_ssim": 0.8473,
+            "hole_flip": 0.1764,
+            "grid_cells": 852183,
+            "grid_cells_percent": 27.83
+          }
+        },
+        {
+          "key": "mesh_adaptive_4",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.896,
+            "ssim": 0.9724,
+            "flip": 0.0342,
+            "hole_px": 303030,
+            "hole_psnr_db": 17.01,
+            "hole_ssim": 0.8468,
+            "hole_flip": 0.1765,
+            "grid_cells": 325878,
+            "grid_cells_percent": 10.64
+          }
+        },
+        {
+          "key": "mesh_adaptive_8",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.899,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303052,
+            "hole_psnr_db": 17.02,
+            "hole_ssim": 0.8471,
+            "hole_flip": 0.1761,
+            "grid_cells": 207222,
+            "grid_cells_percent": 6.77
+          }
+        },
+        {
+          "key": "mesh_adaptive_16",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.922,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303089,
+            "hole_psnr_db": 17.02,
+            "hole_ssim": 0.8477,
+            "hole_flip": 0.1762,
+            "grid_cells": 181284,
+            "grid_cells_percent": 5.92
+          }
+        },
+        {
+          "key": "mesh_collinear_2",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.909,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303017,
+            "hole_psnr_db": 17.01,
+            "hole_ssim": 0.8473,
+            "hole_flip": 0.1764,
+            "grid_cells": 834018,
+            "grid_cells_percent": 27.24
+          }
+        },
+        {
+          "key": "mesh_collinear_4",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.908,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303029,
+            "hole_psnr_db": 17.02,
+            "hole_ssim": 0.8472,
+            "hole_flip": 0.1764,
+            "grid_cells": 317544,
+            "grid_cells_percent": 10.37
+          }
+        },
+        {
+          "key": "mesh_collinear_8",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.909,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303058,
+            "hole_psnr_db": 17.02,
+            "hole_ssim": 0.8471,
+            "hole_flip": 0.1766,
+            "grid_cells": 211857,
+            "grid_cells_percent": 6.92
+          }
+        },
+        {
+          "key": "mesh_collinear_16",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 30.905,
+            "ssim": 0.9725,
+            "flip": 0.0342,
+            "hole_px": 303085,
+            "hole_psnr_db": 17.01,
+            "hole_ssim": 0.8471,
+            "hole_flip": 0.1766,
+            "grid_cells": 193440,
+            "grid_cells_percent": 6.32
+          }
+        }
+      ],
+      "center": {
+        "settings": {
+          "scene": "bistro",
+          "width": 1600,
+          "height": 1600,
+          "fov_y_deg": 60,
+          "eye_separation_m": 0.065,
+          "source_widening": 0,
+          "warp": "center",
+          "camera_pos": [
+            -6.5,
+            15.5,
+            9.5
+          ],
+          "yaw": -45,
+          "pitch": 0,
+          "fov": 60,
+          "area_light_profile": "none",
+          "sky": true,
+          "center_alpha": 1.05,
+          "center_z_offset": 0.5,
+          "center_view_width": 1796,
+          "center_view_height": 1711
+        },
+        "hole_region": {
+          "px": {
+            "left": 184492,
+            "right": 184022
+          },
+          "methods": [
+            "mesh",
+            "splat2x2",
+            "iterative",
+            "ours"
+          ]
+        },
+        "methods": [
+          {
+            "key": "mesh",
+            "name": "Mesh-based warping (1:1 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.905,
+                  "ssim": 0.9769,
+                  "flip": 0.0295,
+                  "hole_px": 182650,
+                  "hole_psnr_db": 16.99,
+                  "hole_ssim": 0.8342,
+                  "hole_flip": 0.1844,
+                  "grid_cells": 3069450,
+                  "grid_cells_percent": 100
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.366,
+                  "ssim": 0.9784,
+                  "flip": 0.0282,
+                  "hole_px": 182871,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8474,
+                  "hole_flip": 0.1744,
+                  "grid_cells": 3069450,
+                  "grid_cells_percent": 100
+                }
+              }
+            }
+          },
+          {
+            "key": "splat2x2",
+            "name": "2x2 depth splatting",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.339,
+                  "ssim": 0.9782,
+                  "flip": 0.0287,
+                  "hole_px": 166216,
+                  "hole_psnr_db": 19.38,
+                  "hole_ssim": 0.8418,
+                  "hole_flip": 0.1806
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.545,
+                  "ssim": 0.9794,
+                  "flip": 0.0274,
+                  "hole_px": 161247,
+                  "hole_psnr_db": 17.88,
+                  "hole_ssim": 0.8489,
+                  "hole_flip": 0.1712
+                }
+              }
+            }
+          },
+          {
+            "key": "iterative",
+            "name": "Iterative depth (single layer)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.474,
+                  "ssim": 0.9793,
+                  "flip": 0.0282,
+                  "hole_px": 169436,
+                  "hole_psnr_db": 19.49,
+                  "hole_ssim": 0.8415,
+                  "hole_flip": 0.1817
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.568,
+                  "ssim": 0.9796,
+                  "flip": 0.0277,
+                  "hole_px": 170197,
+                  "hole_psnr_db": 17.85,
+                  "hole_ssim": 0.8514,
+                  "hole_flip": 0.1729
+                }
+              }
+            }
+          },
+          {
+            "key": "ours",
+            "name": "Ours",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.445,
+                  "ssim": 0.9795,
+                  "flip": 0.028,
+                  "hole_px": 170690,
+                  "hole_psnr_db": 19.03,
+                  "hole_ssim": 0.8416,
+                  "hole_flip": 0.1819
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.566,
+                  "ssim": 0.9799,
+                  "flip": 0.0275,
+                  "hole_px": 171967,
+                  "hole_psnr_db": 17.77,
+                  "hole_ssim": 0.8514,
+                  "hole_flip": 0.173
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_2",
+            "name": "Mesh-based warping (1:2 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.553,
+                  "ssim": 0.9744,
+                  "flip": 0.0308,
+                  "hole_px": 190054,
+                  "hole_psnr_db": 14.58,
+                  "hole_ssim": 0.8313,
+                  "hole_flip": 0.1829,
+                  "grid_cells": 767790,
+                  "grid_cells_percent": 25.01
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.39,
+                  "ssim": 0.9749,
+                  "flip": 0.0308,
+                  "hole_px": 189163,
+                  "hole_psnr_db": 16.39,
+                  "hole_ssim": 0.8412,
+                  "hole_flip": 0.1801,
+                  "grid_cells": 767790,
+                  "grid_cells_percent": 25.01
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_4",
+            "name": "Mesh-based warping (1:4 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 30.718,
+                  "ssim": 0.9706,
+                  "flip": 0.0338,
+                  "hole_px": 211431,
+                  "hole_psnr_db": 13.45,
+                  "hole_ssim": 0.8269,
+                  "hole_flip": 0.1861,
+                  "grid_cells": 192172,
+                  "grid_cells_percent": 6.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.336,
+                  "ssim": 0.9724,
+                  "flip": 0.0333,
+                  "hole_px": 212318,
+                  "hole_psnr_db": 14.7,
+                  "hole_ssim": 0.8372,
+                  "hole_flip": 0.1845,
+                  "grid_cells": 192172,
+                  "grid_cells_percent": 6.26
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_8",
+            "name": "Mesh-based warping (1:8 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 28.869,
+                  "ssim": 0.9624,
+                  "flip": 0.0415,
+                  "hole_px": 256322,
+                  "hole_psnr_db": 13.23,
+                  "hole_ssim": 0.8173,
+                  "hole_flip": 0.1957,
+                  "grid_cells": 48150,
+                  "grid_cells_percent": 1.57
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 28.577,
+                  "ssim": 0.9625,
+                  "flip": 0.0417,
+                  "hole_px": 255499,
+                  "hole_psnr_db": 13.71,
+                  "hole_ssim": 0.8176,
+                  "hole_flip": 0.2008,
+                  "grid_cells": 48150,
+                  "grid_cells_percent": 1.57
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_16",
+            "name": "Mesh-based warping (1:16 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 29.308,
+                  "ssim": 0.9578,
+                  "flip": 0.0486,
+                  "hole_px": 325362,
+                  "hole_psnr_db": 14.74,
+                  "hole_ssim": 0.8138,
+                  "hole_flip": 0.2014,
+                  "grid_cells": 12091,
+                  "grid_cells_percent": 0.39
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 26.788,
+                  "ssim": 0.9548,
+                  "flip": 0.0518,
+                  "hole_px": 330108,
+                  "hole_psnr_db": 15.15,
+                  "hole_ssim": 0.8161,
+                  "hole_flip": 0.2095,
+                  "grid_cells": 12091,
+                  "grid_cells_percent": 0.39
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_2",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.799,
+                  "ssim": 0.9765,
+                  "flip": 0.0296,
+                  "hole_px": 182650,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.8322,
+                  "hole_flip": 0.1853,
+                  "grid_cells": 825459,
+                  "grid_cells_percent": 26.89
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.366,
+                  "ssim": 0.9784,
+                  "flip": 0.0282,
+                  "hole_px": 182874,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8474,
+                  "hole_flip": 0.1743,
+                  "grid_cells": 825459,
+                  "grid_cells_percent": 26.89
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_4",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.793,
+                  "ssim": 0.9764,
+                  "flip": 0.0296,
+                  "hole_px": 182655,
+                  "hole_psnr_db": 16.13,
+                  "hole_ssim": 0.8313,
+                  "hole_flip": 0.1859,
+                  "grid_cells": 280539,
+                  "grid_cells_percent": 9.14
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.4,
+                  "ssim": 0.9785,
+                  "flip": 0.0282,
+                  "hole_px": 182877,
+                  "hole_psnr_db": 15.64,
+                  "hole_ssim": 0.848,
+                  "hole_flip": 0.1741,
+                  "grid_cells": 280539,
+                  "grid_cells_percent": 9.14
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_8",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.793,
+                  "ssim": 0.9764,
+                  "flip": 0.0297,
+                  "hole_px": 182659,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.831,
+                  "hole_flip": 0.1869,
+                  "grid_cells": 151434,
+                  "grid_cells_percent": 4.93
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.392,
+                  "ssim": 0.9784,
+                  "flip": 0.0283,
+                  "hole_px": 182885,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8476,
+                  "hole_flip": 0.1743,
+                  "grid_cells": 151434,
+                  "grid_cells_percent": 4.93
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_16",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.772,
+                  "ssim": 0.9763,
+                  "flip": 0.0297,
+                  "hole_px": 182662,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.8302,
+                  "hole_flip": 0.1871,
+                  "grid_cells": 122493,
+                  "grid_cells_percent": 3.99
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.364,
+                  "ssim": 0.9783,
+                  "flip": 0.0284,
+                  "hole_px": 182885,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8466,
+                  "hole_flip": 0.1766,
+                  "grid_cells": 122493,
+                  "grid_cells_percent": 3.99
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_2",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.797,
+                  "ssim": 0.9765,
+                  "flip": 0.0296,
+                  "hole_px": 182650,
+                  "hole_psnr_db": 16.15,
+                  "hole_ssim": 0.8321,
+                  "hole_flip": 0.1854,
+                  "grid_cells": 822714,
+                  "grid_cells_percent": 26.8
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.366,
+                  "ssim": 0.9784,
+                  "flip": 0.0282,
+                  "hole_px": 182875,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8474,
+                  "hole_flip": 0.1743,
+                  "grid_cells": 822714,
+                  "grid_cells_percent": 26.8
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_4",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.787,
+                  "ssim": 0.9764,
+                  "flip": 0.0296,
+                  "hole_px": 182654,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.8312,
+                  "hole_flip": 0.186,
+                  "grid_cells": 292200,
+                  "grid_cells_percent": 9.52
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.373,
+                  "ssim": 0.9785,
+                  "flip": 0.0282,
+                  "hole_px": 182875,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8476,
+                  "hole_flip": 0.174,
+                  "grid_cells": 292200,
+                  "grid_cells_percent": 9.52
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_8",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.787,
+                  "ssim": 0.9764,
+                  "flip": 0.0296,
+                  "hole_px": 182658,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.8312,
+                  "hole_flip": 0.1861,
+                  "grid_cells": 179292,
+                  "grid_cells_percent": 5.84
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.371,
+                  "ssim": 0.9785,
+                  "flip": 0.0282,
+                  "hole_px": 182875,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8475,
+                  "hole_flip": 0.1741,
+                  "grid_cells": 179292,
+                  "grid_cells_percent": 5.84
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_16",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 31.785,
+                  "ssim": 0.9764,
+                  "flip": 0.0296,
+                  "hole_px": 182659,
+                  "hole_psnr_db": 16.14,
+                  "hole_ssim": 0.8311,
+                  "hole_flip": 0.1862,
+                  "grid_cells": 158793,
+                  "grid_cells_percent": 5.17
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 32.371,
+                  "ssim": 0.9785,
+                  "flip": 0.0282,
+                  "hole_px": 182875,
+                  "hole_psnr_db": 15.63,
+                  "hole_ssim": 0.8475,
+                  "hole_flip": 0.1741,
+                  "grid_cells": 158793,
+                  "grid_cells_percent": 5.17
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bistro-balcony-near",
+      "label": "Bistro, balcony, near the railing",
+      "scene": "bistro",
+      "settings": {
+        "scene": "bistro",
+        "width": 1600,
+        "height": 1600,
+        "fov_y_deg": 60,
+        "eye_separation_m": 0.065,
+        "source_widening": 0.35,
+        "warp": "left-to-right",
+        "camera_pos": [
+          -5.85,
+          15.5,
+          8.85
+        ],
+        "yaw": -45,
+        "pitch": 0,
+        "fov": 60,
+        "area_light_profile": "none",
+        "sky": true
+      },
+      "hole_region": {
+        "px": 381071,
+        "methods": [
+          "mesh",
+          "splat2x2",
+          "iterative",
+          "ours"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mesh",
+          "name": "Mesh-based warping (1:1 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.081,
+            "ssim": 0.9683,
+            "flip": 0.0461,
+            "hole_px": 370739,
+            "hole_psnr_db": 14.96,
+            "hole_ssim": 0.8443,
+            "hole_flip": 0.1848,
+            "grid_cells": 3062085,
+            "grid_cells_percent": 100
+          }
+        },
+        {
+          "key": "splat2x2",
+          "name": "2x2 depth splatting",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 27.285,
+            "ssim": 0.9663,
+            "flip": 0.0482,
+            "hole_px": 336954,
+            "hole_psnr_db": 14.89,
+            "hole_ssim": 0.8123,
+            "hole_flip": 0.2148
+          }
+        },
+        {
+          "key": "iterative",
+          "name": "Iterative depth (single layer)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 27.988,
+            "ssim": 0.965,
+            "flip": 0.0501,
+            "hole_px": 369038,
+            "hole_psnr_db": 14.78,
+            "hole_ssim": 0.8334,
+            "hole_flip": 0.1945
+          }
+        },
+        {
+          "key": "ours",
+          "name": "Ours",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "forward_depth",
+            "filled_depth",
+            "corrected_depth",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 28.439,
+            "ssim": 0.9707,
+            "flip": 0.0436,
+            "hole_px": 345193,
+            "hole_psnr_db": 14.77,
+            "hole_ssim": 0.8425,
+            "hole_flip": 0.1841
+          }
+        },
+        {
+          "key": "mesh_grid_2",
+          "name": "Mesh-based warping (1:2 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 24.63,
+            "ssim": 0.9536,
+            "flip": 0.0584,
+            "hole_px": 375923,
+            "hole_psnr_db": 14.18,
+            "hole_ssim": 0.7694,
+            "hole_flip": 0.2545,
+            "grid_cells": 766400,
+            "grid_cells_percent": 25.03
+          }
+        },
+        {
+          "key": "mesh_grid_4",
+          "name": "Mesh-based warping (1:4 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 20.686,
+            "ssim": 0.9378,
+            "flip": 0.0713,
+            "hole_px": 383488,
+            "hole_psnr_db": 10.81,
+            "hole_ssim": 0.7015,
+            "hole_flip": 0.3194,
+            "grid_cells": 191600,
+            "grid_cells_percent": 6.26
+          }
+        },
+        {
+          "key": "mesh_grid_8",
+          "name": "Mesh-based warping (1:8 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 18.709,
+            "ssim": 0.9281,
+            "flip": 0.0794,
+            "hole_px": 405472,
+            "hole_psnr_db": 6.66,
+            "hole_ssim": 0.6828,
+            "hole_flip": 0.3369,
+            "grid_cells": 48000,
+            "grid_cells_percent": 1.57
+          }
+        },
+        {
+          "key": "mesh_grid_16",
+          "name": "Mesh-based warping (1:16 grid)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 18.104,
+            "ssim": 0.9143,
+            "flip": 0.0922,
+            "hole_px": 467081,
+            "hole_psnr_db": 6.77,
+            "hole_ssim": 0.6576,
+            "hole_flip": 0.3601,
+            "grid_cells": 12000,
+            "grid_cells_percent": 0.39
+          }
+        },
+        {
+          "key": "mesh_adaptive_2",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.077,
+            "ssim": 0.9682,
+            "flip": 0.0461,
+            "hole_px": 370724,
+            "hole_psnr_db": 14.93,
+            "hole_ssim": 0.8442,
+            "hole_flip": 0.1848,
+            "grid_cells": 1133649,
+            "grid_cells_percent": 37.02
+          }
+        },
+        {
+          "key": "mesh_adaptive_4",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.069,
+            "ssim": 0.9682,
+            "flip": 0.0462,
+            "hole_px": 370729,
+            "hole_psnr_db": 14.95,
+            "hole_ssim": 0.8441,
+            "hole_flip": 0.1853,
+            "grid_cells": 740160,
+            "grid_cells_percent": 24.17
+          }
+        },
+        {
+          "key": "mesh_adaptive_8",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.057,
+            "ssim": 0.9681,
+            "flip": 0.0463,
+            "hole_px": 370733,
+            "hole_psnr_db": 14.94,
+            "hole_ssim": 0.8436,
+            "hole_flip": 0.1863,
+            "grid_cells": 646143,
+            "grid_cells_percent": 21.1
+          }
+        },
+        {
+          "key": "mesh_adaptive_16",
+          "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.056,
+            "ssim": 0.9682,
+            "flip": 0.0463,
+            "hole_px": 370769,
+            "hole_psnr_db": 14.94,
+            "hole_ssim": 0.8439,
+            "hole_flip": 0.1857,
+            "grid_cells": 624927,
+            "grid_cells_percent": 20.41
+          }
+        },
+        {
+          "key": "mesh_collinear_2",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.062,
+            "ssim": 0.9682,
+            "flip": 0.0462,
+            "hole_px": 370660,
+            "hole_psnr_db": 14.95,
+            "hole_ssim": 0.8441,
+            "hole_flip": 0.185,
+            "grid_cells": 816846,
+            "grid_cells_percent": 26.68
+          }
+        },
+        {
+          "key": "mesh_collinear_4",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.06,
+            "ssim": 0.9682,
+            "flip": 0.0462,
+            "hole_px": 370543,
+            "hole_psnr_db": 14.95,
+            "hole_ssim": 0.844,
+            "hole_flip": 0.185,
+            "grid_cells": 290847,
+            "grid_cells_percent": 9.5
+          }
+        },
+        {
+          "key": "mesh_collinear_8",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.056,
+            "ssim": 0.9681,
+            "flip": 0.0462,
+            "hole_px": 370564,
+            "hole_psnr_db": 14.94,
+            "hole_ssim": 0.8439,
+            "hole_flip": 0.1851,
+            "grid_cells": 175161,
+            "grid_cells_percent": 5.72
+          }
+        },
+        {
+          "key": "mesh_collinear_16",
+          "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+          "views": [
+            "result",
+            "warped",
+            "warped_holes",
+            "flip_error"
+          ],
+          "scores": {
+            "psnr_db": 29.054,
+            "ssim": 0.9681,
+            "flip": 0.0462,
+            "hole_px": 370583,
+            "hole_psnr_db": 14.95,
+            "hole_ssim": 0.8438,
+            "hole_flip": 0.1851,
+            "grid_cells": 152754,
+            "grid_cells_percent": 4.99
+          }
+        }
+      ],
+      "center": {
+        "settings": {
+          "scene": "bistro",
+          "width": 1600,
+          "height": 1600,
+          "fov_y_deg": 60,
+          "eye_separation_m": 0.065,
+          "source_widening": 0,
+          "warp": "center",
+          "camera_pos": [
+            -5.85,
+            15.5,
+            8.85
+          ],
+          "yaw": -45,
+          "pitch": 0,
+          "fov": 60,
+          "area_light_profile": "none",
+          "sky": true,
+          "center_alpha": 1.05,
+          "center_z_offset": 0.5,
+          "center_view_width": 1796,
+          "center_view_height": 1711
+        },
+        "hole_region": {
+          "px": {
+            "left": 252187,
+            "right": 265762
+          },
+          "methods": [
+            "mesh",
+            "splat2x2",
+            "iterative",
+            "ours"
+          ]
+        },
+        "methods": [
+          {
+            "key": "mesh",
+            "name": "Mesh-based warping (1:1 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.312,
+                  "ssim": 0.9607,
+                  "flip": 0.0451,
+                  "hole_px": 250386,
+                  "hole_psnr_db": 8.96,
+                  "hole_ssim": 0.7398,
+                  "hole_flip": 0.2576,
+                  "grid_cells": 3069450,
+                  "grid_cells_percent": 100
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.879,
+                  "ssim": 0.9638,
+                  "flip": 0.0441,
+                  "hole_px": 259373,
+                  "hole_psnr_db": 12.06,
+                  "hole_ssim": 0.7854,
+                  "hole_flip": 0.2322,
+                  "grid_cells": 3069450,
+                  "grid_cells_percent": 100
+                }
+              }
+            }
+          },
+          {
+            "key": "splat2x2",
+            "name": "2x2 depth splatting",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.814,
+                  "ssim": 0.9648,
+                  "flip": 0.0426,
+                  "hole_px": 237523,
+                  "hole_psnr_db": 8.07,
+                  "hole_ssim": 0.7687,
+                  "hole_flip": 0.2366
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 27.531,
+                  "ssim": 0.9692,
+                  "flip": 0.04,
+                  "hole_px": 245552,
+                  "hole_psnr_db": 11.01,
+                  "hole_ssim": 0.8187,
+                  "hole_flip": 0.201
+                }
+              }
+            }
+          },
+          {
+            "key": "iterative",
+            "name": "Iterative depth (single layer)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.928,
+                  "ssim": 0.9672,
+                  "flip": 0.0408,
+                  "hole_px": 244625,
+                  "hole_psnr_db": 8.49,
+                  "hole_ssim": 0.7879,
+                  "hole_flip": 0.2218
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 26.812,
+                  "ssim": 0.968,
+                  "flip": 0.0405,
+                  "hole_px": 258829,
+                  "hole_psnr_db": 10.48,
+                  "hole_ssim": 0.8266,
+                  "hole_flip": 0.1969
+                }
+              }
+            }
+          },
+          {
+            "key": "ours",
+            "name": "Ours",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 26.106,
+                  "ssim": 0.968,
+                  "flip": 0.0401,
+                  "hole_px": 242591,
+                  "hole_psnr_db": 8.66,
+                  "hole_ssim": 0.7923,
+                  "hole_flip": 0.2169
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "forward_depth",
+                  "filled_depth",
+                  "corrected_depth",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 26.992,
+                  "ssim": 0.9702,
+                  "flip": 0.0391,
+                  "hole_px": 251860,
+                  "hole_psnr_db": 10.47,
+                  "hole_ssim": 0.8284,
+                  "hole_flip": 0.1942
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_2",
+            "name": "Mesh-based warping (1:2 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 22.178,
+                  "ssim": 0.9506,
+                  "flip": 0.0529,
+                  "hole_px": 254389,
+                  "hole_psnr_db": 5.64,
+                  "hole_ssim": 0.6694,
+                  "hole_flip": 0.3187,
+                  "grid_cells": 767790,
+                  "grid_cells_percent": 25.01
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 23.641,
+                  "ssim": 0.9555,
+                  "flip": 0.0505,
+                  "hole_px": 262408,
+                  "hole_psnr_db": 12.2,
+                  "hole_ssim": 0.7305,
+                  "hole_flip": 0.2795,
+                  "grid_cells": 767790,
+                  "grid_cells_percent": 25.01
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_4",
+            "name": "Mesh-based warping (1:4 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 21.83,
+                  "ssim": 0.9447,
+                  "flip": 0.0575,
+                  "hole_px": 263431,
+                  "hole_psnr_db": 6.17,
+                  "hole_ssim": 0.6453,
+                  "hole_flip": 0.3415,
+                  "grid_cells": 192172,
+                  "grid_cells_percent": 6.26
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 23.2,
+                  "ssim": 0.9517,
+                  "flip": 0.053,
+                  "hole_px": 274101,
+                  "hole_psnr_db": 11.94,
+                  "hole_ssim": 0.7289,
+                  "hole_flip": 0.2811,
+                  "grid_cells": 192172,
+                  "grid_cells_percent": 6.26
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_8",
+            "name": "Mesh-based warping (1:8 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 20.814,
+                  "ssim": 0.9362,
+                  "flip": 0.0651,
+                  "hole_px": 284504,
+                  "hole_psnr_db": 3.09,
+                  "hole_ssim": 0.6265,
+                  "hole_flip": 0.3608,
+                  "grid_cells": 48150,
+                  "grid_cells_percent": 1.57
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 20.901,
+                  "ssim": 0.9416,
+                  "flip": 0.0625,
+                  "hole_px": 297332,
+                  "hole_psnr_db": 9.8,
+                  "hole_ssim": 0.7005,
+                  "hole_flip": 0.313,
+                  "grid_cells": 48150,
+                  "grid_cells_percent": 1.57
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_grid_16",
+            "name": "Mesh-based warping (1:16 grid)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 19.868,
+                  "ssim": 0.9277,
+                  "flip": 0.0749,
+                  "hole_px": 338874,
+                  "hole_psnr_db": 2.72,
+                  "hole_ssim": 0.6428,
+                  "hole_flip": 0.354,
+                  "grid_cells": 12091,
+                  "grid_cells_percent": 0.39
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 19.279,
+                  "ssim": 0.9278,
+                  "flip": 0.0769,
+                  "hole_px": 348546,
+                  "hole_psnr_db": 9.13,
+                  "hole_ssim": 0.6786,
+                  "hole_flip": 0.3374,
+                  "grid_cells": 12091,
+                  "grid_cells_percent": 0.39
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_2",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.026,
+                  "ssim": 0.9583,
+                  "flip": 0.0469,
+                  "hole_px": 250388,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7197,
+                  "hole_flip": 0.2749,
+                  "grid_cells": 914538,
+                  "grid_cells_percent": 29.79
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.886,
+                  "ssim": 0.9638,
+                  "flip": 0.0441,
+                  "hole_px": 259375,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7855,
+                  "hole_flip": 0.232,
+                  "grid_cells": 914538,
+                  "grid_cells_percent": 29.79
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_4",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.018,
+                  "ssim": 0.9583,
+                  "flip": 0.047,
+                  "hole_px": 250391,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7194,
+                  "hole_flip": 0.2753,
+                  "grid_cells": 430164,
+                  "grid_cells_percent": 14.01
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.878,
+                  "ssim": 0.9637,
+                  "flip": 0.0442,
+                  "hole_px": 259378,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.785,
+                  "hole_flip": 0.2328,
+                  "grid_cells": 430164,
+                  "grid_cells_percent": 14.01
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_8",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.024,
+                  "ssim": 0.9583,
+                  "flip": 0.047,
+                  "hole_px": 250398,
+                  "hole_psnr_db": 8.13,
+                  "hole_ssim": 0.7196,
+                  "hole_flip": 0.2751,
+                  "grid_cells": 328872,
+                  "grid_cells_percent": 10.71
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.876,
+                  "ssim": 0.9637,
+                  "flip": 0.0441,
+                  "hole_px": 259383,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7848,
+                  "hole_flip": 0.2325,
+                  "grid_cells": 328872,
+                  "grid_cells_percent": 10.71
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_adaptive_16",
+            "name": "Mesh-based warping (depth-range adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.019,
+                  "ssim": 0.9583,
+                  "flip": 0.0469,
+                  "hole_px": 250400,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7199,
+                  "hole_flip": 0.2748,
+                  "grid_cells": 305460,
+                  "grid_cells_percent": 9.95
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.882,
+                  "ssim": 0.9637,
+                  "flip": 0.0442,
+                  "hole_px": 259387,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7846,
+                  "hole_flip": 0.2325,
+                  "grid_cells": 305460,
+                  "grid_cells_percent": 9.95
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_2",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:2)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.027,
+                  "ssim": 0.9583,
+                  "flip": 0.0469,
+                  "hole_px": 250393,
+                  "hole_psnr_db": 8.13,
+                  "hole_ssim": 0.7196,
+                  "hole_flip": 0.2751,
+                  "grid_cells": 807687,
+                  "grid_cells_percent": 26.31
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.879,
+                  "ssim": 0.9637,
+                  "flip": 0.0441,
+                  "hole_px": 259361,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7854,
+                  "hole_flip": 0.2321,
+                  "grid_cells": 807687,
+                  "grid_cells_percent": 26.31
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_4",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:4)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.023,
+                  "ssim": 0.9583,
+                  "flip": 0.0469,
+                  "hole_px": 250398,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7197,
+                  "hole_flip": 0.275,
+                  "grid_cells": 270726,
+                  "grid_cells_percent": 8.82
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.877,
+                  "ssim": 0.9638,
+                  "flip": 0.0441,
+                  "hole_px": 259364,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7856,
+                  "hole_flip": 0.2321,
+                  "grid_cells": 270726,
+                  "grid_cells_percent": 8.82
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_8",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:8)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.021,
+                  "ssim": 0.9583,
+                  "flip": 0.0469,
+                  "hole_px": 250404,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7199,
+                  "hole_flip": 0.2747,
+                  "grid_cells": 151530,
+                  "grid_cells_percent": 4.94
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.875,
+                  "ssim": 0.9637,
+                  "flip": 0.0441,
+                  "hole_px": 259370,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7853,
+                  "hole_flip": 0.2322,
+                  "grid_cells": 151530,
+                  "grid_cells_percent": 4.94
+                }
+              }
+            }
+          },
+          {
+            "key": "mesh_collinear_16",
+            "name": "Mesh-based warping (collinearity adaptive grid up to 1:16)",
+            "eyes": {
+              "left": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 24.012,
+                  "ssim": 0.9584,
+                  "flip": 0.0469,
+                  "hole_px": 250404,
+                  "hole_psnr_db": 8.13,
+                  "hole_ssim": 0.72,
+                  "hole_flip": 0.2746,
+                  "grid_cells": 127740,
+                  "grid_cells_percent": 4.16
+                }
+              },
+              "right": {
+                "views": [
+                  "result",
+                  "warped",
+                  "warped_holes",
+                  "flip_error"
+                ],
+                "scores": {
+                  "psnr_db": 25.873,
+                  "ssim": 0.9637,
+                  "flip": 0.0441,
+                  "hole_px": 259370,
+                  "hole_psnr_db": 12.07,
+                  "hole_ssim": 0.7853,
+                  "hole_flip": 0.2322,
+                  "grid_cells": 127740,
+                  "grid_cells_percent": 4.16
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

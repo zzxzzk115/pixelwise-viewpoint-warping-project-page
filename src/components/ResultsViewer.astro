@@ -1,0 +1,67 @@
+---
+// Static comparison with the baselines: the images and scores written by
+// scripts/build-results.py from the native quality script, for one or more viewpoints. Resolves
+// the images to their built (content-hashed) URLs and hands them to the ResultsViewer island.
+import type { ImageMetadata } from "astro";
+import results from "../assets/results/results.json";
+import { ResultsViewer as Viewer, type ResultImage } from "./ResultsViewer.tsx";
+
+const files = import.meta.glob<ImageMetadata>("../assets/results/*.webp", { eager: true, import: "default" });
+const image = (stem: string, region: "crop" | "full"): ResultImage => {
+  const meta = files[`../assets/results/${stem}_${region}.webp`];
+  if (!meta) throw new Error(`Missing result image ${stem}_${region}.webp; run scripts/build-results.py`);
+  return { src: meta.src, width: meta.width, height: meta.height };
+};
+const both = (stem: string) => ({ crop: image(stem, "crop"), full: image(stem, "full") });
+
+// Ours first, then the baselines in the order of the paper's table, the coarser and adaptive grids
+// of the mesh-based warp after its 1:1 grid.
+const GRIDS = [2, 4, 8, 16];
+const order = ["ours", "mesh", ...["grid", "adaptive", "collinear"].flatMap((k) => GRIDS.map((g) => `mesh_${k}_${g}`)), "iterative", "splat2x2"];
+const byOrder = (a: { key: string }, b: { key: string }) => order.indexOf(a.key) - order.indexOf(b.key);
+// The scored hole region is shared by all methods; it is offered as one more view of each.
+const views = (stem: string, keys: string[], holeRegion: string) =>
+  Object.fromEntries([...keys.map((v) => [v, both(`${stem}_${v}`)]), ["hole_region", both(holeRegion)]]);
+
+type CenterEntry = {
+  settings: Record<string, unknown>;
+  hole_region: { px: Record<"left" | "right", number>; methods: string[] };
+  methods: { key: string; name: string; eyes: Record<"left" | "right", { views: string[]; scores: (typeof results.viewpoints)[number]["methods"][number]["scores"] }> }[];
+};
+const centerOf = (id: string, c: CenterEntry | undefined) => {
+  if (!c) return undefined;
+  const stem = `${id}__center_`;
+  const eye = (m: CenterEntry["methods"][number], e: "left" | "right") => ({ scores: m.eyes[e].scores, views: views(`${stem}_${m.key}_${e}`, m.eyes[e].views, `${stem}_hole_region_${e}`) });
+  return {
+    settings: {
+      centerWidth: c.settings.center_view_width as number,
+      centerHeight: c.settings.center_view_height as number,
+      alpha: c.settings.center_alpha as number,
+      zOffset: c.settings.center_z_offset as number,
+    },
+    groundTruth: { left: both(`${stem}_ground_truth_left`), right: both(`${stem}_ground_truth_right`) },
+    holeRegion: c.hole_region,
+    methods: [...c.methods].sort(byOrder).map((m) => ({ key: m.key, name: m.name.replace("2x2", "2×2"), eyes: { left: eye(m, "left"), right: eye(m, "right") } })),
+  };
+};
+
+const viewpoints = results.viewpoints.map((vp) => ({
+  id: vp.id,
+  label: vp.label,
+  settings: {
+    width: vp.settings.width as number,
+    height: vp.settings.height as number,
+    fov: vp.settings.fov_y_deg as number,
+    ipd: vp.settings.eye_separation_m as number,
+    widening: vp.settings.source_widening as number,
+  },
+  groundTruth: both(`${vp.id}__ground_truth`),
+  holeRegion: vp.hole_region,
+  methods: [...vp.methods]
+    .sort(byOrder)
+    .map((m) => ({ key: m.key, name: m.name.replace("2x2", "2×2"), scores: m.scores, views: views(`${vp.id}__${m.key}`, m.views, `${vp.id}__hole_region`) })),
+  center: centerOf(vp.id, (vp as { center?: CenterEntry }).center),
+}));
+---
+
+<Viewer client:visible viewpoints={viewpoints} views={results.views} />

@@ -1,0 +1,146 @@
+---
+title: Pixel-wise Viewpoint Warping for Stereo View Synthesis
+theme: device
+favicon: favicon.svg
+description: Stereo view synthesis from a single rendered image by compute-based pixel-wise viewpoint warping and depth-aware pull-push inpainting. IEEE TVCG.
+thumbnail: teaser.jpg
+---
+
+import Header from "./components/Header.astro";
+import HighlightedSection from "./components/HighlightedSection.astro";
+import Figure from "./components/Figure.astro";
+import Picture from "./components/Picture.astro";
+import Wide from "./components/Wide.astro";
+import { WarpDemo } from "./components/WarpDemo.tsx";
+import { PipelineExplainer } from "./components/PipelineExplainer.tsx";
+import ResultsViewer from "./components/ResultsViewer.astro";
+
+import teaser from "./assets/media/teaser.jpg";
+import pipeline from "./assets/media/pipeline.png";
+
+<Header
+  title="Pixel-wise Viewpoint Warping for Stereo View Synthesis"
+  conference="IEEE Transactions on Visualization and Computer Graphics, 2026"
+  authors={[
+    { name: "Kexuan Zhang", institution: "University of Leeds" },
+    { name: "Markus Billeter", institution: "University of Leeds" },
+    { name: "Gordon D. Love", institution: "University of Leeds" },
+    { name: "Rafael Kuffner dos Anjos", institution: "University of Leeds" },
+  ]}
+  links={[
+    // Author accepted manuscript; to be replaced by the IEEE / White Rose version when available.
+    { name: "Paper (AAM)", url: "https://zzxzzk115.github.io/assets/pdf/papers/zhang_2026_tvcg_pixel_wise_viewpoint_warping.pdf", icon: "ri:file-pdf-2-line" },
+    { name: "Supplementary", url: "https://zzxzzk115.github.io/assets/pdf/papers/zhang_2026_tvcg_pixel_wise_viewpoint_warping_supplementary.pdf", icon: "ri:file-list-3-line" },
+    { name: "Code (latest)", url: "https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main", icon: "ri:github-line" },
+    { name: "Code (TVCG version)", url: "https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026", icon: "ri:price-tag-3-line" },
+    { name: "Scenes", url: "https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/releases/tag/assets-v1", icon: "ri:download-2-line" },
+    { name: "Live demo", url: "#live-demo", icon: "ri:play-circle-line" },
+  ]}
+/>
+
+<Wide>
+<Figure>
+  <Picture slot="figure" src={teaser} alt="Both eye views synthesized from a central image; disoccluded regions highlighted in magenta" priority />
+  <Fragment slot="caption">Both eye views synthesized from one rendered image. Disocclusions (magenta, bottom corners) are filled by depth-aware inpainting.</Fragment>
+</Figure>
+</Wide>
+
+<HighlightedSection>
+
+## Abstract
+
+We present a pixel-wise stereo view synthesis method implemented in compute shaders for latency-sensitive virtual reality (VR). Rendering both eye views doubles the workload and limits frame budgets on high-resolution headsets, while mesh-based warping relies on geometry and/or tessellation shaders, introducing pipeline complexity and potential performance bottlenecks at high resolutions. Given a single input view, our method performs efficient compute-based warping, with depth-aware pull-push inpainting applied to fill disocclusions. We present an improved center-warping approach combining compute-based reprojection with a reduced source field of view guided by headset lens distortion. The approach achieves up to an 8.36× speedup in the warping stage, 2.85× for warping and inpainting including depth filling, and 1.32× for the full stereo frame relative to graphics-based warping, while maintaining comparable visual quality to mesh-based methods on the evaluated views. It also extends to time-warping for real-time applications. A user study shows an overall preference and later artifact detection for center warping.
+
+</HighlightedSection>
+
+## Live demo
+
+The whole pipeline running in your browser with WebGPU, next to the directly rendered ground truth. Drag ⇔ to compare, drag the view to look around, use W A S D to move and Q / E to go down / up (hold Shift to go faster).
+
+<Wide>
+  <WarpDemo client:only="react" />
+</Wide>
+
+<details>
+<summary>About the demo</summary>
+
+- The shaders are WGSL ports of the paper's Slang shaders: our warp and inpainting, the mesh-based [[1](#ref-1)], iterative [[2](#ref-2), [3](#ref-3)] and 2×2 splatting [[4](#ref-4), [5](#ref-5)] baselines, and the deferred renderer. Where WebGPU cannot do what Vulkan does, the port differs; the source marks each case. It is for reference only: the [public repository](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public) is the implementation.
+- WebGPU has no geometry shaders, so the mesh-based warp classifies its triangles in the vertex shader and its timing is not comparable with the paper.
+- Settings: lateral or center warping, source widening (*s* = 0.35 for lateral, none for center, as in the static results), the depth tolerances.
+- Debug views show each stage of the warp and the inpainting, every level of the pull-push pyramid (with a sky, the sky pass and the depth pass apart), and the G-buffer of the directly rendered images. *Walk through the pipeline* steps through the passes on the current view. The profiler shows the GPU time of every pass and the render graph; debug views are not included in either.
+- The scenes are reduced for the web (simplified meshes, smaller textures, no screen-space reflections).
+- PSNR is measured against the directly rendered eye, over the full image and over the pixels that were holes before inpainting, each method on its own holes (the static results below score all methods on shared holes). Scores and timings depend on the view and the browser.
+
+</details>
+
+## Method
+
+<Wide>
+<Figure scrollOnMobile>
+  <Picture slot="figure" src={pipeline} alt="The four stages of the pipeline: forward warping, depth filling, backward reconstruction, inpainting" />
+  <Fragment slot="caption">The four compute passes. Holes are shown in magenta.</Fragment>
+</Figure>
+</Wide>
+
+1. **Forward depth projection.** Each source pixel writes its depth into the target view with an atomic minimum; no color is moved.
+2. **Scanline depth filling.** One-pixel coverage gaps are closed; the remaining holes receive the depth of the background next to them.
+3. **Backward color reconstruction.** Each target pixel samples the source image, keeping only the samples whose depth matches, and outliers are corrected.
+4. **Depth-aware pull-push.** The holes are filled from an image pyramid that averages only background samples, so foreground color does not bleed in. The pyramid follows the pull-push of Gortler et al. [[6](#ref-6)] in the depth-aware form of dos Anjos et al. [[7](#ref-7)].
+
+The four passes on a toy image of 24 × 10 pixels: a brick wall with a block in front of it, tilted in depth. The live demo above shows each pass on the real scenes, including every level of the pull-push pyramid (the *Pull-push pyramid* view).
+
+<PipelineExplainer client:visible />
+
+## Results
+
+Views synthesized by the native Vulkan implementation, compared with the directly rendered ground truth: the right eye from the left eye (lateral warping), or either eye from a wider center view (center warping). Choose a viewpoint, a method and a view; the scores of all methods at that viewpoint are listed under the image. Which method scores best depends on the viewpoint.
+
+The baselines are our implementations, written for this comparison; none of them is the code of the cited authors.
+
+- **Mesh-based warping** (graphics-based warping in the paper), after Mark et al. [[1](#ref-1)], warps a triangle grid with one vertex per source pixel; triangles stretched across a disocclusion provide the depth guides for the inpainting.
+- **2×2 depth splatting** [[4](#ref-4), [5](#ref-5)] projects each source depth onto a 2 × 2 footprint of target pixels and is otherwise our method.
+- **Single-layer iterative depth warping** inverts the forward mapping by fixed-point iteration after Bowles et al. [[2](#ref-2)], with the bounded search of Lee et al. [[3](#ref-3)], and shares our depth filling and backward pass.
+- All methods use the same depth-aware pull-push inpainting [[6](#ref-6), [7](#ref-7)].
+
+The coarser regular grids and the adaptive grids of the mesh-based warp were added to the code after the paper. An adaptive grid grows its cells up to the largest size chosen where one of two criteria allows: the depth range of the cell is small, after Didyk et al. [[8](#ref-8)], or its pixels form a connected, nearly planar surface, after the collinearity test of Schollmeyer et al. [[9](#ref-9)], so that a slanted surface is not divided only because its depth range is large. The grid cells are given as a share of the cells of the 1:1 grid.
+
+<ResultsViewer />
+
+<details>
+<summary>About these results</summary>
+
+The code has kept improving since publication, and the images and scores on this page come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main) to show the best results; [docs/CHANGES.md](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md) lists the changes. The version that matches the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026); it scores differently. Measured on an NVIDIA RTX 4080 SUPER; PSNR from the saved 8-bit images, SSIM and FLIP from the application. The hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods, so all methods are scored on the same pixels (the "Scored region" view); the holes column gives each method's own holes. Lateral warping uses source widening *s* = 0.35; center warping uses α = 1.05 and a pull-back of 0.5 without widening. Its eyes sit half an IPD either side of the viewpoint, so its ground truths differ from the lateral ones.
+
+</details>
+
+## Citation
+
+```bibtex
+@article{zhang2026pixel,
+  title={Pixel-wise Viewpoint Warping for Stereo View Synthesis},
+  author={Zhang, Kexuan and Billeter, Markus and Love, Gordon D. and Kuffner dos Anjos, Rafael},
+  journal={IEEE Transactions on Visualization and Computer Graphics},
+  year={2026},
+  publisher={IEEE},
+  doi={10.1109/TVCG.2026.3764782}
+}
+```
+
+
+## References
+
+<ol class="references">
+  <li id="ref-1">W. R. Mark, L. McMillan, G. Bishop. Post-rendering 3D warping. <i>Symposium on Interactive 3D Graphics</i>, 1997. <a href="https://doi.org/10.1145/253284.253292">doi:10.1145/253284.253292</a></li>
+  <li id="ref-2">H. Bowles, K. Mitchell, R. W. Sumner, J. Moore, M. Gross. Iterative image warping. <i>Computer Graphics Forum</i> 31(2), 2012. <a href="https://doi.org/10.1111/j.1467-8659.2012.03002.x">doi:10.1111/j.1467-8659.2012.03002.x</a></li>
+  <li id="ref-3">S. Lee, Y. Kim, E. Eisemann. Iterative depth warping. <i>ACM Transactions on Graphics</i> 37(5), 2018. <a href="https://doi.org/10.1145/3190859">doi:10.1145/3190859</a></li>
+  <li id="ref-4">S. Rusinkiewicz, M. Levoy. QSplat: a multiresolution point rendering system for large meshes. <i>SIGGRAPH</i>, 2000. <a href="https://doi.org/10.1145/344779.344940">doi:10.1145/344779.344940</a></li>
+  <li id="ref-5">L. Westover. Footprint evaluation for volume rendering. <i>SIGGRAPH</i>, 1990. <a href="https://doi.org/10.1145/97879.97919">doi:10.1145/97879.97919</a></li>
+  <li id="ref-6">S. J. Gortler, R. Grzeszczuk, R. Szeliski, M. F. Cohen. The lumigraph. <i>SIGGRAPH</i>, 1996. <a href="https://doi.org/10.1145/237170.237200">doi:10.1145/237170.237200</a></li>
+  <li id="ref-7">R. K. dos Anjos, D. Walton, K. Akşit, S. Friston, D. Swapp, A. Steed, T. Ritschel. Metameric inpainting for image warping. <i>IEEE Transactions on Visualization and Computer Graphics</i> 29(12), 2023. <a href="https://doi.org/10.1109/TVCG.2022.3216712">doi:10.1109/TVCG.2022.3216712</a></li>
+  <li id="ref-8">P. Didyk, T. Ritschel, E. Eisemann, K. Myszkowski, H.-P. Seidel. Adaptive image-space stereo view synthesis. <i>Vision, Modeling, and Visualization</i>, 2010. <a href="https://doi.org/10.2312/PE/VMV/VMV10/299-306">doi:10.2312/PE/VMV/VMV10/299-306</a></li>
+  <li id="ref-9">A. Schollmeyer, S. Schneegans, S. Beck, A. Steed, B. Froehlich. Efficient hybrid image warping for high frame-rate stereoscopic rendering. <i>IEEE Transactions on Visualization and Computer Graphics</i>, 23(4):1332–1341, 2017. <a href="https://doi.org/10.1109/TVCG.2017.2657078">doi:10.1109/TVCG.2017.2657078</a></li>
+</ol>
+
+## Credits
+
+Scenes: [Intel Sponza](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html) (F. Meinl, A. Kaplanyan; CC BY 4.0) with [Ehrengrab Johannes Benk](https://sketchfab.com/3d-models/ehrengrab-johannes-benk-d33712df3716461bba26a589711b8ec5) by noe-3d.at (CC0), and the [Amazon Lumberyard Bistro](https://developer.nvidia.com/orca/amazon-lumberyard-bistro) (NVIDIA ORCA, CC BY 4.0), simplified for the web. Sky: [citrus_orchard_puresky](https://polyhaven.com/a/citrus_orchard_puresky) (Poly Haven, CC0).
