@@ -642,6 +642,12 @@ export function WarpDemo() {
       // --camera-fov (60).
       cameraDefault.current = DEFAULT_POSES[id] ?? poseFromLookAt(scene.camera.eye, scene.camera.target, 60);
       applyPose(cameraDefault.current);
+      // ?pose=x,y,z,yaw,pitch (radians) starts at that view, to reproduce one.
+      const pose = new URLSearchParams(window.location.search).get("pose")?.split(",").map(Number);
+      if (pose?.length === 5 && pose.every(Number.isFinite)) {
+        applyPose({ ...cameraDefault.current, position: [pose[0], pose[1], pose[2]], yaw: pose[3], pitch: pose[4] });
+        logDiagnostic(`pose from the URL: ${pose.join(", ")}`);
+      }
       setSceneId(id);
     } catch (e) {
       setStatus({ kind: "error", message: e instanceof Error ? e.message : String(e) });

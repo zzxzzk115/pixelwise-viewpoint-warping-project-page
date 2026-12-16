@@ -207,6 +207,29 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   // A footprint at depth 1 without any contributing color stays a sky-guided hole, so that
   // coarser levels keep that classification.
   if (USE_DEPTH_AWARE && maxDepth == 1.0 && validCount == 0) { res.a = -1.0; }
+  // A footprint without a contributing color still carries a color: the mean of its samples that
+  // hold one, at any depth, or else the mean of the colors its samples without one carry up from
+  // finer levels. The push step replaces such a texel by the coarser level, so the carried color
+  // is read only at the coarsest level, which nothing refines. That level must hold a color: every
+  // hole whose footprints have none up to the top takes its color from it, and without one these
+  // holes would stay black (reference commit 249bd07).
+  if (USE_DEPTH_AWARE && validCount == 0) {
+    var colorSum = vec3<f32>(0.0);
+    var colorCount = 0;
+    var carriedSum = vec3<f32>(0.0);
+    var carriedCount = 0;
+    for (var i = 0; i < 4; i++) {
+      let a = colors[i].a;
+      if (a >= 0.0 && a <= 0.5) { colorSum += colors[i].rgb; colorCount++; }
+      else if (pc.lod > 0 && (a < 0.0 || (a > 0.5 && a < 0.999))) { carriedSum += colors[i].rgb; carriedCount++; }
+    }
+    let hasColor = colorCount > 0 || carriedCount > 0;
+    let color = select(select(vec3<f32>(0.0), carriedSum / f32(max(carriedCount, 1)), carriedCount > 0), colorSum / f32(max(colorCount, 1)), colorCount > 0);
+    if (!MODE_COMPUTE_DEPTH_AWARE_NOFILL) { res = vec4<f32>(color, res.a); }
+    let noColor = res.a > 0.5 || res.a < 0.0;
+    // WebGPU: the output size gives the coarsest level, 1 x 1, directly.
+    if (hasColor && noColor && outSize.x == 1u && outSize.y == 1u) { res = vec4<f32>(color, encodeValidAlpha(maxDepth)); }
+  }
   textureStore(t_Out, gid.xy, res);
 }
 `;
