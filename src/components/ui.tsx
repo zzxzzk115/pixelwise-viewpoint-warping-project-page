@@ -92,7 +92,9 @@ export function ValueSlider({ label, display, value, min, max, step, defaultValu
     <div className={`flex items-center gap-2.5 ${className}`}>
       {plainLabel ? <span className={`shrink-0 text-xs leading-4 text-zinc-600 dark:text-zinc-400 ${labelWidth ?? ""}`}>{display ?? label}</span> : <Caption className={labelWidth}>{label}</Caption>}
       <input
-        className="h-1.5 min-w-12 flex-1 cursor-pointer accent-blue-600"
+        // The slider takes what the label, the value and the reset button leave, down to a narrow
+        // phone (320 px), so that the row never runs past its panel.
+        className="h-1.5 min-w-6 flex-1 cursor-pointer accent-blue-600"
         type="range"
         min={min}
         max={max}
@@ -124,7 +126,7 @@ export function ValueSlider({ label, display, value, min, max, step, defaultValu
         type="button"
         title={`Reset to ${defaultValue.toFixed(decimals)}${unit.trim() ? ` ${unit.trim()}` : ""}`}
         aria-label={`Reset ${label}`}
-        className={`${quietButton} px-1.5 ${isDefault ? "invisible" : ""}`}
+        className={`${quietButton} shrink-0 px-1.5 ${isDefault ? "invisible" : ""}`}
         onClick={() => onChange(defaultValue)}
       >
         ↺
@@ -216,7 +218,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 // and only the current one is visible, so that a card does not grow or shrink with the text.
 export function StableText({ texts, index, className = "" }: { texts: ReactNode[]; index: number; className?: string }) {
   return (
-    <div className={`grid ${className}`}>
+    <div className={`grid grid-cols-1 ${className}`}>
       {texts.map((t, k) => (
         <div key={k} className={`col-start-1 row-start-1 ${k === index ? "" : "invisible"}`} aria-hidden={k === index ? undefined : true}>
           {t}

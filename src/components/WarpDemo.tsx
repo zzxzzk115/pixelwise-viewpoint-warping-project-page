@@ -270,6 +270,10 @@ export function WarpDemo() {
   // The walkthrough: the step shown, whether it advances by itself, and the sides to restore.
   const [tour, setTour] = useState<{ index: number; playing: boolean; restore: [SideConfig, SideConfig] } | null>(null);
   tourRef.current = tour !== null;
+  // While the walkthrough runs it sets the sides itself: the settings are locked (the walkthrough's
+  // own controls, the view and full screen stay usable).
+  const locked = tour !== null;
+  const lockedLook = locked ? "pointer-events-none opacity-50" : "";
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [sides, setSides] = useState<[SideConfig, SideConfig]>(COMPARISONS[0].sides);
   const [split, setSplit] = useState(0.5);
@@ -322,8 +326,20 @@ export function WarpDemo() {
   const [paperSky, setPaperSky] = useState(false);
 
   // Phones start the demo on request: WebGPU, the scene and its textures take much of the memory
-  // a phone gives a page, and the rest of the page stays usable until then.
-  const [started, setStarted] = useState(!isTouch);
+  // a phone gives a page, and the rest of the page stays usable until then. Elsewhere it starts by
+  // itself once the view comes within 400 px of the screen, so that a reader who stays at the top
+  // of the page does not download the scene (about 20 MB) or keep the GPU busy.
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (isTouch || started) return;
+    const box = boxRef.current;
+    if (!box) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setStarted(true);
+    }, { rootMargin: "400px 0px" });
+    io.observe(box);
+    return () => io.disconnect();
+  }, [started]);
 
   // Renderer lifetime and the animation loop.
   useEffect(() => {
@@ -871,7 +887,7 @@ export function WarpDemo() {
               </div>
             )}
             <details className="group text-xs text-zinc-600 dark:text-zinc-400">
-              <summary className="flex cursor-pointer list-none items-center gap-1 select-none hover:text-zinc-900 dark:hover:text-white">
+              <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1 select-none hover:text-zinc-900 dark:hover:text-white">
                 <span className="transition-transform group-open:rotate-90">›</span> Pipeline stages
                 {flags.some((f) => side.run[f.key] === f.off) && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
               </summary>
@@ -946,7 +962,7 @@ export function WarpDemo() {
     const psnr = info.metrics?.[0]?.find((m) => m.label === "PSNR")?.value;
     return `${info.title}${psnr ? ` · ${psnr}` : ""}`;
   };
-  const overlayButton = "flex h-9 items-center gap-1.5 rounded-lg bg-black/55 px-2.5 text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/75";
+  const overlayButton = "flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-black/55 px-2.5 text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/75";
 
   const touchButton = "flex h-10 w-10 items-center justify-center rounded-lg bg-black/50 text-white ring-1 ring-white/15 backdrop-blur-sm active:bg-black/70";
 
@@ -955,12 +971,14 @@ export function WarpDemo() {
     <>
       {/* Header: scene and comparison. */}
       <div className={`${bar} border-b ${divider}`}>
+        <fieldset disabled={locked} className={`flex min-w-0 ${lockedLook}`}>
         <Segmented
           label="Scene"
           value={sceneId}
           onChange={(id) => void selectScene(id)}
           options={(Object.keys(SCENES) as SceneId[]).map((id) => ({ value: id, label: SCENES[id].label, title: phoneMode ? SCENES[id].phoneSize : SCENES[id].size, disabled: status.kind !== "ready" || !!sceneLoad }))}
         />
+        </fieldset>
         <button
           type="button"
           className={`${quietButton} ml-auto`}
@@ -971,9 +989,9 @@ export function WarpDemo() {
           <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />
           {tour ? "End walkthrough" : "Walk through the pipeline"}
         </button>
-        <label className="flex min-w-0 items-center gap-2">
+        <label className={`flex min-w-0 items-center gap-2 ${lockedLook}`}>
           <Caption>Compare</Caption>
-          <select className={`${selectClass} min-w-0`} value={comparison} onChange={(e) => chooseComparison(e.target.value)}>
+          <select className={`${selectClass} min-w-0`} disabled={locked} value={comparison} onChange={(e) => chooseComparison(e.target.value)}>
             <optgroup label="Methods">
               {COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}
             </optgroup>
@@ -991,8 +1009,10 @@ export function WarpDemo() {
   );
   const controlsBottom = (
     <>
+      {locked && <p className={`border-b px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400 ${divider}`}>The settings are locked while the walkthrough runs; end it to change them.</p>}
+      <fieldset disabled={locked} className={`m-0 min-w-0 border-0 p-0 ${lockedLook}`}>
       {/* One column in the full-screen drawer, which is too narrow for two. */}
-      <div className={`grid border-b ${twoCols} ${divider}`}>
+      <div className={`grid grid-cols-1 border-b ${twoCols} ${divider}`}>
         {sidePanel(0)}
         {sidePanel(1)}
       </div>
@@ -1211,6 +1231,7 @@ export function WarpDemo() {
       )}
 
       {profilerOpen && <ProfilerPanel read={readProfile} lanes={profileLanes} />}
+      </fieldset>
 
       {/* How to use it, below the view rather than over it. */}
       {(
@@ -1260,18 +1281,20 @@ export function WarpDemo() {
             {immersive ? (
               <>
                 {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
+                {/* On a narrow screen the buttons show only their icons and the comparison takes the
+                    remaining width, so that the bar never runs past the screen edge. */}
                 <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start gap-2">
-                  <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
-                    <select className="h-9 max-w-44 rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm" value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
+                  <div className="pointer-events-auto ml-auto flex max-w-full min-w-0 items-center gap-1.5">
+                    <select className="h-9 w-44 min-w-0 shrink rounded-lg bg-black/55 px-2 text-xs text-white ring-1 ring-white/15 backdrop-blur-sm disabled:opacity-50" disabled={locked} value={comparison} onChange={(e) => chooseComparison(e.target.value)} aria-label="Comparison">
                       <optgroup label="Methods">{COMPARISONS.map((p, k) => <option key={p.name} value={`c${k}`}>{p.name}</option>)}</optgroup>
                       <optgroup label="Ablations of ours">{ABLATIONS.map((p, k) => <option key={p.name} value={`a${k}`}>{p.name}</option>)}</optgroup>
                       {comparison === "custom" && <option value="custom">Custom</option>}
                     </select>
                     <button type="button" className={overlayButton} onClick={() => (tour ? endTour() : setTour({ index: 0, playing: true, restore: sides }))} aria-label={tour ? "End walkthrough" : "Walk through the pipeline"}>
-                      <Icon name={tour ? "stop" : "play"} className="h-3 w-3" />{tour ? "End" : "Walkthrough"}
+                      <Icon name={tour ? "stop" : "play"} className="h-3 w-3" /><span className="hidden min-[520px]:inline">{tour ? "End" : "Walkthrough"}</span>
                     </button>
                     <button type="button" className={overlayButton} onClick={() => setPanelOpen(true)} aria-label="Controls" aria-expanded={panelOpen}>
-                      <Icon name="sliders" className="h-3.5 w-3.5" />Controls
+                      <Icon name="sliders" className="h-3.5 w-3.5" /><span className="hidden min-[520px]:inline">Controls</span>
                     </button>
                     <button type="button" className={overlayButton} onClick={exitImmersive} aria-label="Leave full screen"><Icon name="close" /></button>
                   </div>
@@ -1325,8 +1348,11 @@ export function WarpDemo() {
           </span>
         )}
         {tour && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex justify-center sm:bottom-3">
-            <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "max-w-[calc(100%-19rem)] min-w-60" : "max-w-xl"}`}>
+          // The touch controls take the bottom corners (in full screen on a touch screen, and below
+          // 640 px on the page). The card sits between them where it fits beside them (544 px:
+          // 15 rem of buttons and a card of 15 rem); on a narrower screen it moves above them.
+          <div className={`pointer-events-none absolute inset-x-2.5 flex justify-center ${immersive && isTouch ? "bottom-[6.25rem] min-[544px]:bottom-2.5" : "bottom-2.5 max-sm:bottom-[6.25rem] sm:bottom-3"}`}>
+            <div className={`pointer-events-auto rounded-lg bg-black/70 px-3.5 py-2.5 text-zinc-100 ring-1 ring-white/10 backdrop-blur-sm ${immersive && isTouch ? "w-full min-[544px]:w-auto min-[544px]:max-w-[calc(100%-19rem)] min-[544px]:min-w-60" : "max-w-xl"}`}>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{TOUR[tour.index].title}</span>
                 <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{tour.index + 1} / {TOUR.length}</span>
