@@ -45,10 +45,17 @@ fn depthViewSeparated(nearZ : f32, farZ : f32, relTolerance : f32) -> bool {
   return (farZ - nearZ) > relTolerance * (1.0 - farZ) + kDepthViewFloor;
 }
 
-// SampleLevel(s_Point, uv, 0) of the originals; s_Point is a nearest, clamp-to-edge sampler.
-@group(0) @binding(5) var s_Point : sampler;
-fn pointSample(t : texture_2d<f32>, uv : vec2<f32>) -> vec4<f32> {
-  return textureSampleLevel(t, s_Point, uv, 0.0);
+// SampleLevel(s_Point, uv, 0) of the originals, with s_Point a nearest, clamp-to-edge sampler.
+// WebGPU: a nearest sampler leaves open which texel it returns when the sample position falls
+// exactly on a texel border, and the pull and push positions do so at levels of odd extent:
+// a 3-texel level coarsened to 1 is sampled at 1.0 and 2.0 texels. Apple GPUs return the texel
+// after the border and NVIDIA GPUs the one before, which picks other footprints and, through the
+// depth-aware averaging, other colors (a bright color spread across the coarse levels on iPhone).
+// The texel is therefore computed exactly from the integer ratio n / d of the sample position in
+// texels, with a border resolved to the texel before it as the reference implementation on
+// NVIDIA does: ceil(n / d) - 1, clamped to the edge.
+fn pointTexel(n : i32, d : i32, size : i32) -> i32 {
+  return clamp((n - 1) / d, 0, size - 1);
 }
 `;
 
@@ -93,17 +100,21 @@ fn encodeInvalidAlpha(depth : f32) -> f32 {
 fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   let outSize = textureDimensions(t_Out);
   if (gid.x >= outSize.x || gid.y >= outSize.y) { return; }
-  let inSize = vec2<f32>(textureDimensions(t_Point));
-  let texel = 1.0 / inSize;
-  let uv = (vec2<f32>(gid.xy) + 0.5) / vec2<f32>(outSize);
 
   // Point samples at half-texel offsets of the input level around the output pixel center,
-  // clamp-to-edge. Sample offset i in half texels: -1, +1 for N = 2 (getOffset).
+  // clamp-to-edge. Sample offset i in half texels: -1, +1 for N = 2 (getOffset). In input texels
+  // the sample position is ((2 x + 1) I + s O) / (2 O) for output extent O, input extent I and
+  // s = -1, +1 (pointTexel).
+  let inI = vec2<i32>(textureDimensions(t_Point));
+  let outI = vec2<i32>(outSize);
+  let centre = (2 * vec2<i32>(gid.xy) + 1) * inI;
   var colors : array<vec4<f32>, 4>;
   for (var i = 0; i < 2; i++) {
     for (var j = 0; j < 2; j++) {
-      let off = vec2<f32>(f32(2 * i - 1), f32(2 * j - 1)) * texel * 0.5;
-      colors[i * 2 + j] = pointSample(t_Point, uv + off);
+      let s = vec2<i32>(2 * i - 1, 2 * j - 1);
+      let n = centre + s * outI;
+      let t = vec2<i32>(pointTexel(n.x, 2 * outI.x, inI.x), pointTexel(n.y, 2 * outI.y, inI.y));
+      colors[i * 2 + j] = textureLoad(t_Point, t, 0);
     }
   }
 
@@ -389,7 +400,12 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   if (gid.x >= size.x || gid.y >= size.y) { return; }
   let uv = (vec2<f32>(gid.xy) + 0.5) / vec2<f32>(size);
   let current = textureLoad(t_Cur, vec2<i32>(gid.xy), 0);
-  let next = pointSample(t_Next, uv);
+  // The coarse texel under the pixel center: ((2 x + 1) C) / (2 F) for coarse extent C and
+  // fine extent F (pointTexel).
+  let coarseI = vec2<i32>(textureDimensions(t_Next));
+  let fineI = vec2<i32>(size);
+  let nextN = (2 * vec2<i32>(gid.xy) + 1) * coarseI;
+  let next = textureLoad(t_Next, vec2<i32>(pointTexel(nextN.x, 2 * fineI.x, coarseI.x), pointTexel(nextN.y, 2 * fineI.y, coarseI.y)), 0);
   var nextLinear : vec4<f32>;
   if (current.a < 0.0) { nextLinear = sampleSkyCoarse(uv); }
   else { nextLinear = sampleCoarse(uv, current, next); }

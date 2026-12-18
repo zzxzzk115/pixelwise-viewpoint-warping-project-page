@@ -246,7 +246,6 @@ export class StereoWarpRenderer {
 
   private displayPipeline!: GPURenderPipeline;
   private fxaaPipeline!: GPURenderPipeline;
-  private pointSampler!: GPUSampler;
   private clearPipeline!: GPUComputePipeline;
   private forwardPipeline!: GPUComputePipeline;
   private fillPipeline!: GPUComputePipeline;
@@ -402,8 +401,6 @@ export class StereoWarpRenderer {
       vertex: { module: fxaa, entryPoint: "vsFullscreen" },
       fragment: { module: fxaa, entryPoint: "fsMain", targets: [{ format: "rgba16float" }] },
     });
-    // app_init.cpp nearestClamp: the point sampler of the pull-push passes.
-    this.pointSampler = d.createSampler({ magFilter: "nearest", minFilter: "nearest", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
     const display = d.createShaderModule({ code: displayWgsl, label: "display" });
     const displayPipeline = d.createRenderPipelineAsync({
       layout: "auto",
@@ -785,7 +782,6 @@ export class StereoWarpRenderer {
             { binding: 0, resource: { buffer: params(l - 1, skyMode) } },
             { binding: 1, resource: src.createView() },
             { binding: 2, resource: pullTex[l].createView() },
-            { binding: 5, resource: this.pointSampler },
           ])],
           x: g8(sizes[l][0]), y: g8(sizes[l][1]),
         });
@@ -804,7 +800,6 @@ export class StereoWarpRenderer {
             { binding: 2, resource: pushed[l + 1].createView() },
             { binding: 3, resource: this.linearSampler },
             { binding: 4, resource: out.createView() },
-            { binding: 5, resource: this.pointSampler },
           ])],
           x: g8(sizes[l][0]), y: g8(sizes[l][1]),
         });
