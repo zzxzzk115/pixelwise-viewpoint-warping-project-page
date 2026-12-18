@@ -333,6 +333,7 @@ export function WarpDemo() {
   // render size.
   const [perf, setPerf] = useState<{ fps: number; still: boolean; width: number; height: number } | null>(null);
   const [sceneId, setSceneId] = useState<SceneId | null>(null);
+  const describeViewRef = useRef<() => string>(() => "");
   const [sceneLoad, setSceneLoad] = useState<{ stage: string; fraction: number } | null>(null);
   const cameraDefault = useRef<CameraPose | null>(null);
   const sceneCache = useRef(new Map<SceneId, GltfScene>());
@@ -455,6 +456,7 @@ export function WarpDemo() {
             settledRef.current = quiet;
             setSettled(quiet);
             logDiagnostic(quiet ? "view still: full resolution" : "view changed: automatic scale");
+            if (quiet) { const line = describeViewRef.current(); if (line) logDiagnostic(line); }
             pace.times = []; pace.since = 0; pace.lastShrink = null;
           }
           const times = r.takeFrameTimes();
@@ -821,7 +823,11 @@ export function WarpDemo() {
 
   // The paper scene is loaded as soon as WebGPU is ready.
   useEffect(() => {
-    if (status.kind === "ready" && !sceneId && !sceneLoad) void selectScene("sponza");
+    if (status.kind === "ready" && !sceneId && !sceneLoad) {
+      // ?scene=bistro starts in that scene (with ?pose=, to reproduce a view).
+      const wanted = new URLSearchParams(window.location.search).get("scene");
+      void selectScene(wanted && wanted in SCENES ? (wanted as SceneId) : "sponza");
+    }
   }, [status.kind]);
 
   // The pyramid of each side, read by its pyramid controls.
@@ -903,6 +909,36 @@ export function WarpDemo() {
     const a = ABLATIONS.findIndex((p) => sameSides(p.sides, sides));
     return a >= 0 ? `a${a}` : "custom";
   })();
+  // The current view in one line, for the diagnostics log: enough to reproduce it, natively or on
+  // this page (the pose in the format of ?pose=, x, y, z, yaw and pitch in radians).
+  const describeView = () => {
+    const r = rendererRef.current;
+    if (!r || !sceneId) return "";
+    const v = r.view;
+    const pose = [...v.position, v.yaw, v.pitch].map((n) => n.toFixed(4)).join(",");
+    const cmp = comparison === "custom" ? "Custom" : (comparison[0] === "c" ? COMPARISONS : ABLATIONS)[Number(comparison.slice(1))].name;
+    const eye = warpMode === "center" ? targetEye : "right";
+    return `pose ?scene=${sceneId}&pose=${pose} | scene ${sceneId}${phoneMode ? " (phone)" : ""} | render ${canvasRef.current?.width} x ${canvasRef.current?.height} | fovY ${((v.fovY * 180) / Math.PI).toFixed(1)} | warp ${warpMode} ${eye} | ipd ${ipd} | widening ${widening} | compare ${cmp}`;
+  };
+  describeViewRef.current = describeView;
+  // A link to this view: the page with ?scene=, ?pose= and, in phone mode, ?phone.
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyViewLink = () => {
+    const r = rendererRef.current;
+    if (!r || !sceneId) return;
+    const url = new URL(window.location.href);
+    url.hash = "";
+    url.searchParams.set("scene", sceneId);
+    url.searchParams.set("pose", [...r.view.position, r.view.yaw, r.view.pitch].map((n) => n.toFixed(4)).join(","));
+    if (phoneMode) url.searchParams.set("phone", ""); else url.searchParams.delete("phone");
+    logDiagnostic(describeView());
+    // Plain commas and a bare ?phone, so that the link reads well in a message.
+    const link = url.href.replace(/%2C/gi, ",").replace("phone=&", "phone&").replace(/phone=$/, "phone");
+    void navigator.clipboard?.writeText(link).then(() => {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1500);
+    });
+  };
   const chooseComparison = (v: string) => {
     if (v === "custom") return;
     setSidesByHand((v[0] === "c" ? COMPARISONS : ABLATIONS)[Number(v.slice(1))].sides);
@@ -1207,6 +1243,7 @@ export function WarpDemo() {
             ]}
           />
           <button type="button" className={quietButton} onClick={resetCamera} title="Back to the scene's default view">↺ Reset view</button>
+          <button type="button" className={quietButton} onClick={copyViewLink} disabled={!sceneId} title="Copy a link that opens the demo at this view">{linkCopied ? "Link copied" : "Copy view link"}</button>
         </div>
         {/* Interpupillary distance; 65 mm, --warp-offset 0.065 of the paper's application. */}
         <ValueSlider className="min-w-60 flex-1" label="IPD" value={Math.round(ipd * 1000)} min={20} max={600} step={1} defaultValue={65} unit=" mm" onChange={(mm) => setIpd(mm / 1000)} />
@@ -1229,7 +1266,7 @@ export function WarpDemo() {
         </button>
       </div>
 
-      {settingsOpen && <DiagnosticsPanel />}
+      {settingsOpen && <DiagnosticsPanel describe={() => describeViewRef.current()} />}
       {settingsOpen && (
         <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 ${twoCols} ${divider}`}>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1627,7 +1664,7 @@ export function WarpDemo() {
 
 // Settings > Diagnostics: the log of this session (and of the previous one, if the page was closed
 // or froze), to copy into a report.
-function DiagnosticsPanel() {
+function DiagnosticsPanel({ describe }: { describe: () => string }) {
   const [, setVersion] = useState(0);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -1637,11 +1674,16 @@ function DiagnosticsPanel() {
   if (!diagnostics) return null;
   const text = diagnostics.text();
   return (
-    <details className={`border-t px-3 py-2 text-xs ${divider}`}>
+    <details className={`border-t px-3 py-2 text-xs ${divider}`} onToggle={(e) => { if (e.currentTarget.open) { const line = describe(); if (line) logDiagnostic(line); } }}>
       <summary className="cursor-pointer text-zinc-600 select-none dark:text-zinc-400">Diagnostics</summary>
       <div className="mt-2 flex items-center gap-2">
-        <span className="text-zinc-500">Load steps, render sizes, frame rates and GPU errors, to include in a report.</span>
-        <button type="button" className={`${quietButton} ml-auto`} onClick={() => void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}>
+        <span className="text-zinc-500">Load steps, render sizes, frame rates, GPU errors and the view (as ?pose=), to include in a report.</span>
+        <button type="button" className={`${quietButton} ml-auto`} onClick={() => {
+          // The view at the moment of copying goes into the report.
+          const line = describe();
+          if (line) logDiagnostic(line);
+          void navigator.clipboard?.writeText(diagnostics?.text() ?? text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); });
+        }}>
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
