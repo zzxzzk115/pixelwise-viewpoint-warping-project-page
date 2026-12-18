@@ -7,6 +7,9 @@ import { ProfilerPanel, type LaneInfo } from "./ProfilerPanel";
 import { PyramidControls } from "./PyramidControls";
 import type { Lane } from "../webgpu/profiler";
 import { diagnostics, logDiagnostic } from "../webgpu/diagnostics";
+
+// Set by astro.config (vite.define): when this build was made.
+declare const __BUILD_TIME__: string;
 import { Caption, DividerHandle, Kbd, Segmented, SideInfoBar, ValueSlider, bar, card, divider, quietButton, selectClass, sideDot, type SideDescription } from "./ui";
 
 type CameraPose = Pick<ViewState, "position" | "yaw" | "pitch" | "fovY">;
@@ -380,7 +383,7 @@ export function WarpDemo() {
   // Renderer lifetime and the animation loop.
   useEffect(() => {
     if (!started) return;
-    logDiagnostic(`start: ${navigator.userAgent}; dpr ${window.devicePixelRatio}; touch ${isTouch}; ${(navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? "?"} GB`);
+    logDiagnostic(`start (build ${__BUILD_TIME__}): ${navigator.userAgent}; dpr ${window.devicePixelRatio}; touch ${isTouch}; ${(navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? "?"} GB`);
     const onError = (e: ErrorEvent) => logDiagnostic(`error: ${e.message}`);
     const onRejection = (e: PromiseRejectionEvent) => logDiagnostic(`unhandled rejection: ${String(e.reason).slice(0, 300)}`);
     window.addEventListener("error", onError);
@@ -1290,7 +1293,17 @@ export function WarpDemo() {
         </button>
       </div>
 
-      {settingsOpen && <DiagnosticsPanel describe={() => describeViewRef.current()} readPyramid={async () => { for (const l of (await rendererRef.current?.readPyramid(0)) ?? []) logDiagnostic(l); }} />}
+      {settingsOpen && <DiagnosticsPanel describe={() => describeViewRef.current()} readPyramid={async () => {
+        logDiagnostic("pyramid: reading the pull levels of the left side");
+        const r = rendererRef.current;
+        if (!r) { logDiagnostic("pyramid: no renderer"); return; }
+        const timeout = new Promise<string[]>((resolve) => window.setTimeout(() => resolve(["pyramid: no result after 5 s"]), 5000));
+        try {
+          for (const l of await Promise.race([r.readPyramid(0), timeout])) logDiagnostic(l);
+        } catch (err) {
+          logDiagnostic(`pyramid: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }} />}
       {settingsOpen && (
         <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 ${twoCols} ${divider}`}>
           <div className="flex flex-wrap items-center gap-2.5">

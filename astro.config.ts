@@ -14,6 +14,8 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? "/pixelwise-viewpoint-warping-project-page",
   vite: {
     plugins: [tailwindcss()],
+    // The build time, logged by the demo's diagnostics to tell which version a device runs.
+    define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 16).replace("T", " ")) },
     // Prebundle the island dependencies at dev-server start. Discovered later, they trigger a
     // re-optimization and the islands fail to hydrate with "504 Outdated Optimize Dep".
     optimizeDeps: {
