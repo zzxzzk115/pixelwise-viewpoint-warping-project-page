@@ -1114,6 +1114,68 @@ export class StereoWarpRenderer {
     return { texture, level, levelZero: v.phase === "pull" && level === 0, skyPass: pyramid.skyMode === 1 };
   }
 
+  // Diagnostics: the values of the coarse pull levels of side i, to compare devices. Per level the
+  // count of each alpha class, the alpha range and the mean color of the valid texels; every
+  // texel for the levels of at most 32 texels. The textures have no COPY_SRC usage, so a compute
+  // pass loads them into a buffer.
+  async readPyramid(i: number): Promise<string[]> {
+    const run = this.runs[i];
+    if (!run) return ["pyramid: the side has no warp"];
+    const d = this.device;
+    const module = d.createShaderModule({ code: /* wgsl */ `
+@group(0) @binding(0) var t : texture_2d<f32>;
+@group(0) @binding(1) var<storage, read_write> o : array<vec4<f32>>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g : vec3<u32>) {
+  let s = textureDimensions(t);
+  if (g.x >= s.x || g.y >= s.y) { return; }
+  o[g.y * s.x + g.x] = textureLoad(t, g.xy, 0);
+}`, label: "pyramid readback" });
+    const pipeline = d.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
+    const lines: string[] = [];
+    for (const p of run.pyramids) {
+      const pass = p.skyMode === 1 ? "sky" : p.skyMode === 2 ? "finite" : "single";
+      for (let l = 1; l < p.pull.length; ++l) {
+        const t = p.pull[l];
+        if (t.width * t.height > 48 * 84) continue;
+        const bytes = t.width * t.height * 16;
+        const buffer = d.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+        const read = d.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+        const enc = d.createCommandEncoder();
+        const cp = enc.beginComputePass();
+        cp.setPipeline(pipeline);
+        cp.setBindGroup(0, d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: t.createView() }, { binding: 1, resource: { buffer } }] }));
+        cp.dispatchWorkgroups(Math.ceil(t.width / 8), Math.ceil(t.height / 8));
+        cp.end();
+        enc.copyBufferToBuffer(buffer, 0, read, 0, bytes);
+        d.queue.submit([enc.finish()]);
+        await read.mapAsync(GPUMapMode.READ);
+        const v = new Float32Array(read.getMappedRange().slice(0));
+        read.unmap(); read.destroy(); buffer.destroy();
+        // Classes of the encoding of pull.slang at levels above zero.
+        const count: Record<string, number> = { valid: 0, half: 0, guided: 0, hole: 0, sky: 0, nan: 0 };
+        let lo = Infinity, hi = -Infinity;
+        const rgb = [0, 0, 0];
+        const cls = (a: number) => Number.isNaN(a) ? "nan" : a < 0 ? "sky" : a === 0.5 ? "half" : a < 0.5 ? "valid" : a > 0.999 ? "hole" : "guided";
+        for (let k = 0; k < v.length; k += 4) {
+          const a = v[k + 3];
+          const c = cls(a);
+          count[c]++;
+          if (!Number.isNaN(a)) { lo = Math.min(lo, a); hi = Math.max(hi, a); }
+          if (c === "valid") for (let j = 0; j < 3; ++j) rgb[j] += v[k + j];
+        }
+        const n = Math.max(count.valid, 1);
+        lines.push(`pyramid ${pass} pull ${l} ${t.width}x${t.height}: ${Object.entries(count).filter(([, c]) => c).map(([k, c]) => `${k} ${c}`).join(", ")}; alpha ${lo.toFixed(6)}..${hi.toFixed(6)}; valid rgb ${rgb.map((x) => (x / n).toFixed(3)).join(" ")}`);
+        if (t.width * t.height <= 32) {
+          for (let k = 0; k < v.length; k += 4) {
+            const x = (k / 4) % t.width, y = Math.floor(k / 4 / t.width);
+            lines.push(`  (${x},${y}) a ${v[k + 3].toFixed(6)} ${cls(v[k + 3])} rgb ${v[k].toFixed(3)} ${v[k + 1].toFixed(3)} ${v[k + 2].toFixed(3)}`);
+          }
+        }
+      }
+    }
+    return lines;
+  }
+
   // Levels of the pyramid a side shows, for its controls; null before the side has a run.
   pyramidInfo(i: number): PyramidInfo | null {
     const run = this.runs[i];

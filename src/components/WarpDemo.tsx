@@ -1290,7 +1290,7 @@ export function WarpDemo() {
         </button>
       </div>
 
-      {settingsOpen && <DiagnosticsPanel describe={() => describeViewRef.current()} />}
+      {settingsOpen && <DiagnosticsPanel describe={() => describeViewRef.current()} readPyramid={async () => { for (const l of (await rendererRef.current?.readPyramid(0)) ?? []) logDiagnostic(l); }} />}
       {settingsOpen && (
         <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-t px-3 py-3 ${twoCols} ${divider}`}>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1688,7 +1688,7 @@ export function WarpDemo() {
 
 // Settings > Diagnostics: the log of this session (and of the previous one, if the page was closed
 // or froze), to copy into a report.
-function DiagnosticsPanel({ describe }: { describe: () => string }) {
+function DiagnosticsPanel({ describe, readPyramid }: { describe: () => string; readPyramid: () => Promise<void> }) {
   const [, setVersion] = useState(0);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -1700,9 +1700,12 @@ function DiagnosticsPanel({ describe }: { describe: () => string }) {
   return (
     <details className={`border-t px-3 py-2 text-xs ${divider}`} onToggle={(e) => { if (e.currentTarget.open) { const line = describe(); if (line) logDiagnostic(line); } }}>
       <summary className="cursor-pointer text-zinc-600 select-none dark:text-zinc-400">Diagnostics</summary>
-      <div className="mt-2 flex items-center gap-2">
-        <span className="text-zinc-500">Load steps, render sizes, frame rates, GPU errors and the view (as ?pose=), to include in a report.</span>
-        <button type="button" className={`${quietButton} ml-auto`} onClick={() => {
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="min-w-48 flex-1 text-zinc-500">Load steps, render sizes, frame rates, GPU errors and the view (as ?pose=), to include in a report.</span>
+        <button type="button" className={`${quietButton} ml-auto shrink-0`} title="Logs the values of the coarse pull levels of the left side" onClick={() => { void readPyramid(); }}>
+          Pyramid values
+        </button>
+        <button type="button" className={`${quietButton} shrink-0`} onClick={() => {
           // The view at the moment of copying goes into the report.
           const line = describe();
           if (line) logDiagnostic(line);
