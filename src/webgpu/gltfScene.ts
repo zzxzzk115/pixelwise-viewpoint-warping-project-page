@@ -28,7 +28,8 @@ interface Manifest {
   vertexBytes: number;
   boundsMin: Vec3;
   boundsExtent: Vec3;
-  draws: { material: number; firstIndex: number; indexCount: number }[];
+  // group: draws the demo can hide together ("tree": the cypress of the intel-sponza-tree profile).
+  draws: { material: number; firstIndex: number; indexCount: number; group?: string }[];
   materials: MaterialDesc[];
   camera: { eye: Vec3; target: Vec3; fovYDeg: number };
   sunDirection: Vec3;
@@ -486,6 +487,27 @@ export class GltfScene implements SceneDrawer {
     this.setAreaLights(this.areaProfile);
   }
 
+  // Draw groups of the scene ("tree" in Sponza) and which of them are hidden. Hiding the cypress
+  // turns the intel-sponza-tree profile into intel-sponza-study.
+  get groups(): string[] {
+    return [...new Set(this.draws.flatMap((d) => (d.group ? [d.group] : [])))];
+  }
+  private hiddenGroups = new Set<string>();
+  isGroupVisible(group: string) {
+    return !this.hiddenGroups.has(group);
+  }
+  setGroupVisible(group: string, visible: boolean) {
+    if (visible === !this.hiddenGroups.has(group)) return;
+    if (visible) this.hiddenGroups.delete(group);
+    else this.hiddenGroups.add(group);
+    this.gbufferBundles.clear();
+    this.shadowDirty = true;
+    this.version++;
+  }
+  private drawn(d: Manifest["draws"][number]) {
+    return !d.group || !this.hiddenGroups.has(d.group);
+  }
+
   private eyeBind(pipeline: GPURenderPipeline, uniform: GPUBuffer) {
     let m = this.eyeBinds.get(uniform);
     if (!m) { m = new Map(); this.eyeBinds.set(uniform, m); }
@@ -575,6 +597,7 @@ export class GltfScene implements SceneDrawer {
     e.setVertexBuffer(0, this.vertexBuffer);
     e.setIndexBuffer(this.indexBuffer, "uint32");
     for (const dr of this.draws) {
+      if (!this.drawn(dr)) continue;
       e.setBindGroup(2, this.materialBinds[dr.material]);
       e.drawIndexed(dr.indexCount, 1, dr.firstIndex, 0, 0);
     }
@@ -610,6 +633,7 @@ export class GltfScene implements SceneDrawer {
       pass.setVertexBuffer(0, this.vertexBuffer);
       pass.setIndexBuffer(this.indexBuffer, "uint32");
       for (const dr of this.draws) {
+        if (!this.drawn(dr)) continue;
         pass.setBindGroup(2, this.shadowMaterialBinds[dr.material]);
         pass.drawIndexed(dr.indexCount, 1, dr.firstIndex, 0, 0);
       }

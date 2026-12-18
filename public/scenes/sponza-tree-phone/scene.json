@@ -1,5 +1,5 @@
 {
- "source": "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0), arranged as the intel-sponza-study profile",
+ "source": "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0) and the Intel Sponza cypress (Intel Sample Library, CC BY 4.0), arranged as the intel-sponza-tree profile",
  "camera": {
   "eye": [
    6.885,
@@ -18,9 +18,9 @@
   -0.9,
   0
  ],
- "vertexCount": 900523,
- "indexCount": 2816196,
- "vertexBytes": 21612552,
+ "vertexCount": 1844766,
+ "indexCount": 4727343,
+ "vertexBytes": 44274384,
  "boundsMin": [
   -16.245574831962585,
   -1.1311349868774414,
@@ -290,6 +290,24 @@
   {
    "material": 51,
    "firstIndex": 2263296,
+   "indexCount": 194271,
+   "group": "tree"
+  },
+  {
+   "material": 52,
+   "firstIndex": 2457567,
+   "indexCount": 1625484,
+   "group": "tree"
+  },
+  {
+   "material": 53,
+   "firstIndex": 4083051,
+   "indexCount": 91392,
+   "group": "tree"
+  },
+  {
+   "material": 54,
+   "firstIndex": 4174443,
    "indexCount": 552900
   }
  ],
@@ -1415,6 +1433,75 @@
     0
    ],
    "emissiveTexture": null
+  },
+  {
+   "name": "Bark",
+   "baseColor": "textures/Intel_Sponza_Tree_Bark_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_Tree_Bark_Normal.webp",
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0.5,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null,
+   "group": "tree"
+  },
+  {
+   "name": "LeafSpring",
+   "baseColor": "textures/Intel_Sponza_Tree_Cypress_LF01_Spring_BaseColor.webp",
+   "baseColorFactor": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "normal": "textures/Intel_Sponza_Tree_Cypress_LF01_Spring_Normal.webp",
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 0.5,
+   "alphaCutoff": 0.5,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null,
+   "group": "tree"
+  },
+  {
+   "name": "SmallBranches",
+   "baseColor": null,
+   "baseColorFactor": [
+    0.06800000369548798,
+    0.1120000034570694,
+    0.019999999552965164,
+    1
+   ],
+   "normal": null,
+   "metallicRoughness": null,
+   "metallicFactor": 0,
+   "roughnessFactor": 1,
+   "alphaCutoff": 0,
+   "doubleSided": true,
+   "emissive": [
+    0,
+    0,
+    0
+   ],
+   "emissiveTexture": null,
+   "group": "tree"
   },
   {
    "name": "Johannes_Benk_O_Material_u1_v1",

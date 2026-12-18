@@ -63,7 +63,7 @@ const SETTLE_MS = 300;
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 // Scenes converted by scripts/build-scene.mjs, with the paper's scene profiles and camera tracks.
 const SCENES = {
-  sponza: { label: "Intel Sponza + Sculpture", size: "About 25 MB", phoneSize: "About 18 MB", dir: `${BASE}scenes/sponza-study/`, phoneDir: `${BASE}scenes/sponza-study-phone/`, track: "intel_sponza_hall.track" },
+  sponza: { label: "Intel Sponza + Sculpture", size: "About 41 MB", phoneSize: "About 33 MB", dir: `${BASE}scenes/sponza-tree/`, phoneDir: `${BASE}scenes/sponza-tree-phone/`, track: "intel_sponza_hall.track" },
   bistro: { label: "Bistro Exterior", size: "About 27 MB", phoneSize: "About 24 MB", dir: `${BASE}scenes/bistro/`, phoneDir: `${BASE}scenes/bistro-phone/`, track: "bistro_plaza_v1.track" },
 } as const;
 type SceneId = keyof typeof SCENES;
@@ -363,6 +363,10 @@ export function WarpDemo() {
   const [playingTrack, setPlayingTrack] = useState(false);
   const [areaLights, setAreaLights] = useState<AreaLightProfile>("vr");
   const [paperSky, setPaperSky] = useState(false);
+  // The cypress of the intel-sponza-tree profile, the Sponza of the paper's figures; hidden, the
+  // scene is the intel-sponza-study profile. ?tree=0 starts with it hidden.
+  const [tree, setTree] = useState(true);
+  const treeFromUrl = useRef(typeof window === "undefined" || new URLSearchParams(window.location.search).get("tree") !== "0");
 
   // Phones start the demo on request: WebGPU, the scene and its textures take much of the memory
   // a phone gives a page, and the rest of the page stays usable until then. Elsewhere it starts by
@@ -823,6 +827,10 @@ export function WarpDemo() {
       scene.setSky(scene.defaultSky);
       setAreaLights(lights);
       setPaperSky(scene.defaultSky);
+      const showTree = treeFromUrl.current;
+      treeFromUrl.current = true; // the link applies to the first scene only
+      scene.setGroupVisible("tree", showTree);
+      setTree(showTree);
       r.setScene(scene);
       // The scene's default view, else the curated viewpoint of its profile at the default
       // --camera-fov (60).
@@ -939,7 +947,8 @@ export function WarpDemo() {
     const pose = [...v.position, v.yaw, v.pitch].map((n) => n.toFixed(4)).join(",");
     const cmp = comparison === "custom" ? "Custom" : (comparison[0] === "c" ? COMPARISONS : ABLATIONS)[Number(comparison.slice(1))].name;
     const eye = warpMode === "center" ? targetEye : "right";
-    return `pose ?scene=${sceneId}&pose=${pose} | scene ${sceneId}${phoneMode ? " (phone)" : ""} | render ${canvasRef.current?.width} x ${canvasRef.current?.height} | fovY ${((v.fovY * 180) / Math.PI).toFixed(1)} | warp ${warpMode} ${eye} | ipd ${ipd} | widening ${widening} | compare ${cmp}`;
+    const treeOff = !!currentScene?.groups.includes("tree") && !currentScene.isGroupVisible("tree");
+    return `pose ?scene=${sceneId}&pose=${pose}${treeOff ? "&tree=0" : ""} | scene ${sceneId}${treeOff ? " without tree" : ""}${phoneMode ? " (phone)" : ""} | render ${canvasRef.current?.width} x ${canvasRef.current?.height} | fovY ${((v.fovY * 180) / Math.PI).toFixed(1)} | warp ${warpMode} ${eye} | ipd ${ipd} | widening ${widening} | compare ${cmp}`;
   };
   describeViewRef.current = describeView;
   // A link to this view: the page with ?scene=, ?pose= and, in phone mode, ?phone.
@@ -951,6 +960,8 @@ export function WarpDemo() {
     url.hash = "";
     url.searchParams.set("scene", sceneId);
     url.searchParams.set("pose", [...r.view.position, r.view.yaw, r.view.pitch].map((n) => n.toFixed(4)).join(","));
+    const s = currentScene;
+    if (s?.groups.includes("tree") && !s.isGroupVisible("tree")) url.searchParams.set("tree", "0"); else url.searchParams.delete("tree");
     if (phoneMode) url.searchParams.set("phone", ""); else url.searchParams.delete("phone");
     logDiagnostic(describeView());
     // Plain commas and a bare ?phone, so that the link reads well in a message.
@@ -1370,6 +1381,22 @@ export function WarpDemo() {
                 }}
               />
               <span className="text-xs text-zinc-600 dark:text-zinc-400">Environment map</span>
+            </label>
+          )}
+          {currentScene?.groups.includes("tree") && (
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <Caption>Tree</Caption>
+              <input
+                type="checkbox"
+                className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800"
+                checked={tree}
+                onChange={(e) => {
+                  setTree(e.target.checked);
+                  currentScene.setGroupVisible("tree", e.target.checked);
+                  logDiagnostic(`tree ${e.target.checked ? "shown" : "hidden"}`);
+                }}
+              />
+              <span className="text-xs text-zinc-600 dark:text-zinc-400">Cypress (as in the paper's figures)</span>
             </label>
           )}
           <div className="flex flex-col gap-1 sm:col-span-2">

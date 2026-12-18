@@ -1,16 +1,18 @@
 // Builds the web versions of the paper's scene profiles (source/app/include/scene_profile.hpp and
 // source/app/src/stereo_pipeline.cpp of the public repository):
 //
-//   node scripts/build-scene.mjs sponza <public repository>        -> public/scenes/sponza-study/
-//     Intel Sponza with the Ehrengrab Johannes Benk sculpture at translate (6, 0, 0), rotate
-//     90 degrees about Y ("intel-sponza-study").
+//   node scripts/build-scene.mjs sponza <public repository>        -> public/scenes/sponza-tree/
+//     Intel Sponza with the Intel Sponza cypress at translate (-5, 0, 0), scale 0.65, and the
+//     Ehrengrab Johannes Benk sculpture at translate (6, 0, 0), rotate 90 degrees about Y
+//     ("intel-sponza-tree", the profile of the paper's Sponza figures). The cypress draws carry
+//     group "tree", so that the demo can hide it ("intel-sponza-study").
 //   node scripts/build-scene.mjs bistro <public repository> <BistroExterior.fbx>
 //                                                                  -> public/scenes/bistro/
 //     The ORCA Amazon Lumberyard Bistro exterior (v5.2 FBX) at translate (7, -1, 0), scale 0.8
 //     ("bistro"), read as fbx_loader.cpp reads it.
 //
 // Options: --ratio r (triangle ratio kept by the simplifier), --base-size, --normal-size,
-// --statue-ratio, --statue-size, --error, --free-borders, --out <folder>.
+// --statue-ratio, --statue-size, --tree-ratio, --tree-size, --error, --free-borders, --out <folder>.
 //
 // The meshes are simplified with meshoptimizer, flattened to world space, quantized and written
 // as one gzip-compressed vertex/index blob with a draw per material. Textures are resized and
@@ -37,6 +39,9 @@ const opt = (name, def) => {
 };
 const RATIO = opt("--ratio", SCENE === "sponza" ? 0.06 : 0.3);
 const STATUE_RATIO = opt("--statue-ratio", 0.3);
+// The cypress: about 2 million triangles, most of them alpha-tested leaf cards. The cards are
+// separate quads whose locked borders keep them, so mainly the bark and branches are reduced.
+const TREE_RATIO = opt("--tree-ratio", 0.15);
 // --error: the simplification error the simplifier may reach, relative to the mesh extent; it
 // stops before the triangle ratio once a further step would exceed it.
 const ERROR = opt("--error", 0.02);
@@ -48,8 +53,9 @@ let keepBorders = false;
 const BASE_SIZE = opt("--base-size", SCENE === "sponza" ? 1024 : 512);
 const NORMAL_SIZE = opt("--normal-size", SCENE === "sponza" ? 512 : 256);
 const STATUE_SIZE = opt("--statue-size", 2048);
+const TREE_SIZE = opt("--tree-size", 1024);
 // --out: another output folder, such as the lighter scenes phones load (npm run build:phone).
-const OUT = path.resolve(args.includes("--out") ? args[args.indexOf("--out") + 1] : SCENE === "sponza" ? "public/scenes/sponza-study" : "public/scenes/bistro");
+const OUT = path.resolve(args.includes("--out") ? args[args.indexOf("--out") + 1] : SCENE === "sponza" ? "public/scenes/sponza-tree" : "public/scenes/bistro");
 
 // ---- matrices (column-major) ----
 const mul = (a, b) => {
@@ -123,8 +129,10 @@ function addTexture(src, out, size, kind) {
   textureJobs.set(src, { out, size: Math.max(size, prev?.size ?? 0), kind: prev?.kind ?? kind });
 }
 
+// Draw group of the materials added next; the demo can hide a group ("tree").
+let group = null;
 function addMaterial(m) {
-  materials.push(m);
+  materials.push(group ? { ...m, group } : m);
   batches.push({ positions: [], normals: [], uvs: [], colors: [], indices: [], vertexCount: 0 });
   return materials.length - 1;
 }
@@ -415,11 +423,15 @@ let tracks;
 if (SCENE === "sponza") {
   const models = path.join(repo, "assets/models");
   addGltf(path.join(models, "Intel_Sponza"), I, RATIO, BASE_SIZE);
+  // The cypress is scaled to fit the atrium and placed on the left (stereo_pipeline.cpp).
+  group = "tree";
+  addGltf(path.join(models, "Intel_Sponza_Tree"), mul(translate([-5, 0, 0]), scale([0.65, 0.65, 0.65])), TREE_RATIO, TREE_SIZE);
+  group = null;
   keepBorders = true;
   addGltf(path.join(models, "Ehrengrab_Johannes_Benk"), mul(translate([6, 0, 0]), rotY(90)), STATUE_RATIO, STATUE_SIZE);
   keepBorders = false;
   manifestProfile = {
-    source: "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0), arranged as the intel-sponza-study profile",
+    source: "Intel Sponza (Intel Sample Library, CC BY 4.0) with Ehrengrab Johannes Benk by noe-3d.at (CC0) and the Intel Sponza cypress (Intel Sample Library, CC BY 4.0), arranged as the intel-sponza-tree profile",
     camera: { eye: [6.885, 1.394, 0.155], target: [3.98, 1.21, -0.58], fovYDeg: 70 },
     sunDirection: [0.09, -0.9, 0.0],
   };
@@ -472,7 +484,7 @@ batches.forEach((b, m) => {
     for (let k = 0; k < 4; ++k) vbuf.writeUInt8(Math.round(Math.min(1, Math.max(0, b.colors[i * 4 + k])) * 255), o + 20 + k);
   }
   for (let k = 0; k < b.indices.length; ++k) ibuf.writeUInt32LE(b.indices[k] + vOff, (iOff + k) * 4);
-  draws.push({ material: m, firstIndex: iOff, indexCount: b.indices.length });
+  draws.push({ material: m, firstIndex: iOff, indexCount: b.indices.length, ...(materials[m].group ? { group: materials[m].group } : {}) });
   vOff += b.vertexCount;
   iOff += b.indices.length;
 });
