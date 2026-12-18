@@ -113,7 +113,7 @@ Views synthesized by the native Vulkan implementation, compared with the directl
 <details>
 <summary>About these results</summary>
 
-The baselines are our implementations, written for this comparison; none of them is the code of the cited authors.
+The baselines are our implementations, written for this comparison; none of them is the code of the cited authors. 2×2 depth splatting and iterative depth warping share our depth filling and our backward pass, including its visibility test and depth-guide search, which in the paper's version only our method used; all four methods share the same inpainting. Their differences therefore come from how the depth reaches the target view. The paper's claim is speed, not higher quality: compute-based warping is faster than graphics-based mesh warping, at comparable quality on the evaluated views.
 
 - **Mesh-based warping** (graphics-based warping in the paper), after Mark et al. [[1](#ref-1)], warps a triangle grid with one vertex per source pixel. The coarser regular grids and the adaptive grids were added after the paper; an adaptive cell grows where its depth range is small, after Didyk et al. [[8](#ref-8)], or its pixels are nearly planar, after Schollmeyer et al. [[9](#ref-9)].
 - **2×2 depth splatting** [[4](#ref-4), [5](#ref-5)] projects each source depth onto a 2 × 2 footprint and is otherwise our method.
