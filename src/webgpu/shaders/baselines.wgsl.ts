@@ -131,6 +131,10 @@ struct VSOut {
   @location(1) @interpolate(flat) valid : i32,       // 0 for a stretched triangle
   @location(2) @interpolate(flat) skyGuide : i32,    // stretched triangle with a sky vertex
   @location(3) @interpolate(flat) backgroundU : f32, // source u of the farthest vertex
+  // Debug view of the grid (fsGrid) only: the barycentric coordinates of the fragment in its
+  // triangle, for the edges, and the edge length of the triangle's cell in regular-grid cells.
+  @location(4) bary : vec3<f32>,
+  @location(5) @interpolate(flat) cell : f32,
 };
 
 // Cells per axis: ceil((extent - 1) / gridSize), so that the last vertex lies on the last
@@ -199,6 +203,8 @@ fn geometryMain(input : array<GridPoint, 3>, corner : i32) -> VSOut {
   o.skyGuide = select(0, 1, !valid && maxDepth >= 1.0);
   o.backgroundU = input[backgroundVertex].srcUv.x;
   o.clipPos = input[corner].clipPos;
+  o.bary = select(select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0), corner == 1), vec3<f32>(1.0, 0.0, 0.0), corner == 0);
+  o.cell = input[0].cellSize;
   if (USE_DEPTH_AWARE) {
     // The depth range is split: valid triangles use [0, 0.5], stretched ones [0.5, 1). The
     // depth test then always prefers valid geometry, and the fragment stage reads the
@@ -242,7 +248,10 @@ fn vsMain(@builtin(vertex_index) vid : u32) -> VSOut {
   }
   var input : array<GridPoint, 3>;
   for (var k = 0; k < 3; k++) { input[k] = warpGridPoint(g[k], cells, -1.0, 1.0); }
-  return geometryMain(input, corner);
+  var o = geometryMain(input, corner);
+  // The regular grid's cells measure gridSize pixels (for the grid view's tint).
+  o.cell = f32(max(u_Warp.gridSize, 1));
+  return o;
 }
 
 ${adaptiveCommon}
@@ -291,6 +300,38 @@ fn vsAdaptive(@builtin(vertex_index) vid : u32, @builtin(instance_index) instanc
     input[k] = warpGridPoint(vec2<f32>(v), cells, edgeDepthAt(v, cells), f32(size));
   }
   return geometryMain(input, i32(vid % 3u));
+}
+
+// Debug view of the mesh warp, not in the original: the warped grid as the depth test leaves it.
+// Triangle edges are drawn as lines where the triangles are large enough on screen to show them
+// (at a vertex per pixel they fade out); valid triangles are tinted by the size of their cell
+// (blue one pixel, through green and yellow, to red for 16 pixels and more), and stretched
+// triangles, which span a disocclusion and give the inpainting its depth guide, are magenta.
+fn cellTint(t : f32) -> vec3<f32> {
+  let c0 = vec3<f32>(0.20, 0.45, 1.00);
+  let c1 = vec3<f32>(0.15, 0.80, 0.45);
+  let c2 = vec3<f32>(1.00, 0.85, 0.15);
+  let c3 = vec3<f32>(1.00, 0.30, 0.15);
+  if (t < 1.0 / 3.0) { return mix(c0, c1, t * 3.0); }
+  if (t < 2.0 / 3.0) { return mix(c1, c2, t * 3.0 - 1.0); }
+  return mix(c2, c3, t * 3.0 - 2.0);
+}
+
+@fragment
+fn fsGrid(input : VSOut) -> @location(0) vec4<f32> {
+  let c = textureSampleLevel(t_Color, s_Linear, clamp(input.srcUv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let lum = dot(c / (c + vec3<f32>(1.0)), vec3<f32>(0.2126, 0.7152, 0.0722));
+  var base = vec3<f32>(0.2 + 0.6 * lum);
+  if (input.valid == 0) {
+    base = mix(base, vec3<f32>(1.0, 0.0, 1.0), 0.75);
+  } else {
+    base = mix(base, cellTint(clamp(log2(max(input.cell, 1.0)) / 4.0, 0.0, 1.0)), 0.5);
+  }
+  let e = min(input.bary.x, min(input.bary.y, input.bary.z));
+  let w = max(fwidth(e), 1e-6);
+  // Full lines on triangles a few pixels across, none where a triangle covers about a pixel.
+  let line = (1.0 - smoothstep(0.5 * w, 1.5 * w, e)) * (1.0 - smoothstep(0.12, 0.3, w));
+  return vec4<f32>(mix(base, vec3<f32>(0.03), 0.85 * line), 1.0);
 }
 
 // WebGPU: a depth texture cannot be sampled with a filtering sampler, so the linear-clamp
@@ -788,6 +829,9 @@ ${iterativeCommon}
 @group(1) @binding(0) var t_Depth : texture_depth_2d;
 @group(1) @binding(1) var<storage, read> s_Bounds : array<vec4<f32>>;
 @group(1) @binding(2) var<storage, read_write> s_Payload : array<u32>;
+// Debug view, not in the original: the fixed-point steps the seed that gave the pixel its depth
+// needed to converge, with bit 31 set where no seed converged (a hole).
+@group(1) @binding(3) var<storage, read_write> s_Iterations : array<u32>;
 @group(2) @binding(0) var<uniform> pc : IterativeConstants;
 
 // Union of the motion bounds over a source rectangle (min.xy, max.xy), read from the pyramid.
@@ -824,6 +868,7 @@ fn main(@builtin(global_invocation_id) tid : vec3<u32>) {
   if (any(pixel >= pc.targetSize)) { return; }
   let index = u32(pixel.y * pc.targetSize.x + pixel.x);
   s_Payload[index] = 0xFFFFFFFFu;
+  s_Iterations[index] = 0x80000000u;
   let p = (vec2<f32>(pixel) + 0.5) * vec2<f32>(pc.sourceSize) / vec2<f32>(pc.targetSize);
   // Start from the bound of the whole image (the 1x1 level) and tighten it three times: the
   // sources that can reach p lie in p - bound, and the motion bound of that rectangle replaces
@@ -844,6 +889,7 @@ fn main(@builtin(global_invocation_id) tid : vec3<u32>) {
   let ny = (pc.seeds + nx - 1u) / nx;
   var bestDepth = 1.0;
   var converged = false;
+  var steps = 0u; // of the seed whose depth is kept
   for (var seed = 0u; seed < pc.seeds; seed++) {
     let bits = hashBits(index ^ (seed * 0x9e3779b9u));
     let jitter = vec2<f32>(f32(bits & 65535u), f32(bits >> 16u)) / 65536.0;
@@ -859,6 +905,7 @@ fn main(@builtin(global_invocation_id) tid : vec3<u32>) {
       let next = p - s.xy;
       let err = length((next - q) * vec2<f32>(pc.targetSize) / vec2<f32>(pc.sourceSize));
       if (err < pc.convergence) {
+        if (!converged || s.z < bestDepth) { steps = k + 1u; }
         bestDepth = min(bestDepth, s.z);
         converged = true;
         break;
@@ -868,5 +915,6 @@ fn main(@builtin(global_invocation_id) tid : vec3<u32>) {
   }
   // f32(0x7FFFFFFF) rounds up to 2^31, so depth 1 needs the clamp to stay clear of the hole bit.
   if (converged) { s_Payload[index] = min(u32(round(clamp(bestDepth, 0.0, 1.0) * f32(0x7FFFFFFFu))), 0x7FFFFFFFu); }
+  s_Iterations[index] = min(steps, 0x7FFFFFFFu) | select(0x80000000u, 0u, converged);
 }
 `;

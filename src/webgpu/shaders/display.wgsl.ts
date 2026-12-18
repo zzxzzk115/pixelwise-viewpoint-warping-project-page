@@ -60,7 +60,10 @@ struct Params {
   modeL : u32,       // 0 color, 1 holes in magenta, 2 error vs ground truth, 3 forward depth,
                      // 4 filled depth, 5 corrected depth; for a rendered eye 6 albedo, 7 normal,
                      // 8 emissive, 9 metallic and roughness, 10 ambient occlusion, 11 depth;
-                     // 12 pyramid level as color, 13 as depth
+                     // 12 pyramid level as color, 13 as depth; 14 disparity of a warped side
+                     // (from its payload), 15 of a rendered eye (from its depth), 16 hole types,
+                     // 17 the mesh grid (display-referred), 18 fixed-point steps of iterative
+                     // warping
   modeR : u32,
   size : vec2<f32>,
   showLine : u32,
@@ -73,6 +76,12 @@ struct Params {
   levelZeroR : u32,
   skyPassL : u32,    // pyramid views: the side shows the sky pass
   skyPassR : u32,
+  // Disparity in pixels times view distance: focal length in pixels times the baseline between
+  // the source and the shown eye.
+  dispK : f32,
+  pad0 : f32,
+  pad1 : f32,
+  pad2 : f32,
 };
 @group(0) @binding(0) var<uniform> P : Params;
 @group(0) @binding(1) var texL : texture_2d<f32>;
@@ -127,6 +136,36 @@ fn correctedDepthView(texel : vec4<f32>, holeMask : f32) -> vec3<f32> {
 // Normalized depth to view depth, then logarithmic gray (figure_depth.slang fragmentMain).
 fn depthGray(z : f32) -> vec3<f32> { return gray(z, P.near, P.far); }
 
+// Debug views, not in the paper's figures.
+// Disparity: how many pixels a pixel at normalized depth z moves between the source and the eye,
+// as a heat ramp from 0 (dark) to 96 pixels (bright); the sky does not move.
+fn disparityView(z : f32) -> vec3<f32> {
+  let viewDistance = P.near * P.far / max(P.far - z * (P.far - P.near), 1e-6);
+  return heat(P.dispK / max(viewDistance, 1e-6) / 96.0);
+}
+
+// Hole types after the warp: a crack the depth filling closed (the pixel was a hole after the
+// forward projection, payload f), a disocclusion with a depth guide (magenta), one guided to the
+// sky (blue) and one without a guide (red); reconstructed pixels in gray.
+fn holeTypeView(texel : vec4<f32>, holeMask : f32, f : u32) -> vec3<f32> {
+  let a = texel.a;
+  if (holeMask > 0.5 || a < 0.0) {
+    if (a < 0.0) { return vec3<f32>(0.30, 0.55, 1.0); }
+    if (a >= 0.999) { return vec3<f32>(1.0, 0.2, 0.2); }
+    return vec3<f32>(1.0, 0.0, 1.0);
+  }
+  if ((f & 0x80000000u) != 0u) { return vec3<f32>(1.0, 0.85, 0.1); }
+  let col = display(texel.rgb, P.aces != 0u);
+  return vec3<f32>(0.15 + 0.55 * dot(col, vec3<f32>(0.2126, 0.7152, 0.0722)));
+}
+
+// Fixed-point steps of iterative warping: those of the seed that gave the pixel its depth,
+// logarithmic from 1 (dark) to the limit of 32 (bright); magenta where no seed converged.
+fn iterationView(v : u32) -> vec3<f32> {
+  if ((v & 0x80000000u) != 0u) { return vec3<f32>(1.0, 0.0, 1.0); }
+  return heat(log2(1.0 + f32(v)) / log2(33.0));
+}
+
 // G-buffer views: colours with the display transform, the normal as 0.5 n + 0.5 (black where
 // there is none: sky and emitters), metallic in red and roughness in green, occlusion as gray.
 fn gbufferView(v : vec4<f32>, mode : u32) -> vec3<f32> {
@@ -142,10 +181,18 @@ fn gbufferView(v : vec4<f32>, mode : u32) -> vec3<f32> {
 }
 
 fn shade(c : vec2<i32>, t : texture_2d<f32>, h : texture_2d<f32>, mode : u32, left : bool) -> vec3<f32> {
-  if (mode == 3u || mode == 4u) {
+  if (mode == 3u || mode == 4u || mode == 14u || mode == 18u) {
     let index = u32(c.y) * u32(P.size.x) + u32(c.x);
-    return depthView(select(payloadR[index], payloadL[index], left), mode == 3u);
+    let p = select(payloadR[index], payloadL[index], left);
+    if (mode == 14u) { return disparityView(f32(p & 0x7FFFFFFFu) / 2147483647.0); }
+    if (mode == 18u) { return iterationView(p); }
+    return depthView(p, mode == 3u);
   }
+  if (mode == 16u) {
+    let index = u32(c.y) * u32(P.size.x) + u32(c.x);
+    return holeTypeView(textureLoad(t, c, 0), textureLoad(h, c, 0).r, select(payloadR[index], payloadL[index], left));
+  }
+  if (mode == 17u) { return textureLoad(t, c, 0).rgb; }
   // Pyramid views: the level, coarser than the view, is enlarged with nearest filtering so that
   // its pixels stay visible.
   if (mode == 12u || mode == 13u) {
@@ -165,12 +212,13 @@ fn shade(c : vec2<i32>, t : texture_2d<f32>, h : texture_2d<f32>, mode : u32, le
     let uv = (vec2<f32>(c) + 0.5) / P.size;
     tc = vec2<i32>(vec2<f32>((P.cropX + uv.x * P.cropW) * dims.x, uv.y * dims.y));
   }
-  if (mode == 11u) {
+  if (mode == 11u || mode == 15u) {
     let z = select(textureLoad(depthR, tc, 0), textureLoad(depthL, tc, 0), left);
+    if (mode == 15u) { return disparityView(z); }
     return depthGray(z);
   }
   let v = textureLoad(t, tc, 0);
-  if (mode >= 6u) { return gbufferView(v, mode); }
+  if (mode >= 6u && mode <= 10u) { return gbufferView(v, mode); }
   if (mode == 5u) { return correctedDepthView(v, textureLoad(h, c, 0).r); }
   let col = display(v.rgb, P.aces != 0u);
   // hole_overlay.slang: the hole mask in magenta over the image, as in the paper's figures of

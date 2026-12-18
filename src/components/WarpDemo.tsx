@@ -119,7 +119,19 @@ const VIEW_OPTIONS: { id: SideConfig["stage"]; label: string }[] = [
   { id: "material", label: "Metallic (R), roughness (G)" },
   { id: "ao", label: "Ambient occlusion" },
   { id: "depth", label: "Depth" },
+  { id: "disparity", label: "Disparity" },
+  { id: "holetypes", label: "Hole types" },
+  { id: "grid", label: "Mesh grid" },
+  { id: "iterations", label: "Search steps" },
 ];
+
+// What the colors of a debug view mean, shown under the view's controls.
+const VIEW_LEGENDS: Partial<Record<SideConfig["stage"], string>> = {
+  disparity: "How far each pixel moves between the source and this eye: dark 0 px, bright 96 px or more. Near objects move more; where the disparity jumps, a disocclusion opens.",
+  holetypes: "Yellow: cracks closed by the depth filling. Magenta: disocclusions with a depth guide. Blue: holes guided to the sky. Red: holes without a guide. Gray: reconstructed pixels.",
+  grid: "The warped triangle grid: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and give the inpainting its depth guide. Edges show where cells are a few pixels across.",
+  iterations: "Fixed-point steps the search needed for the depth each pixel kept: dark 1, bright 32 (the limit). Where the motion changes quickly, at depth edges, it needs more. Magenta: no seed converged, the pixel is a hole.",
+};
 
 // Views of a directly rendered image, in two groups like the views of a warped side.
 const SCENE_VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string; title?: string }[] }[] = [
@@ -133,6 +145,7 @@ const SCENE_VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; sh
       { id: "material", short: "Metal/rough", title: "Metallic in red, roughness in green" },
       { id: "ao", short: "AO", title: "Ambient occlusion (HBAO) before the blur of the lighting pass" },
       { id: "depth", short: "Depth" },
+      { id: "disparity", short: "Disparity", title: "How far each pixel moves between the source and the other eye" },
     ],
   },
 ];
@@ -156,9 +169,11 @@ const THRESHOLD_FIELDS: { key: keyof Thresholds; label: string; symbol: string; 
 
 // The views grouped for the side panels, with the short labels used inside a group.
 const VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string }[] }[] = [
-  { caption: "Image", views: [{ id: "inpainted", short: "After inpainting" }, { id: "warped", short: "Before inpainting" }, { id: "holes", short: "Holes" }, { id: "error", short: "Error map" }] },
-  { caption: "Depth", views: [{ id: "forward", short: "Forward" }, { id: "filled", short: "Filled" }, { id: "corrected", short: "Corrected" }] },
+  { caption: "Image", views: [{ id: "inpainted", short: "After inpainting" }, { id: "warped", short: "Before inpainting" }, { id: "holes", short: "Holes" }, { id: "holetypes", short: "Hole types" }, { id: "error", short: "Error map" }] },
+  { caption: "Depth", views: [{ id: "forward", short: "Forward" }, { id: "filled", short: "Filled" }, { id: "corrected", short: "Corrected" }, { id: "disparity", short: "Disparity" }] },
   { caption: "Inpaint", views: [{ id: "pyramid", short: "Pull-push pyramid" }] },
+  // Views of one method each: the mesh warp's grid, the iterative search's steps.
+  { caption: "Method", views: [{ id: "grid", short: "Mesh grid" }, { id: "iterations", short: "Search steps" }] },
 ];
 
 // The baselines use the settings of reproduce_quality_table: graphics (mesh), iterative, or
@@ -187,8 +202,11 @@ function makeSide(method: MethodId, stage: SideConfig["stage"] = "inpainted", ab
 // depth-aware inpainting, as in the public repository's debug view.
 function viewAvailable(method: MethodId, view: SideConfig["stage"], run?: RunConfig) {
   if (method === "ground-truth" || method === "source") return SCENE_VIEWS.has(view);
-  if (SCENE_VIEWS.has(view) && view !== "inpainted") return false;
-  if (method === "mesh" && (view === "forward" || view === "filled" || view === "corrected")) return false;
+  // Views of rendered eyes only; the final image and the disparity exist for both kinds of side.
+  if (SCENE_VIEWS.has(view) && view !== "inpainted" && view !== "disparity") return false;
+  if (method === "mesh" && (view === "forward" || view === "filled" || view === "corrected" || view === "disparity")) return false;
+  if (view === "grid") return method === "mesh";
+  if (view === "iterations") return method === "iterative";
   return !(view === "corrected" && run && !(run.depthFill && run.depthAware));
 }
 
@@ -1013,6 +1031,7 @@ export function WarpDemo() {
                 />
               </div>
             ))}
+            {VIEW_LEGENDS[side.stage] && <p className="text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{VIEW_LEGENDS[side.stage]}</p>}
           </>
         ) : (
           <>
@@ -1027,11 +1046,16 @@ export function WarpDemo() {
                   onChange={(stage) => setSide(i, { ...side, stage })}
                   options={g.views.map((v) => {
                     const ok = viewAvailable(method, v.id, side.run);
-                    return { value: v.id, label: v.short, disabled: !ok, title: ok ? undefined : method === "mesh" ? "The mesh-based warp has no forward projection or depth filling" : "Needs scanline depth filling and depth-aware pull-push" };
+                    const why = v.id === "grid" ? "Only the mesh-based warp has a grid"
+                      : v.id === "iterations" ? "Only iterative warping searches with fixed-point steps"
+                      : method === "mesh" ? "The mesh-based warp has no forward projection or depth filling"
+                      : "Needs scanline depth filling and depth-aware pull-push";
+                    return { value: v.id, label: v.short, disabled: !ok, title: ok ? undefined : why };
                   })}
                 />
               </div>
             ))}
+            {VIEW_LEGENDS[side.stage] && <p className="text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{VIEW_LEGENDS[side.stage]}</p>}
             {side.stage === "pyramid" && (
               <PyramidControls
                 side={i}

@@ -66,7 +66,10 @@ export type SideStage = "inpainted" | "warped" | "holes" | "forward" | "filled" 
   | "pyramid"
   // Views of a directly rendered image (ground truth or source): the lit image before FXAA and
   // the targets of the deferred renderer.
-  | "lit" | "albedo" | "normal" | "emissive" | "material" | "ao" | "depth";
+  | "lit" | "albedo" | "normal" | "emissive" | "material" | "ao" | "depth"
+  // Debug views: disparity (a warped side or a rendered eye), hole types, the mesh grid and the
+  // fixed-point steps of iterative warping.
+  | "disparity" | "holetypes" | "grid" | "iterations";
 
 export interface SideConfig {
   source: SideSource;
@@ -173,6 +176,7 @@ interface MeshSpec {
   mesh: true;
   depthAware: boolean;
   adaptive: boolean;
+  grid?: boolean; // the debug view of the grid (fsGrid), drawn over the warp's depth
 }
 
 interface Dispatch {
@@ -207,7 +211,15 @@ interface Run {
   display: GPUTexture; // FXAA(final), as stereo_pipeline.cpp inpaintAndPresent
   // Mesh warping: the raster pass that writes the warped image before the compute dispatches.
   // With the adaptive grid the draw takes its arguments from the cell buffer.
-  raster: { pipeline: GPURenderPipeline; binds: GPUBindGroup[]; vertexCount: number; indirect: GPUBuffer | null; color: GPUTexture; depth: GPUTexture } | null;
+  raster: {
+    pipeline: GPURenderPipeline; binds: GPUBindGroup[]; vertexCount: number; indirect: GPUBuffer | null; color: GPUTexture; depth: GPUTexture;
+    // The bind group entries, for the grid view's pipeline, and the grid view itself, made the
+    // first time it is shown.
+    entries: GPUBindGroupEntry[][]; adaptive: boolean;
+    grid: { pipeline: GPURenderPipeline; binds: GPUBindGroup[]; color: GPUTexture } | null;
+  } | null;
+  // Iterative warping: the fixed-point steps per target pixel, for its debug view.
+  iterations: GPUBuffer | null;
   fxaaBind: GPUBindGroup;
   // Levels of the pull-push pyramids, one per pass: pull[0] is the pass input, push[0] its output.
   pyramids: { skyMode: number; pull: GPUTexture[]; push: GPUTexture[] }[];
@@ -338,7 +350,7 @@ export class StereoWarpRenderer {
     context.configure({ device, format: this.format, alphaMode: "opaque" });
 
     this.linearSampler = device.createSampler({ magFilter: "linear", minFilter: "linear", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
-    this.displayUniform = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.displayUniform = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.metricsUniform = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.profiler = new GpuProfiler(device, timestamps);
   }
@@ -643,6 +655,7 @@ export class StereoWarpRenderer {
     const bg = (p: GPUComputePipeline, group: number, entries: GPUBindGroupEntry[]) => d.createBindGroup({ layout: p.getBindGroupLayout(group), entries });
 
     let raster: Run["raster"] = null;
+    let iterations: GPUBuffer | null = null;
     if (config.method === "mesh") {
       // Graphics-based warping: one raster pass over the grid, then the hole mask (alpha > 0.5).
       const grid = meshGrid(config);
@@ -655,17 +668,21 @@ export class StereoWarpRenderer {
       // Cells per axis as gridCells() in warp_grid.slang.
       const g = grid.gridSize;
       const cells = [Math.max(Math.floor((SW + g - 2) / g), 1), Math.max(Math.floor((SH + g - 2) / g), 1)];
+      const entries: GPUBindGroupEntry[][] = [
+        [{ binding: 0, resource: { buffer: warpUniform } }],
+        [
+          { binding: 0, resource: this.source.linear.createView() },
+          { binding: 1, resource: this.source.depth.createView() },
+          { binding: 2, resource: this.linearSampler },
+          ...(adaptive ? [{ binding: 3, resource: { buffer: adaptive.cells } }, { binding: 4, resource: { buffer: adaptive.levels } }] : []),
+        ],
+      ];
       raster = {
         pipeline,
-        binds: [
-          d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: warpUniform } }] }),
-          d.createBindGroup({ layout: pipeline.getBindGroupLayout(1), entries: [
-            { binding: 0, resource: this.source.linear.createView() },
-            { binding: 1, resource: this.source.depth.createView() },
-            { binding: 2, resource: this.linearSampler },
-            ...(adaptive ? [{ binding: 3, resource: { buffer: adaptive.cells } }, { binding: 4, resource: { buffer: adaptive.levels } }] : []),
-          ] }),
-        ],
+        binds: entries.map((e, g) => d.createBindGroup({ layout: pipeline.getBindGroupLayout(g), entries: e })),
+        entries,
+        adaptive: !!adaptive,
+        grid: null,
         vertexCount: cells[0] * cells[1] * 6,
         indirect: adaptive?.cells ?? null,
         color: warped,
@@ -679,7 +696,9 @@ export class StereoWarpRenderer {
       dispatches.push({ pipeline: this.clearPipeline, bind: [bg(this.clearPipeline, 0, [{ binding: 0, resource: { buffer: payload } }])], x: Math.ceil((W * H) / 256), y: 1 });
       const warpBind = (p: GPUComputePipeline) => bg(p, 0, [{ binding: 0, resource: { buffer: warpUniform } }]);
       if (config.method === "iterative") {
-        this.addIterativeSearch(stage, dispatches, bg, warpBind, uniform, buffers, payload, SW, SH, W, H);
+        iterations = d.createBuffer({ size: W * H * 4, usage: GPUBufferUsage.STORAGE });
+        buffers.push(iterations);
+        this.addIterativeSearch(stage, dispatches, bg, warpBind, uniform, buffers, payload, iterations, SW, SH, W, H);
       } else {
         stage(config.splat2x2 ? "Forward projection (2×2 splats)" : "Forward projection", ["source.depth", "payload"], ["payload"]);
         dispatches.push({
@@ -799,7 +818,7 @@ export class StereoWarpRenderer {
       layout: this.fxaaPipeline.getBindGroupLayout(0),
       entries: [{ binding: 0, resource: final.createView() }, { binding: 1, resource: this.linearSampler }],
     });
-    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, serial: ++this.runSerial, payload, forwardPayload, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
+    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, serial: ++this.runSerial, payload, forwardPayload, iterations, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
   }
 
   // Adaptive grid of the mesh warp (adaptive_grid_pass.cpp): the pyramid of levels 1..levels (depth
@@ -877,8 +896,8 @@ export class StereoWarpRenderer {
     return { cells: cellBuffer, levels: levelBuffer };
   }
 
-  private meshSpec(depthAware: boolean, adaptive: boolean): MeshSpec {
-    return { key: `mesh warp ${depthAware}${adaptive ? " adaptive" : ""}`, mesh: true, depthAware, adaptive };
+  private meshSpec(depthAware: boolean, adaptive: boolean, grid = false): MeshSpec {
+    return { key: `mesh warp ${depthAware}${adaptive ? " adaptive" : ""}${grid ? " grid" : ""}`, mesh: true, depthAware, adaptive, grid };
   }
 
   // graphics_warp_pass.cpp: back faces culled (counter-clockwise front), depth test Less.
@@ -889,14 +908,18 @@ export class StereoWarpRenderer {
       label: spec.key,
       layout: "auto",
       vertex: { module, entryPoint: spec.adaptive ? "vsAdaptive" : "vsMain", constants },
-      fragment: { module, entryPoint: "fsMain", constants, targets: [{ format: "rgba16float" }] },
+      fragment: { module, entryPoint: spec.grid ? "fsGrid" : "fsMain", constants, targets: [{ format: "rgba16float" }] },
       primitive: { topology: "triangle-list", cullMode: "back", frontFace: "ccw" },
-      depthStencil: { format: "depth32float", depthWriteEnabled: true, depthCompare: "less" },
+      // The grid view draws the same triangles again over the warp's depth: only what the depth
+      // test kept passes "less-equal".
+      depthStencil: spec.grid
+        ? { format: "depth32float", depthWriteEnabled: false, depthCompare: "less-equal" }
+        : { format: "depth32float", depthWriteEnabled: true, depthCompare: "less" },
     };
   }
 
-  private meshPipeline(depthAware: boolean, adaptive: boolean) {
-    const spec = this.meshSpec(depthAware, adaptive);
+  private meshPipeline(depthAware: boolean, adaptive: boolean, grid = false) {
+    const spec = this.meshSpec(depthAware, adaptive, grid);
     let p = this.pipelines.get(spec.key) as GPURenderPipeline | undefined;
     if (!p) {
       logDiagnostic(`compiling ${spec.key} synchronously`);
@@ -904,6 +927,20 @@ export class StereoWarpRenderer {
       this.pipelines.set(spec.key, p);
     }
     return p;
+  }
+
+  // The grid view of a mesh run, made when it is first shown: a pipeline drawing the same triangles
+  // with fsGrid and a texture of the view's size.
+  private meshGrid(run: Run) {
+    const r = run.raster!;
+    if (!r.grid) {
+      const pipeline = this.meshPipeline(run.config.depthAware, r.adaptive, true);
+      const color = this.device.createTexture({ size: { width: this.width, height: this.height }, format: "rgba16float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+      run.textures.push(color);
+      r.grid = { pipeline, binds: r.entries.map((e, g) => this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(g), entries: e })), color };
+      this.invalidate();
+    }
+    return r.grid;
   }
 
   private baseline(label: string, code: string) {
@@ -921,6 +958,7 @@ export class StereoWarpRenderer {
     uniform: (data: ArrayBuffer) => GPUBuffer,
     buffers: GPUBuffer[],
     payload: GPUBuffer,
+    iterations: GPUBuffer,
     SW: number,
     SH: number,
     W: number,
@@ -979,6 +1017,7 @@ export class StereoWarpRenderer {
         { binding: 0, resource: this.source.depth.createView() },
         { binding: 1, resource: { buffer: bounds } },
         { binding: 2, resource: { buffer: payload } },
+        { binding: 3, resource: { buffer: iterations } },
       ]), bg(search, 2, [{ binding: 0, resource: { buffer: constants([SW, SH], [SW, SH], 0, 0) } }])],
       x: g8(W), y: g8(H),
     });
@@ -1035,6 +1074,7 @@ export class StereoWarpRenderer {
       switch (side.stage) {
         case "lit": return { ...base, color: eye.linear, mode: 0 };
         case "depth": return { ...base, color: eye.color, mode: 11 };
+        case "disparity": return { ...base, color: eye.color, mode: 15 };
         case "albedo": if (targets) return { ...base, color: targets.albedo, mode: 6 }; break;
         case "normal": if (targets) return { ...base, color: targets.normal, mode: 7 }; break;
         case "emissive": if (targets) return { ...base, color: targets.emissive, mode: 8 }; break;
@@ -1052,9 +1092,17 @@ export class StereoWarpRenderer {
       const depth = (side.pyramid ?? DEFAULT_PYRAMID).show === "depth" && !skyPass;
       return { color: texture, hole: run.hole, payload: run.payload, depth: this.target.depth, mode: depth ? 13 : 12, levelZero, skyPass };
     }
-    const mode = ({ inpainted: 0, warped: 0, holes: 1, error: 2, forward: 3, filled: 4, corrected: 5 } as Record<string, number>)[side.stage] ?? 0;
-    const color = side.stage === "warped" || side.stage === "holes" || side.stage === "corrected" ? run.warped : run.display;
-    return { color, hole: run.hole, payload: side.stage === "forward" ? run.forwardPayload : run.payload, depth: this.target.depth, mode };
+    if (side.stage === "grid") {
+      // The mesh grid, once its pass has drawn it; the warped image until then.
+      const grid = run.raster?.grid;
+      return { color: grid?.color ?? run.warped, hole: run.hole, payload: run.payload, depth: this.target.depth, mode: grid ? 17 : 0 };
+    }
+    if (side.stage === "iterations") return { color: run.warped, hole: run.hole, payload: run.iterations ?? run.payload, depth: this.target.depth, mode: run.iterations ? 18 : 0 };
+    const mode = ({ inpainted: 0, warped: 0, holes: 1, error: 2, forward: 3, filled: 4, corrected: 5, disparity: 14, holetypes: 16 } as Record<string, number>)[side.stage] ?? 0;
+    const color = side.stage === "warped" || side.stage === "holes" || side.stage === "corrected" || side.stage === "holetypes" ? run.warped : run.display;
+    // Hole types compare with the payload before depth filling, to find the cracks it closed.
+    const payload = side.stage === "forward" || side.stage === "holetypes" ? run.forwardPayload : run.payload;
+    return { color, hole: run.hole, payload, depth: this.target.depth, mode };
   }
 
   // The texture of a pyramid level, with the level clamped to the pyramid and the sky pass falling
@@ -1287,7 +1335,7 @@ export class StereoWarpRenderer {
     // contentKey leaves out the render size, and the runs rebuilt for it (a run's key names its
     // method, its serial the build): the demo renders at full size once the content has not
     // changed for a moment, and that change of size does not count as the view moving.
-    const contentKey = JSON.stringify([this.view, this.sides.map((s) => [s.source, s.run, s.stage === "forward" || s.stage === "error"]), this.thresholds,
+    const contentKey = JSON.stringify([this.view, this.sides.map((s) => [s.source, s.run, s.stage === "forward" || s.stage === "error" || s.stage === "holetypes" || s.stage === "grid"]), this.thresholds,
       this.external.version, this.external.sky, this.runs.map((r) => r?.key ?? "")]);
     if (contentKey !== this.contentKey || this.external !== this.lastScene) {
       this.contentKey = contentKey;
@@ -1384,7 +1432,7 @@ export class StereoWarpRenderer {
       if (run.raster) {
         const rp = encoder.beginRenderPass({
           colorAttachments: [{ view: run.raster.color.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
-          depthStencilAttachment: { view: run.raster.depth.createView(), depthLoadOp: "clear", depthClearValue: 1, depthStoreOp: "discard" },
+          depthStencilAttachment: { view: run.raster.depth.createView(), depthLoadOp: "clear", depthClearValue: 1, depthStoreOp: this.sides[i].stage === "grid" ? "store" : "discard" },
           timestampWrites: profiler.pass("Mesh warp (raster)", lane, io({ reads: ["source.lit color", "source.depth", ...(run.raster.indirect ? ["grid cells", "grid levels"] : [])], writes: ["warped"] }),
             { detail: run.raster.indirect ? (run.config.collinearGrid ? "adaptive grid, collinearity" : "adaptive grid, depth range") : meshGrid(run.config).gridSize > 1 ? `1:${meshGrid(run.config).gridSize} grid` : undefined }),
         });
@@ -1393,9 +1441,22 @@ export class StereoWarpRenderer {
         if (run.raster.indirect) rp.drawIndirect(run.raster.indirect, 0);
         else rp.draw(run.raster.vertexCount);
         rp.end();
+        if (this.sides[i].stage === "grid") {
+          const grid = this.meshGrid(run);
+          const gp = encoder.beginRenderPass({
+            colorAttachments: [{ view: grid.color.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+            depthStencilAttachment: { view: run.raster.depth.createView(), depthLoadOp: "load", depthStoreOp: "discard" },
+            timestampWrites: profiler.pass("Mesh grid (debug view)", lane, io({ reads: ["source.lit color", "source.depth"], writes: ["grid view"] })),
+          });
+          gp.setPipeline(grid.pipeline);
+          grid.binds.forEach((b, g) => gp.setBindGroup(g, b));
+          if (run.raster.indirect) gp.drawIndirect(run.raster.indirect, 0);
+          else gp.draw(run.raster.vertexCount);
+          gp.end();
+        }
       }
       for (const st of run.stages) {
-        if (st.beforeRaster || (st.forwardViewOnly && this.sides[i].stage !== "forward")) continue;
+        if (st.beforeRaster || (st.forwardViewOnly && this.sides[i].stage !== "forward" && this.sides[i].stage !== "holetypes")) continue;
         runStage(st);
       }
       // FXAA of the inpainted eye (stereo_pipeline.cpp inpaintAndPresent).
@@ -1412,7 +1473,7 @@ export class StereoWarpRenderer {
 
     // Presentation.
     const L = this.sideTextures(0), R = this.sideTextures(1);
-    const params = new ArrayBuffer(64);
+    const params = new ArrayBuffer(80);
     const pf = new Float32Array(params), pu = new Uint32Array(params);
     pf[0] = this.split * this.width;
     pf[1] = this.errorScale;
@@ -1425,6 +1486,10 @@ export class StereoWarpRenderer {
     pf[10] = this.sourceCrop.x; pf[11] = this.sourceCrop.w;
     pu[12] = L.levelZero ? 1 : 0; pu[13] = R.levelZero ? 1 : 0;
     pu[14] = L.skyPass ? 1 : 0; pu[15] = R.skyPass ? 1 : 0;
+    // Disparity views: focal length in pixels of the view times the baseline between the source and
+    // the shown eye (the IPD with lateral warping, half of it with center warping).
+    const tanY = Math.tan(this.view.fovY / 2), tanX = tanY * (this.width / this.height);
+    pf[16] = (this.width / 2 / tanX) * (this.view.warpMode === "center" ? this.view.ipd / 2 : this.view.ipd);
     this.device.queue.writeBuffer(this.metricsUniform, 0, new Uint32Array([0, 0, 0, 0]));
     this.device.queue.writeBuffer(this.displayUniform, 0, params);
     if (!this.displayBind) {
