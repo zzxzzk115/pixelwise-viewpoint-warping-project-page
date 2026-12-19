@@ -15,6 +15,7 @@ import { WarpDemo } from "./components/WarpDemo.tsx";
 import { PipelineExplainer } from "./components/PipelineExplainer.tsx";
 import { CenterWarpExplainer } from "./components/CenterWarpExplainer.tsx";
 import ResultsViewer from "./components/ResultsViewer.astro";
+import TrackViewer from "./components/TrackViewer.astro";
 import OpenReferences from "./components/OpenReferences.astro";
 
 import teaser from "./assets/media/teaser.jpg";
@@ -123,6 +124,12 @@ The baselines are our implementations, written for this comparison; none of them
 The images and scores come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main), which has been revised since publication ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); the version of the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026). Measured on an NVIDIA RTX 4080 SUPER; PSNR from the saved 8-bit images, SSIM and FLIP from the application. Hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods. Lateral warping uses source widening *s* = 0.35; center warping uses the reference renderer's defaults (a field-of-view scale of 1.05 on the tangents and a pull-back of 0.5), not the paper's per-headset *α*.
 
 </details>
+
+### Along a camera track
+
+The same comparison in motion: every frame of a camera track synthesized by each method and played against the directly rendered right eye, scored frame by frame. Drag across the video to move the divider; the chart and the table give the score of every frame and the means over the track. The adaptive grids of the mesh-based warp are included: they draw far fewer cells than the 1:1 grid, and with source widening their scores stay within 0.01 dB of it on both tracks. 2×2 depth splatting comes much closer to our method here than in the paper's table, because the main branch applies the source visibility test and the column search of the backward pass to the baselines as well ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher than ours.
+
+<TrackViewer />
 
 ## Citation
 

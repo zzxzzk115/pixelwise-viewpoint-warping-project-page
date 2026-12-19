@@ -1,0 +1,27 @@
+---
+// Camera-track comparison: the videos and per-frame scores written by scripts/build-tracks.py.
+// Resolves the videos to their built (content-hashed) URLs and hands them to the TrackViewer island.
+import data from "../assets/tracks/tracks.json";
+import { TrackViewer as Viewer, type Track } from "./TrackViewer.tsx";
+
+const files = import.meta.glob<string>("../assets/tracks/*.mp4", { eager: true, query: "?url", import: "default" });
+const video = (stem: string, region: "crop" | "full"): string => {
+  const url = files[`../assets/tracks/${stem}_${region}.mp4`];
+  if (!url) throw new Error(`Missing track video ${stem}_${region}.mp4; run scripts/build-tracks.py`);
+  return url;
+};
+const both = (stem: string) => ({ crop: video(stem, "crop"), full: video(stem, "full") });
+
+const tracks: Track[] = data.tracks.map((t) => ({
+  id: t.id,
+  label: t.label,
+  description: t.description,
+  frames: t.frames,
+  fps: t.fps,
+  settings: t.settings,
+  groundTruth: both(`${t.id}__ground_truth`),
+  methods: t.methods.map((m) => ({ key: m.key, name: m.name, mean: m.mean, series: m.series, videos: both(`${t.id}__${m.key}`) })),
+}));
+---
+
+<Viewer client:visible tracks={tracks} />

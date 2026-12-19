@@ -1,0 +1,439 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Caption, DividerHandle, Segmented, SideInfoBar, bar, card, divider, quietButton, selectClass, type Metric } from "./ui";
+
+// Camera-track comparison: the synthesized right eye of a method and the directly rendered right
+// eye, played side by side under a divider, with the scores of every frame and their means over
+// the track. Written by scripts/build-tracks.py from runs of the native renderer.
+type Region = "crop" | "full";
+type Videos = Record<Region, string>;
+type Mean = {
+  psnr_db: number;
+  ssim: number;
+  flip: number;
+  hole_percent: number;
+  region_percent: number;
+  region_psnr_db: number;
+  region_ssim: number;
+  flicker: number;
+  flicker_hole: number;
+  worst_psnr_db: number;
+};
+type SeriesKey = "psnr_db" | "flip" | "hole_percent" | "region_psnr_db";
+export type TrackMethod = { key: string; name: string; mean: Mean; series: Record<SeriesKey, number[]>; videos: Videos };
+export type Track = {
+  id: string;
+  label: string;
+  description: string;
+  frames: number;
+  fps: number;
+  settings: { width: number; height: number; fov_y_deg: number; eye_separation_m: number; source_widening: number };
+  groundTruth: Videos;
+  methods: TrackMethod[];
+};
+
+const REGIONS: { value: Region; label: string }[] = [
+  { value: "crop", label: "Detail crop" },
+  { value: "full", label: "Full frame" },
+];
+const SERIES: { value: SeriesKey; label: string; unit: string; decimals: number; better: "higher" | "lower" }[] = [
+  { value: "psnr_db", label: "PSNR", unit: " dB", decimals: 2, better: "higher" },
+  { value: "flip", label: "FLIP", unit: "", decimals: 4, better: "lower" },
+  { value: "hole_percent", label: "Own holes", unit: " %", decimals: 1, better: "lower" },
+  { value: "region_psnr_db", label: "Hole-region PSNR", unit: " dB", decimals: 2, better: "higher" },
+];
+const SPEEDS = [1, 0.25];
+
+// Short names for the buttons; the full name is the title and appears in the table.
+function shortName(key: string): string {
+  if (key === "ours") return "Ours";
+  if (key === "mesh") return "Mesh 1:1";
+  if (key === "splat2x2") return "2×2 splatting";
+  if (key === "iterative") return "Iterative";
+  const m = /^mesh_(adaptive|collinear)_(\d+)$/.exec(key);
+  if (m) return `${m[1] === "adaptive" ? "Depth-range" : "Collinear"} ≤1:${m[2]}`;
+  return key;
+}
+
+// The per-frame scores of all methods on one axis: the selected method in its colour, the others
+// in grey for reference, and the current frame as a cursor. A click or drag seeks.
+function SeriesChart({ track, selected, series, frame, onSeek }: { track: Track; selected: string; series: SeriesKey; frame: number; onSeek: (f: number) => void }) {
+  // Drawn at the width of its box, in CSS pixels, so that the labels keep their size on phones.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(800);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = 150;
+  const pad = { l: 44, r: 8, t: 8, b: 18 };
+  const s = SERIES.find((x) => x.value === series)!;
+  const all = track.methods.flatMap((m) => m.series[series]);
+  let lo = Math.min(...all);
+  let hi = Math.max(...all);
+  const span = hi - lo || 1;
+  lo -= span * 0.05;
+  hi += span * 0.05;
+  const x = (f: number) => pad.l + ((W - pad.l - pad.r) * f) / Math.max(1, track.frames - 1);
+  const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+  const path = (vals: number[]) => vals.map((v, f) => `${f ? "L" : "M"}${x(f).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
+  const sel = track.methods.find((m) => m.key === selected) ?? track.methods[0];
+  const [hover, setHover] = useState<number | null>(null);
+  const shown = hover ?? frame;
+  const frameAt = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    return Math.round(Math.min(1, Math.max(0, (px - pad.l) / (W - pad.l - pad.r))) * (track.frames - 1));
+  };
+  return (
+    <div ref={box} className="px-3 pt-2 pb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+        <span>
+          {s.label} per frame ({s.better} is better) · <span className="inline-block h-0.5 w-3 bg-sky-500 align-middle" /> {sel.name} ·{" "}
+          <span className="inline-block h-0.5 w-3 bg-zinc-300 align-middle dark:bg-zinc-600" /> other methods
+        </span>
+        <span className="whitespace-nowrap">
+          frame {shown} · <span className="font-medium text-zinc-900 dark:text-zinc-100">{sel.series[series][shown].toFixed(s.decimals)}{s.unit}</span>
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width={W}
+        height={H}
+        className="block h-auto max-w-full cursor-crosshair touch-none select-none"
+        role="img"
+        aria-label={`${s.label} of every frame along the track; the table below gives the means`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          onSeek(frameAt(e));
+        }}
+        onPointerMove={(e) => {
+          setHover(frameAt(e));
+          if (e.buttons & 1) onSeek(frameAt(e));
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-200 dark:stroke-zinc-800" strokeWidth={1} />
+            <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="fill-zinc-500 text-[10px] tabular-nums dark:fill-zinc-400">
+              {t.toFixed(s.decimals === 4 ? 3 : 1)}
+            </text>
+          </g>
+        ))}
+        <text x={pad.l} y={H - 4} className="fill-zinc-500 text-[10px] dark:fill-zinc-400">0 s</text>
+        <text x={W - pad.r} y={H - 4} textAnchor="end" className="fill-zinc-500 text-[10px] dark:fill-zinc-400">
+          {((track.frames - 1) / track.fps).toFixed(0)} s
+        </text>
+        {track.methods
+          .filter((m) => m.key !== sel.key)
+          .map((m) => (
+            <path key={m.key} d={path(m.series[series])} fill="none" className="stroke-zinc-300 dark:stroke-zinc-700" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+          ))}
+        <path d={path(sel.series[series])} fill="none" className="stroke-sky-500" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="stroke-zinc-400 dark:stroke-zinc-500" strokeDasharray="3 3" strokeWidth={1} />}
+        <line x1={x(frame)} x2={x(frame)} y1={pad.t} y2={H - pad.b} className="stroke-zinc-900 dark:stroke-zinc-100" strokeWidth={1.5} />
+        <circle cx={x(shown)} cy={y(sel.series[series][shown])} r={4} className="fill-sky-500 stroke-white dark:stroke-zinc-900" strokeWidth={2} />
+      </svg>
+    </div>
+  );
+}
+
+// The means over the track of every method. A row selects its method.
+function MeanTable({ methods, selected, onSelect }: { methods: TrackMethod[]; selected: string; onSelect: (k: string) => void }) {
+  const th = "px-3 py-2 text-[11px] font-semibold tracking-wider whitespace-nowrap text-zinc-500 uppercase dark:text-zinc-400";
+  const td = "px-3 py-1.5 whitespace-nowrap tabular-nums";
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead className="bg-zinc-50 dark:bg-zinc-900">
+          <tr>
+            <th className={`${th} text-left`}>Method</th>
+            <th className={`${th} text-right`} title="Mean over the frames of the track">PSNR (dB) ↑</th>
+            <th className={`${th} text-right`} title="Lowest PSNR of any frame of the track">Worst frame (dB) ↑</th>
+            <th className={`${th} text-right`}>SSIM ↑</th>
+            <th className={`${th} text-right`}>FLIP ↓</th>
+            <th className={`${th} text-right`} title="The method's own holes before inpainting, share of the frame">Own holes</th>
+            <th className={`${th} text-right`} title="PSNR on the hole region">Hole-region PSNR (dB) ↑</th>
+            <th className={`${th} text-right`} title="SSIM on the hole region">Hole-region SSIM ↑</th>
+            <th className={`${th} text-right`} title="Frame-to-frame change of the synthesized view that the directly rendered view does not show, mean absolute difference in 1/1000 of the colour range">Flicker ↓</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          {methods.map((m) => (
+            <tr key={m.key} onClick={() => onSelect(m.key)} className={`cursor-pointer ${m.key === selected ? "bg-zinc-50 dark:bg-zinc-900/60" : "hover:bg-zinc-50/60 dark:hover:bg-zinc-900/40"}`}>
+              <td className={`${td} text-zinc-900 dark:text-zinc-100`}>{m.name}</td>
+              <td className={`${td} text-right`}>{m.mean.psnr_db.toFixed(2)}</td>
+              <td className={`${td} text-right`}>{m.mean.worst_psnr_db.toFixed(2)}</td>
+              <td className={`${td} text-right`}>{m.mean.ssim.toFixed(4)}</td>
+              <td className={`${td} text-right`}>{m.mean.flip.toFixed(4)}</td>
+              <td className={`${td} text-right`}>{m.mean.hole_percent.toFixed(1)} %</td>
+              <td className={`${td} text-right`}>{m.mean.region_psnr_db.toFixed(2)}</td>
+              <td className={`${td} text-right`}>{m.mean.region_ssim.toFixed(4)}</td>
+              <td className={`${td} text-right`}>{(1000 * m.mean.flicker).toFixed(3)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function TrackViewer({ tracks }: { tracks: Track[] }) {
+  const [trackId, setTrackId] = useState(tracks[0].id);
+  const [methodKey, setMethodKey] = useState(tracks[0].methods[0].key);
+  const [region, setRegion] = useState<Region>("crop");
+  const [series, setSeries] = useState<SeriesKey>("psnr_db");
+  const [speed, setSpeed] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [frame, setFrame] = useState(0);
+  const [split, setSplit] = useState(0.5);
+  const [ready, setReady] = useState(false);
+  // Download progress of the two videos (the smaller of their buffered shares) and whether either
+  // cannot play at the current time yet.
+  const [load, setLoad] = useState({ fraction: 0, waiting: true });
+  const methodVideo = useRef<HTMLVideoElement>(null);
+  const truthVideo = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const resumeAt = useRef(0); // the time to keep when the sources change
+
+  const track = tracks.find((t) => t.id === trackId) ?? tracks[0];
+  const method = track.methods.find((m) => m.key === methodKey) ?? track.methods[0];
+  const s = track.settings;
+  const at = Math.min(frame, track.frames - 1);
+  // The time of the middle of a frame, so that seeking shows that frame and not its neighbour.
+  const timeOf = (f: number) => (f + 0.5) / track.fps;
+
+  // The share of a video's duration that has been downloaded.
+function bufferedShare(v: HTMLVideoElement | null): number {
+  if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < v.buffered.length; i++) sum += v.buffered.end(i) - v.buffered.start(i);
+  return Math.min(1, sum / v.duration);
+}
+
+// The ground truth leads; the method's video follows it, and the frame shown is derived from it.
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      const lead = truthVideo.current;
+      const follow = methodVideo.current;
+      if (lead && follow) {
+        if (Math.abs(follow.currentTime - lead.currentTime) > 0.5 / track.fps) follow.currentTime = lead.currentTime;
+        setFrame(Math.min(track.frames - 1, Math.floor(lead.currentTime * track.fps)));
+        // HAVE_FUTURE_DATA: the video can play on from the current time.
+        const fraction = Math.round(100 * Math.min(bufferedShare(lead), bufferedShare(follow))) / 100;
+        const waiting = lead.readyState < 3 || follow.readyState < 3;
+        setLoad((l) => (l.fraction === fraction && l.waiting === waiting ? l : { fraction, waiting }));
+        // Read from the elements rather than set by their events: a cached video can report its
+        // metadata before an effect of the new sources would have reset the flag.
+        setReady(lead.readyState >= 1 && follow.readyState >= 1);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [track]);
+
+  // New sources: keep the time (same track) or start over (other track), and the play state.
+  const onLoaded = () => {
+    const lead = truthVideo.current;
+    const follow = methodVideo.current;
+    if (!lead || !follow || lead.readyState < 1 || follow.readyState < 1) return;
+    lead.currentTime = follow.currentTime = resumeAt.current;
+    lead.playbackRate = follow.playbackRate = speed;
+    if (playing) void Promise.all([lead.play(), follow.play()]).catch(() => setPlaying(false));
+  };
+
+  const seek = (f: number) => {
+    const t = timeOf(Math.max(0, Math.min(track.frames - 1, f)));
+    resumeAt.current = t;
+    for (const v of [truthVideo.current, methodVideo.current]) if (v) v.currentTime = t;
+    setFrame(Math.floor(t * track.fps));
+  };
+  const toggle = () => {
+    const vs = [truthVideo.current, methodVideo.current].filter((v): v is HTMLVideoElement => !!v);
+    if (playing) {
+      vs.forEach((v) => v.pause());
+      setPlaying(false);
+    } else {
+      if (vs[0] && vs[0].ended) seek(0);
+      void Promise.all(vs.map((v) => v.play())).then(() => setPlaying(true), () => setPlaying(false));
+    }
+  };
+  const chooseSpeed = (v: number) => {
+    setSpeed(v);
+    for (const el of [truthVideo.current, methodVideo.current]) if (el) el.playbackRate = v;
+  };
+  const chooseTrack = (id: string) => {
+    resumeAt.current = 0;
+    setFrame(0);
+    setTrackId(id);
+  };
+  const chooseMethod = (key: string) => {
+    resumeAt.current = truthVideo.current?.currentTime ?? 0;
+    setMethodKey(key);
+  };
+  const chooseRegion = (r: Region) => {
+    resumeAt.current = truthVideo.current?.currentTime ?? 0;
+    setRegion(r);
+  };
+
+  // Pause when the viewer leaves the screen, so that two videos do not decode out of sight.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) {
+        truthVideo.current?.pause();
+        methodVideo.current?.pause();
+        setPlaying(false);
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const dragSplit = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setSplit(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+  };
+
+  const frameMetrics: Metric[][] = [
+    [
+      { label: "PSNR", value: `${method.series.psnr_db[at].toFixed(2)} dB` },
+      { label: "FLIP", value: method.series.flip[at].toFixed(4) },
+      { label: "Own holes", value: `${method.series.hole_percent[at].toFixed(1)} %` },
+    ],
+    [
+      { label: "Track mean PSNR", value: `${method.mean.psnr_db.toFixed(2)} dB` },
+      { label: "FLIP", value: method.mean.flip.toFixed(4) },
+    ],
+  ];
+  const aspect = region === "crop" ? "1 / 1" : `${s.width} / ${s.height}`;
+
+  return (
+    <div className={`${card} my-6`}>
+      <div className={`${bar} border-b ${divider}`}>
+        <label className="flex min-w-0 items-center gap-2">
+          <Caption>Track</Caption>
+          <select className={`${selectClass} min-w-0`} value={track.id} onChange={(e) => chooseTrack(e.target.value)}>
+            {tracks.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </label>
+        <span className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+          {s.width} × {s.height} per eye · vertical FOV {s.fov_y_deg}° · IPD {Math.round(s.eye_separation_m * 1000)} mm · lateral, <i>s</i> {s.source_widening} · {track.frames} frames at {track.fps} fps
+        </span>
+        <Segmented className="ml-auto" label="Framing" value={region} onChange={chooseRegion} options={REGIONS} />
+      </div>
+      <div className={`${bar} border-b ${divider}`}>
+        <Caption>Method</Caption>
+        <Segmented
+          className="hidden min-w-0 sm:block"
+          label="Method"
+          value={method.key}
+          onChange={chooseMethod}
+          options={track.methods.map((m) => ({ value: m.key, label: shortName(m.key), title: m.name }))}
+        />
+        <select className={`${selectClass} min-w-0 flex-1 sm:hidden`} value={method.key} onChange={(e) => chooseMethod(e.target.value)} aria-label="Method">
+          {track.methods.map((m) => <option key={m.key} value={m.key}>{shortName(m.key)}</option>)}
+        </select>
+      </div>
+
+      <SideInfoBar
+        left={{ title: method.name, subtitle: `Frame ${at} of ${track.frames - 1}`, metrics: frameMetrics }}
+        right={{ title: "Ground truth", subtitle: "The right eye, rendered directly" }}
+        reserveRows={2}
+      />
+      <div
+        ref={stage}
+        className="relative w-full cursor-ew-resize touch-none overflow-hidden bg-zinc-950 select-none"
+        style={{ aspectRatio: aspect }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragSplit(e);
+        }}
+        onPointerMove={(e) => e.buttons & 1 && dragSplit(e)}
+      >
+        <video
+          ref={truthVideo}
+          key={`gt-${track.id}-${region}`}
+          src={track.groundTruth[region]}
+          className="absolute inset-0 h-full w-full object-contain"
+          muted
+          playsInline
+          preload="auto"
+          onLoadedMetadata={onLoaded}
+          onEnded={() => setPlaying(false)}
+        />
+        <video
+          ref={methodVideo}
+          key={`m-${track.id}-${method.key}-${region}`}
+          src={method.videos[region]}
+          className="absolute inset-0 h-full w-full object-contain"
+          style={{ clipPath: `inset(0 ${100 - split * 100}% 0 0)` }}
+          muted
+          playsInline
+          preload="auto"
+          onLoadedMetadata={onLoaded}
+        />
+        <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/90 shadow-[0_0_4px_rgba(0,0,0,0.4)]" style={{ left: `${split * 100}%` }} />
+        <DividerHandle position={split} />
+        {(!ready || load.waiting) && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 text-zinc-100">
+            <span className="text-xs">Loading video… {Math.round(load.fraction * 100)} %</span>
+            <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${Math.round(load.fraction * 100)}%` }} />
+            </div>
+          </div>
+        )}
+        {load.fraction < 1 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/10" aria-hidden>
+            <div className="h-full bg-sky-500/80 transition-[width]" style={{ width: `${Math.round(load.fraction * 100)}%` }} />
+          </div>
+        )}
+      </div>
+
+      <div className={`${bar} border-t border-b ${divider}`}>
+        <button type="button" className={quietButton} onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={!ready}>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">{playing ? <path d="M7 5h4v14H7zM13 5h4v14h-4z" /> : <path d="M8 5v14l11-7z" />}</svg>
+          {playing ? "Pause" : "Play"}
+        </button>
+        <button type="button" className={quietButton} onClick={() => seek(at - 1)} aria-label="Previous frame" title="Previous frame">‹</button>
+        <input
+          type="range"
+          className="min-w-24 flex-1 accent-sky-500"
+          min={0}
+          max={track.frames - 1}
+          value={at}
+          onChange={(e) => seek(Number(e.target.value))}
+          aria-label="Frame"
+        />
+        <button type="button" className={quietButton} onClick={() => seek(at + 1)} aria-label="Next frame" title="Next frame">›</button>
+        <span className="w-20 text-right text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">{(at / track.fps).toFixed(2)} s</span>
+        <Segmented label="Speed" value={String(speed)} onChange={(v) => chooseSpeed(Number(v))} options={SPEEDS.map((v) => ({ value: String(v), label: `${v}×`, title: v === 1 ? "Real time" : "Slow motion" }))} />
+      </div>
+
+      <div className={`${bar} border-b pb-0 ${divider}`}>
+        <Caption>Per frame</Caption>
+        <Segmented label="Score per frame" value={series} onChange={setSeries} options={SERIES.map((x) => ({ value: x.value, label: x.label }))} />
+      </div>
+      <SeriesChart track={track} selected={method.key} series={series} frame={at} onSeek={seek} />
+      <p className="px-3 pb-2 text-[11px] text-zinc-500 dark:text-zinc-400">{track.description}</p>
+
+      <div className={`border-t ${divider}`}>
+        <MeanTable methods={track.methods} selected={method.key} onSelect={chooseMethod} />
+        <p className="px-3 py-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+          Means over the {track.frames} frames of the track, each score taken per frame and then averaged. PSNR, SSIM and FLIP: over the full image.
+          Hole-region PSNR and SSIM: as in the paper, over the union of the pre-inpainting hole masks of Mesh-based warping, 2×2 depth splatting,
+          Iterative depth and Ours, taken anew in every frame ({track.methods[0].mean.region_percent.toFixed(1)} % of the frame on average), the same
+          pixels for every method. Own holes: each method's own holes before inpainting. Flicker: the frame-to-frame change of the synthesized view that the directly rendered view does not show,
+          in thousandths of the colour range.
+        </p>
+      </div>
+    </div>
+  );
+}
