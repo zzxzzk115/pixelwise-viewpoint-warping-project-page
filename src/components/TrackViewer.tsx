@@ -5,6 +5,65 @@ import { Caption, DividerHandle, Segmented, SideInfoBar, bar, card, divider, qui
 // eye, played side by side under a divider, with the scores of every frame and their means over
 // the track. Written by scripts/build-tracks.py from runs of the native renderer.
 type Region = "crop" | "full";
+
+// Videos are downloaded whole with fetch, so that the download can be shown in bytes and the
+// video then plays and seeks from memory. The last few are kept as object URLs, so that switching
+// back does not download them again; older ones are released to spare the memory of phones.
+const KEEP = 6;
+const downloaded = new Map<string, string>(); // video URL -> object URL, in order of use
+function remember(url: string, objectUrl: string) {
+  downloaded.delete(url);
+  downloaded.set(url, objectUrl);
+  while (downloaded.size > KEEP) {
+    const [oldest, old] = downloaded.entries().next().value as [string, string];
+    downloaded.delete(oldest);
+    URL.revokeObjectURL(old);
+  }
+}
+type Download = { url: string; src: string | null; loaded: number; total: number; cached: boolean };
+function useDownload(url: string): Download {
+  const [state, setState] = useState<Download>(() => ({ url, src: downloaded.get(url) ?? null, loaded: 0, total: 0, cached: downloaded.has(url) }));
+  useEffect(() => {
+    const kept = downloaded.get(url);
+    if (kept) {
+      remember(url, kept);
+      setState({ url, src: kept, loaded: 0, total: 0, cached: true });
+      return;
+    }
+    setState({ url, src: null, loaded: 0, total: 0, cached: false });
+    const abort = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(url, { signal: abort.signal });
+        if (!response.ok || !response.body) throw new Error(`${response.status}`);
+        const total = Number(response.headers.get("content-length")) || 0;
+        const reader = response.body.getReader();
+        const parts: BlobPart[] = [];
+        let loaded = 0;
+        let shown = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value as Uint8Array<ArrayBuffer>);
+          loaded += value.length;
+          if (performance.now() - shown > 100) {
+            shown = performance.now();
+            setState({ url, src: null, loaded, total, cached: false });
+          }
+        }
+        const objectUrl = URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
+        remember(url, objectUrl);
+        setState({ url, src: objectUrl, loaded, total: total || loaded, cached: false });
+      } catch {
+        // Aborted by a newer source, or the download failed: then let the video stream itself.
+        if (!abort.signal.aborted) setState({ url, src: url, loaded: 0, total: 0, cached: false });
+      }
+    })();
+    return () => abort.abort();
+  }, [url]);
+  // Until the effect has run for a new URL, the state still describes the previous one.
+  return state.url === url ? state : { url, src: downloaded.get(url) ?? null, loaded: 0, total: 0, cached: downloaded.has(url) };
+}
 type Videos = Record<Region, string>;
 type Mean = {
   psnr_db: number;
@@ -192,9 +251,8 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
   const [frame, setFrame] = useState(0);
   const [split, setSplit] = useState(0.5);
   const [ready, setReady] = useState(false);
-  // Download progress of the two videos (the smaller of their buffered shares) and whether either
-  // cannot play at the current time yet.
-  const [load, setLoad] = useState({ fraction: 0, waiting: true });
+  // Whether either video cannot play at the current time yet.
+  const [waiting, setWaiting] = useState(true);
   const methodVideo = useRef<HTMLVideoElement>(null);
   const truthVideo = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -207,15 +265,26 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
   // The time of the middle of a frame, so that seeking shows that frame and not its neighbour.
   const timeOf = (f: number) => (f + 0.5) / track.fps;
 
-  // The share of a video's duration that has been downloaded.
-function bufferedShare(v: HTMLVideoElement | null): number {
-  if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return 0;
-  let sum = 0;
-  for (let i = 0; i < v.buffered.length; i++) sum += v.buffered.end(i) - v.buffered.start(i);
-  return Math.min(1, sum / v.duration);
-}
+  const truthDownload = useDownload(track.groundTruth[region]);
+  const methodDownload = useDownload(method.videos[region]);
+  // Progress over the videos that are being downloaded, in bytes; null while a size is unknown.
+  const fetching = [truthDownload, methodDownload].filter((d) => !d.cached);
+  const downloading = fetching.some((d) => d.src === null);
+  const sizesKnown = fetching.every((d) => d.total > 0);
+  const progress = sizesKnown ? fetching.reduce((a, d) => a + d.loaded, 0) / fetching.reduce((a, d) => a + d.total, 0) : null;
+  const megabytes = fetching.reduce((a, d) => a + d.loaded, 0) / 1e6;
+  // While a new video downloads, the other one holds still; playback resumes when both have
+  // loaded (onLoaded), from the time kept in resumeAt.
+  useEffect(() => {
+    if (!downloading) return;
+    const lead = truthVideo.current;
+    if (lead && !lead.paused) {
+      resumeAt.current = lead.currentTime;
+      lead.pause();
+    }
+  }, [downloading]);
 
-// The ground truth leads; the method's video follows it, and the frame shown is derived from it.
+  // The ground truth leads; the method's video follows it, and the frame shown is derived from it.
   useEffect(() => {
     let id = 0;
     const tick = () => {
@@ -225,9 +294,7 @@ function bufferedShare(v: HTMLVideoElement | null): number {
         if (Math.abs(follow.currentTime - lead.currentTime) > 0.5 / track.fps) follow.currentTime = lead.currentTime;
         setFrame(Math.min(track.frames - 1, Math.floor(lead.currentTime * track.fps)));
         // HAVE_FUTURE_DATA: the video can play on from the current time.
-        const fraction = Math.round(100 * Math.min(bufferedShare(lead), bufferedShare(follow))) / 100;
-        const waiting = lead.readyState < 3 || follow.readyState < 3;
-        setLoad((l) => (l.fraction === fraction && l.waiting === waiting ? l : { fraction, waiting }));
+        setWaiting(lead.readyState < 3 || follow.readyState < 3);
         // Read from the elements rather than set by their events: a cached video can report its
         // metadata before an effect of the new sources would have reset the flag.
         setReady(lead.readyState >= 1 && follow.readyState >= 1);
@@ -361,7 +428,7 @@ function bufferedShare(v: HTMLVideoElement | null): number {
         <video
           ref={truthVideo}
           key={`gt-${track.id}-${region}`}
-          src={track.groundTruth[region]}
+          src={truthDownload.src ?? undefined}
           className="absolute inset-0 h-full w-full object-contain"
           muted
           playsInline
@@ -372,7 +439,7 @@ function bufferedShare(v: HTMLVideoElement | null): number {
         <video
           ref={methodVideo}
           key={`m-${track.id}-${method.key}-${region}`}
-          src={method.videos[region]}
+          src={methodDownload.src ?? undefined}
           className="absolute inset-0 h-full w-full object-contain"
           style={{ clipPath: `inset(0 ${100 - split * 100}% 0 0)` }}
           muted
@@ -382,17 +449,16 @@ function bufferedShare(v: HTMLVideoElement | null): number {
         />
         <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/90 shadow-[0_0_4px_rgba(0,0,0,0.4)]" style={{ left: `${split * 100}%` }} />
         <DividerHandle position={split} />
-        {(!ready || load.waiting) && (
+        {(downloading || !ready || waiting) && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 text-zinc-100">
-            <span className="text-xs">Loading video… {Math.round(load.fraction * 100)} %</span>
-            <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-white transition-[width]" style={{ width: `${Math.round(load.fraction * 100)}%` }} />
-            </div>
-          </div>
-        )}
-        {load.fraction < 1 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/10" aria-hidden>
-            <div className="h-full bg-sky-500/80 transition-[width]" style={{ width: `${Math.round(load.fraction * 100)}%` }} />
+            <span className="text-xs tabular-nums">
+              {downloading ? (progress !== null ? `Loading video… ${Math.floor(progress * 100)} %` : `Loading video… ${megabytes.toFixed(1)} MB`) : "Loading video…"}
+            </span>
+            {downloading && progress !== null && (
+              <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
+                <div className="h-full rounded-full bg-white" style={{ width: `${Math.floor(progress * 100)}%` }} />
+              </div>
+            )}
           </div>
         )}
       </div>
