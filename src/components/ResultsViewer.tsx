@@ -83,17 +83,16 @@ function metricsOf(method: Method, pixels: number): Metric[][] {
       { label: "FLIP", value: s.flip.toFixed(4) },
     ],
     [
-      { label: "Holes", value: `${((100 * s.hole_px) / pixels).toFixed(1)} %` },
-      { label: "Region PSNR", value: `${s.hole_psnr_db.toFixed(2)} dB` },
-      { label: "Region SSIM", value: s.hole_ssim.toFixed(4) },
-      { label: "Region FLIP", value: s.hole_flip.toFixed(4) },
+      { label: "Own holes", value: `${((100 * s.hole_px) / pixels).toFixed(1)} %` },
+      { label: "Hole-region PSNR", value: `${s.hole_psnr_db.toFixed(2)} dB` },
+      { label: "Hole-region SSIM", value: s.hole_ssim.toFixed(4) },
     ],
   ];
 }
 
 // The views in two groups with the short labels used inside a group; keys of results.json.
 const VIEW_GROUPS = [
-  { caption: "Image", views: [{ key: "result", short: "After inpainting" }, { key: "warped", short: "Before inpainting" }, { key: "warped_holes", short: "Holes" }, { key: "flip_error", short: "FLIP error" }, { key: "hole_region", short: "Scored region" }] },
+  { caption: "Image", views: [{ key: "result", short: "After inpainting" }, { key: "warped", short: "Before inpainting" }, { key: "warped_holes", short: "Holes" }, { key: "flip_error", short: "FLIP error" }, { key: "hole_region", short: "Hole region" }] },
   { caption: "Depth", views: [{ key: "forward_depth", short: "Forward" }, { key: "filled_depth", short: "Filled" }, { key: "corrected_depth", short: "Corrected" }] },
 ];
 
@@ -122,9 +121,9 @@ function ScoreTable({ methods, pixels, selected, region }: { methods: Method[]; 
             <th className={`${th} text-right`}>PSNR (dB) ↑</th>
             <th className={`${th} text-right`}>SSIM ↑</th>
             <th className={`${th} text-right`}>FLIP ↓</th>
-            <th className={`${th} text-right`} title="The method's own holes before inpainting, share of the frame">Holes</th>
-            <th className={`${th} text-right`} title="PSNR on the scored hole region">Region PSNR ↑</th>
-            <th className={`${th} text-right`} title="FLIP on the scored hole region">Region FLIP ↓</th>
+            <th className={`${th} text-right`} title="The method's own holes before inpainting, share of the frame">Own holes</th>
+            <th className={`${th} text-right`} title="PSNR on the hole region">Hole-region PSNR (dB) ↑</th>
+            <th className={`${th} text-right`} title="SSIM on the hole region">Hole-region SSIM ↑</th>
             <th className={`${th} text-right`}>Grid cells</th>
           </tr>
         </thead>
@@ -137,16 +136,17 @@ function ScoreTable({ methods, pixels, selected, region }: { methods: Method[]; 
               <td className={`${td} text-right`}>{m.scores.flip.toFixed(4)}</td>
               <td className={`${td} text-right`}>{((100 * m.scores.hole_px) / pixels).toFixed(1)} %</td>
               <td className={`${td} text-right`}>{m.scores.hole_psnr_db.toFixed(2)}</td>
-              <td className={`${td} text-right`}>{m.scores.hole_flip.toFixed(4)}</td>
+              <td className={`${td} text-right`}>{m.scores.hole_ssim.toFixed(4)}</td>
               <td className={`${td} text-right`}>{m.scores.grid_cells_percent !== undefined ? `${m.scores.grid_cells_percent.toFixed(2)} %` : "–"}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="px-3 py-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-        Holes: each method's own holes before inpainting. Region PSNR and FLIP: on the scored hole region,
-        the union of the holes of {region.methods.map((k) => methods.find((m) => m.key === k)?.name.replace(/\s*\(.*\)$/, "") ?? k).join(", ")}{" "}
-        ({((100 * region.px) / pixels).toFixed(1)} % of the frame), the same pixels for every method.
+        PSNR, SSIM and FLIP: over the full image. Hole-region PSNR and SSIM: as in the paper, over the union of the
+        pre-inpainting hole masks of {region.methods.map((k) => methods.find((m) => m.key === k)?.name.replace(/\s*\(.*\)$/, "") ?? k).join(", ")}{" "}
+        ({((100 * region.px) / pixels).toFixed(1)} % of the frame), the same pixels for every method. Own holes: each
+        method's own holes before inpainting.
       </p>
     </div>
   );
@@ -220,7 +220,7 @@ export function ResultsViewer({ viewpoints, views }: { viewpoints: Viewpoint[]; 
             ? <>center view {center.settings.centerWidth} × {center.settings.centerHeight}, <i>α</i> {center.settings.alpha}, pull-back {center.settings.zOffset}</>
             : <>source widening <i>s</i> {s.widening}</>}
         </span>
-        <Segmented className="ml-auto" label="Region" value={region} onChange={setRegion} options={REGIONS.map((r) => ({ value: r.key, label: r.label }))} />
+        <Segmented className="ml-auto" label="Framing" value={region} onChange={setRegion} options={REGIONS.map((r) => ({ value: r.key, label: r.label }))} />
       </div>
       {/* Lateral warping synthesizes the right eye from the rendered left eye; center warping
           synthesizes either eye from a wider center view. */}
