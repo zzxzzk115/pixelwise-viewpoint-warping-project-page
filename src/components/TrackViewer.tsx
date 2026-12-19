@@ -42,7 +42,9 @@ function useDownload(url: string): Download {
           const range = /bytes (\d+)-(\d+)\/(\d+)/.exec(response.headers.get("content-range") ?? "");
           if (!range || Number(range[1]) !== 0 || Number(range[2]) + 1 !== Number(range[3])) throw new Error("partial");
         }
-        const total = Number(response.headers.get("content-length")) || 0;
+        // total: 0 until the headers arrive, -1 when they give no length.
+        const total = Number(response.headers.get("content-length")) || -1;
+        setState({ url, src: null, loaded: 0, total, cached: false });
         const reader = response.body.getReader();
         const parts: BlobPart[] = [];
         let loaded = 0;
@@ -59,7 +61,7 @@ function useDownload(url: string): Download {
         }
         const objectUrl = URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
         remember(url, objectUrl);
-        setState({ url, src: objectUrl, loaded, total: total || loaded, cached: false });
+        setState({ url, src: objectUrl, loaded, total: total > 0 ? total : loaded, cached: false });
       } catch {
         // Aborted by a newer source, or the download failed: then let the video stream itself.
         if (!abort.signal.aborted) setState({ url, src: url, loaded: 0, total: 0, cached: false });
@@ -276,7 +278,9 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
   // Progress over the videos that are being downloaded, in bytes; null while a size is unknown.
   const fetching = [truthDownload, methodDownload].filter((d) => !d.cached);
   const downloading = fetching.some((d) => d.src === null);
+  // A percentage once every size is known; downloaded megabytes when a server gives no size.
   const sizesKnown = fetching.every((d) => d.total > 0);
+  const noSize = fetching.some((d) => d.total < 0);
   const progress = sizesKnown ? fetching.reduce((a, d) => a + d.loaded, 0) / fetching.reduce((a, d) => a + d.total, 0) : null;
   const megabytes = fetching.reduce((a, d) => a + d.loaded, 0) / 1e6;
   // While a new video downloads, the other one holds still; playback resumes when both have
@@ -458,7 +462,11 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
         {(downloading || !ready || waiting) && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 text-zinc-100">
             <span className="text-xs tabular-nums">
-              {downloading ? (progress !== null ? `Loading video… ${Math.floor(progress * 100)} %` : `Loading video… ${megabytes.toFixed(1)} MB`) : "Loading video…"}
+              {downloading && progress !== null
+                ? `Loading video… ${Math.floor(progress * 100)} %`
+                : downloading && noSize
+                  ? `Loading video… ${megabytes.toFixed(1)} MB`
+                  : "Loading video…"}
             </span>
             {downloading && progress !== null && (
               <div className="h-1 w-1/3 overflow-hidden rounded-full bg-white/20">
