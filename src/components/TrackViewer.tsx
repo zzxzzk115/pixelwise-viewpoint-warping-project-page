@@ -36,6 +36,12 @@ function useDownload(url: string): Download {
       try {
         const response = await fetch(url, { signal: abort.signal });
         if (!response.ok || !response.body) throw new Error(`${response.status}`);
+        // The HTTP cache can answer with 206 when the file was cached by range requests; only a
+        // range that covers the whole file will do.
+        if (response.status === 206) {
+          const range = /bytes (\d+)-(\d+)\/(\d+)/.exec(response.headers.get("content-range") ?? "");
+          if (!range || Number(range[1]) !== 0 || Number(range[2]) + 1 !== Number(range[3])) throw new Error("partial");
+        }
         const total = Number(response.headers.get("content-length")) || 0;
         const reader = response.body.getReader();
         const parts: BlobPart[] = [];
