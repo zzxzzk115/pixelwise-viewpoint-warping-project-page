@@ -20,4 +20,8 @@ const { src: image, alt, priority = false, invertInDarkMode = false } = Astro.pr
   fallbackFormat={image.format === "webp" ? "webp" : undefined}
   priority={priority}
   fit="contain"
+  data-zoomable
+  tabindex="0"
+  role="button"
+  aria-label={`${alt} (open full size)`}
 />

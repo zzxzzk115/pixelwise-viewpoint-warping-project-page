@@ -139,11 +139,11 @@ A 2 × 2 footprint closes most one-pixel gaps before the backward pass, which is
 
 <figure>
   <div class="grid gap-4 sm:grid-cols-2 [&_img]:rounded-xl [&_img]:ring-1 [&_img]:ring-zinc-200 dark:[&_img]:ring-zinc-800 **:my-0">
-    <div>
+    <div data-zoom-title="Ours: 12.2 M updates, mean 1.05, max 12">
       <p class="mb-2! text-center text-sm">Ours: 12.2 M updates, mean 1.05, max 12</p>
       <Picture src={writeCountsOurs} alt="Atomic-minimum updates per pixel for our method: one almost everywhere" />
     </div>
-    <div>
+    <div data-zoom-title="2×2 depth splatting: 48.8 M updates, mean 4.09, max 31">
       <p class="mb-2! text-center text-sm">2×2 depth splatting: 48.8 M updates, mean 4.09, max 31</p>
       <Picture src={writeCountsSplat} alt="Atomic-minimum updates per pixel for 2x2 depth splatting: four almost everywhere" />
     </div>

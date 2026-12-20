@@ -3,6 +3,7 @@ import { Font } from "astro:assets";
 
 import Table from "../components/Table.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
+import ImageViewer from "../components/ImageViewer.astro";
 
 import "../styles/global.css";
 
@@ -83,5 +84,6 @@ const imageUrl = thumbnail ? new URL(prefix + thumbnail, Astro.site).href : unde
         >
       </p>
     </footer>
+    <ImageViewer />
   </body>
 </html>
