@@ -51,6 +51,9 @@
     font-size: 0.875rem;
     line-height: 1.4;
     overscroll-behavior: contain;
+    /* No page pinch or double-tap zoom anywhere in the viewer; the caption still scrolls. */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .iv:focus {
     outline: none;
@@ -174,6 +177,7 @@
     background: linear-gradient(rgb(9 9 11 / 0), rgb(9 9 11 / 0.8) 1.5rem);
     color: rgb(212 212 216);
     text-align: center;
+    touch-action: pan-y;
     transition: opacity 0.15s;
   }
   .iv-title {
@@ -338,11 +342,23 @@
     (byKey ? (root.querySelector('[data-act="close"]') as HTMLButtonElement) : root).focus({ preventScroll: true });
   }
 
+  // If the page was zoomed after all (a pinch WebKit took before the viewer could stop it), a
+  // viewport that may not zoom past 1 for a moment brings it back to its normal size.
+  const viewportMeta = document.querySelector('meta[name="viewport"]') as HTMLMetaElement | null;
+  function resetPageZoom() {
+    const vv = window.visualViewport;
+    if (!viewportMeta || !vv || vv.scale < 1.01) return;
+    const content = viewportMeta.content;
+    viewportMeta.content = `${content}, maximum-scale=1`;
+    setTimeout(() => (viewportMeta.content = content), 300);
+  }
+
   function close() {
     root.hidden = true;
     document.documentElement.style.overflow = "";
     view.removeAttribute("src");
     stage.style.opacity = "";
+    resetPageZoom();
     opener?.focus({ preventScroll: true });
   }
 
@@ -500,6 +516,27 @@
       setTimeout(() => { if (lastTap.t === t) close(); }, 300);
     }
   }
+  // WebKit zooms the page on a pinch and a double tap even under touch-action: none. Its gesture
+  // events, a two-finger touchmove and a second tap's touchend, cancelled, keep both to the
+  // viewer's own zoom; the pointer events above still arrive.
+  for (const type of ["gesturestart", "gesturechange", "gestureend"]) root.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  root.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches.length > 1 || !(e.target as Element).closest?.(".iv-caption")) e.preventDefault();
+    },
+    { passive: false },
+  );
+  let lastTouchEnd = 0;
+  stage.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.timeStamp - lastTouchEnd < 350) e.preventDefault();
+      lastTouchEnd = e.timeStamp;
+    },
+    { passive: false },
+  );
+
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);
   stage.addEventListener("dblclick", (e) => e.preventDefault());
