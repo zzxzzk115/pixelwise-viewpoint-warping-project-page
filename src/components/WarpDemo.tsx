@@ -134,7 +134,7 @@ const VIEW_LEGENDS: Partial<Record<SideConfig["stage"], string>> = {
   disparity: "How far each pixel moves between the source and this eye: dark 0 px, bright 96 px or more. Near objects move more; where the disparity jumps, a disocclusion opens.",
   holetypes: "Yellow: cracks closed by the depth filling. Magenta: disocclusions with a depth guide. Blue: holes guided to the sky. Red: holes without a guide. Gray: reconstructed pixels.",
   grid: "The warped triangle grid: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and give the inpainting its depth guide. Edges show where cells are a few pixels across.",
-  writecount: "Depth updates (atomic minimums) the forward projection issued to each pixel, in the colors of the paper's supplementary figure; 0 is a hole. Our method issues one update per source pixel, 2×2 splatting up to four.",
+  writecount: "Atomic-minimum updates per target pixel in the forward projection, colored as in the supplementary material; 0 is a hole. Ours: one per source pixel; 2×2 splatting: up to four.",
   iterations: "Fixed-point steps the search needed for the depth each pixel kept: dark 1, bright 32 (the limit). Where the motion changes quickly, at depth edges, it needs more. Magenta: no seed converged, the pixel is a hole.",
 };
 
