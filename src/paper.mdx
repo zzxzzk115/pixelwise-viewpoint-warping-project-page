@@ -20,6 +20,8 @@ import OpenReferences from "./components/OpenReferences.astro";
 
 import teaser from "./assets/media/teaser.jpg";
 import pipeline from "./assets/media/pipeline.png";
+import writeCountsOurs from "./assets/media/write-counts-ours.png";
+import writeCountsSplat from "./assets/media/write-counts-splat2x2.png";
 
 <Header
   title="Pixel-wise Viewpoint Warping for Stereo View Synthesis"
@@ -127,9 +129,28 @@ The images and scores come from the [main branch](https://github.com/zzxzzk115/p
 
 ### Along a camera track
 
-The same comparison in motion: every frame of a camera track synthesized by each method and played against the directly rendered right eye, scored frame by frame. Drag across the video to move the divider; the chart and the table give the score of every frame and the means over the track. The adaptive grids of the mesh-based warp are included: they draw far fewer cells than the 1:1 grid, and with source widening their scores stay within 0.01 dB of it on both tracks. 2×2 depth splatting comes much closer to our method here than in the paper's table, because the main branch applies the source visibility test and the column search of the backward pass to the baselines as well ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher than ours.
+The same comparison in motion: every frame of a camera track synthesized by each method and played against the directly rendered right eye, scored frame by frame. Drag across the video to move the divider; the chart and the table give the score of every frame and the means over the track. The adaptive grids of the mesh-based warp are included: they draw far fewer cells than the 1:1 grid, and with source widening their scores stay within 0.01 dB of it on both tracks. 2×2 depth splatting comes much closer to our method here than in the paper's table, because the main branch applies the source visibility test and the column search of the backward pass to the baselines as well ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher than ours, at a higher cost in the forward pass ([below](#cost-of-the-forward-pass)).
 
 <TrackViewer />
+
+### Cost of the forward pass
+
+A 2 × 2 footprint closes most one-pixel gaps before the backward pass, which is why 2×2 depth splatting can score as high as our method or slightly higher. It pays for this in the forward pass: every source pixel issues up to four atomic-minimum updates instead of one. At Sculpture viewpoint A (3234 × 3826 per eye, *s* = 0.35), our forward pass issues 12.2 M updates, and 4.5 % of the covered pixels receive more than one. 2×2 splatting issues 48.8 M (4.0 times as many), and 99.7 % of its covered pixels receive several. On an NVIDIA RTX 4080 SUPER, its forward pass takes 0.541 ms against our 0.450 ms (1.20 times as long), and the whole warp, with depth filling and the backward pass, 1.51 ms against 1.43 ms; means of three runs of 300 frames at the same pose and resolution.
+
+<figure>
+  <div class="grid gap-4 sm:grid-cols-2 [&_img]:rounded-xl [&_img]:ring-1 [&_img]:ring-zinc-200 dark:[&_img]:ring-zinc-800 **:my-0">
+    <div>
+      <p class="mb-2! text-center text-sm">Ours: 12.2 M updates, mean 1.05, max 12</p>
+      <Picture src={writeCountsOurs} alt="Atomic-minimum updates per pixel for our method: one almost everywhere" />
+    </div>
+    <div>
+      <p class="mb-2! text-center text-sm">2×2 depth splatting: 48.8 M updates, mean 4.09, max 31</p>
+      <Picture src={writeCountsSplat} alt="Atomic-minimum updates per pixel for 2x2 depth splatting: four almost everywhere" />
+    </div>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-zinc-600 dark:text-zinc-300"><span>Writes per target pixel:</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#000000"></span>0</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#0000ff"></span>1</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#00ffff"></span>2</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#00ff00"></span>3</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#ffff00"></span>4</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#ff0000"></span>5</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#ff00ff"></span>6</span><span class="inline-flex items-center gap-1"><span class="inline-block size-3 rounded-sm ring-1 ring-zinc-400/60" style="background:#ffffff"></span>7+</span></div>
+  <figcaption class="mt-3 text-center text-sm text-zinc-500 dark:text-zinc-400">Atomic-minimum updates issued per target pixel at Sculpture viewpoint A, for our method (left) and 2×2 depth splatting (right), as in the supplementary material of the paper. Black marks pixels that receive no update. The maps use 4 × 4 max pooling to keep hotspots visible; the counts above them are taken at full resolution. Captured with the write-count view of the <a href="https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/MEASUREMENTS.md">main branch</a>.</figcaption>
+</figure>
 
 ## Citation
 
