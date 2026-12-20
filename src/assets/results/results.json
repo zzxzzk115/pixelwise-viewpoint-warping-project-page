@@ -101,13 +101,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 37.92,
+            "psnr_db": 37.972,
             "ssim": 0.9934,
-            "flip": 0.018,
+            "flip": 0.0179,
             "hole_px": 433494,
-            "hole_psnr_db": 34.58,
-            "hole_ssim": 0.9128,
-            "hole_flip": 0.1339
+            "hole_psnr_db": 34.65,
+            "hole_ssim": 0.9132,
+            "hole_flip": 0.1334
           }
         },
         {
@@ -123,13 +123,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 37.348,
-            "ssim": 0.9928,
-            "flip": 0.0184,
+            "psnr_db": 37.536,
+            "ssim": 0.9929,
+            "flip": 0.0183,
             "hole_px": 543738,
-            "hole_psnr_db": 33.71,
-            "hole_ssim": 0.9071,
-            "hole_flip": 0.1405
+            "hole_psnr_db": 33.9,
+            "hole_ssim": 0.9095,
+            "hole_flip": 0.1386
           }
         },
         {
@@ -145,13 +145,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 38.338,
-            "ssim": 0.994,
+            "psnr_db": 38.416,
+            "ssim": 0.9941,
             "flip": 0.0176,
             "hole_px": 496449,
-            "hole_psnr_db": 35.12,
-            "hole_ssim": 0.921,
-            "hole_flip": 0.1309
+            "hole_psnr_db": 35.18,
+            "hole_ssim": 0.922,
+            "hole_flip": 0.13
           }
         },
         {
@@ -503,13 +503,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.682,
-                  "ssim": 0.993,
-                  "flip": 0.0181,
+                  "psnr_db": 36.814,
+                  "ssim": 0.9931,
+                  "flip": 0.018,
                   "hole_px": 261352,
-                  "hole_psnr_db": 29.67,
-                  "hole_ssim": 0.868,
-                  "hole_flip": 0.1645
+                  "hole_psnr_db": 29.86,
+                  "hole_ssim": 0.8708,
+                  "hole_flip": 0.1623
                 }
               },
               "right": {
@@ -523,13 +523,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 39.315,
-                  "ssim": 0.995,
+                  "psnr_db": 39.43,
+                  "ssim": 0.9951,
                   "flip": 0.0161,
-                  "hole_px": 230750,
-                  "hole_psnr_db": 33.55,
-                  "hole_ssim": 0.9159,
-                  "hole_flip": 0.1266
+                  "hole_px": 230755,
+                  "hole_psnr_db": 33.7,
+                  "hole_ssim": 0.9182,
+                  "hole_flip": 0.1251
                 }
               }
             }
@@ -549,13 +549,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.805,
-                  "ssim": 0.9932,
-                  "flip": 0.0178,
+                  "psnr_db": 36.959,
+                  "ssim": 0.9933,
+                  "flip": 0.0177,
                   "hole_px": 284685,
-                  "hole_psnr_db": 29.81,
-                  "hole_ssim": 0.8693,
-                  "hole_flip": 0.1637
+                  "hole_psnr_db": 30.04,
+                  "hole_ssim": 0.8721,
+                  "hole_flip": 0.1615
                 }
               },
               "right": {
@@ -569,13 +569,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 39.163,
-                  "ssim": 0.9951,
-                  "flip": 0.0161,
+                  "psnr_db": 39.422,
+                  "ssim": 0.9953,
+                  "flip": 0.016,
                   "hole_px": 258625,
-                  "hole_psnr_db": 33.32,
-                  "hole_ssim": 0.9187,
-                  "hole_flip": 0.1269
+                  "hole_psnr_db": 33.71,
+                  "hole_ssim": 0.9224,
+                  "hole_flip": 0.1243
                 }
               }
             }
@@ -595,13 +595,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.791,
-                  "ssim": 0.9933,
-                  "flip": 0.0177,
+                  "psnr_db": 36.942,
+                  "ssim": 0.9934,
+                  "flip": 0.0176,
                   "hole_px": 302695,
-                  "hole_psnr_db": 29.74,
-                  "hole_ssim": 0.8696,
-                  "hole_flip": 0.1645
+                  "hole_psnr_db": 29.98,
+                  "hole_ssim": 0.8723,
+                  "hole_flip": 0.1622
                 }
               },
               "right": {
@@ -615,13 +615,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 39.528,
-                  "ssim": 0.9954,
-                  "flip": 0.016,
+                  "psnr_db": 39.763,
+                  "ssim": 0.9955,
+                  "flip": 0.0159,
                   "hole_px": 273222,
-                  "hole_psnr_db": 33.73,
-                  "hole_ssim": 0.9227,
-                  "hole_flip": 0.1247
+                  "hole_psnr_db": 34.11,
+                  "hole_ssim": 0.9262,
+                  "hole_flip": 0.1222
                 }
               }
             }
@@ -1224,13 +1224,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 34.417,
-            "ssim": 0.9775,
+            "psnr_db": 34.561,
+            "ssim": 0.9776,
             "flip": 0.0326,
             "hole_px": 75374,
-            "hole_psnr_db": 24.61,
-            "hole_ssim": 0.756,
-            "hole_flip": 0.2235
+            "hole_psnr_db": 24.65,
+            "hole_ssim": 0.7576,
+            "hole_flip": 0.2218
           }
         },
         {
@@ -1246,13 +1246,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 33.333,
-            "ssim": 0.9737,
-            "flip": 0.0361,
+            "psnr_db": 33.537,
+            "ssim": 0.974,
+            "flip": 0.0358,
             "hole_px": 108561,
-            "hole_psnr_db": 22.52,
-            "hole_ssim": 0.7068,
-            "hole_flip": 0.2639
+            "hole_psnr_db": 22.68,
+            "hole_ssim": 0.7111,
+            "hole_flip": 0.2597
           }
         },
         {
@@ -1268,13 +1268,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 34.503,
-            "ssim": 0.9781,
-            "flip": 0.0327,
+            "psnr_db": 34.66,
+            "ssim": 0.9782,
+            "flip": 0.0326,
             "hole_px": 86955,
-            "hole_psnr_db": 24.68,
-            "hole_ssim": 0.7649,
-            "hole_flip": 0.2229
+            "hole_psnr_db": 24.75,
+            "hole_ssim": 0.767,
+            "hole_flip": 0.2209
           }
         },
         {
@@ -1626,13 +1626,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 33.798,
+                  "psnr_db": 33.787,
                   "ssim": 0.9764,
-                  "flip": 0.0344,
+                  "flip": 0.0343,
                   "hole_px": 36670,
-                  "hole_psnr_db": 19.58,
-                  "hole_ssim": 0.67,
-                  "hole_flip": 0.3145
+                  "hole_psnr_db": 19.84,
+                  "hole_ssim": 0.6686,
+                  "hole_flip": 0.3139
                 }
               },
               "right": {
@@ -1646,13 +1646,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.327,
+                  "psnr_db": 36.43,
                   "ssim": 0.9818,
                   "flip": 0.03,
                   "hole_px": 31940,
-                  "hole_psnr_db": 24.14,
-                  "hole_ssim": 0.7945,
-                  "hole_flip": 0.2096
+                  "hole_psnr_db": 24.29,
+                  "hole_ssim": 0.7949,
+                  "hole_flip": 0.2075
                 }
               }
             }
@@ -1672,13 +1672,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 33.933,
+                  "psnr_db": 33.945,
                   "ssim": 0.9772,
-                  "flip": 0.0339,
+                  "flip": 0.0338,
                   "hole_px": 41492,
-                  "hole_psnr_db": 19.6,
-                  "hole_ssim": 0.674,
-                  "hole_flip": 0.3116
+                  "hole_psnr_db": 19.92,
+                  "hole_ssim": 0.6735,
+                  "hole_flip": 0.3098
                 }
               },
               "right": {
@@ -1692,13 +1692,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.277,
-                  "ssim": 0.9818,
+                  "psnr_db": 36.413,
+                  "ssim": 0.9819,
                   "flip": 0.0302,
                   "hole_px": 36509,
-                  "hole_psnr_db": 24.25,
-                  "hole_ssim": 0.7974,
-                  "hole_flip": 0.2112
+                  "hole_psnr_db": 24.44,
+                  "hole_ssim": 0.7988,
+                  "hole_flip": 0.2084
                 }
               }
             }
@@ -1718,13 +1718,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 33.925,
+                  "psnr_db": 33.938,
                   "ssim": 0.9772,
                   "flip": 0.034,
                   "hole_px": 45696,
-                  "hole_psnr_db": 19.58,
-                  "hole_ssim": 0.6749,
-                  "hole_flip": 0.3117
+                  "hole_psnr_db": 19.91,
+                  "hole_ssim": 0.6741,
+                  "hole_flip": 0.31
                 }
               },
               "right": {
@@ -1738,13 +1738,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 36.38,
-                  "ssim": 0.982,
+                  "psnr_db": 36.522,
+                  "ssim": 0.9821,
                   "flip": 0.0301,
                   "hole_px": 40660,
-                  "hole_psnr_db": 24.28,
-                  "hole_ssim": 0.8001,
-                  "hole_flip": 0.2103
+                  "hole_psnr_db": 24.47,
+                  "hole_ssim": 0.8014,
+                  "hole_flip": 0.2075
                 }
               }
             }
@@ -2347,13 +2347,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 42.19,
-            "ssim": 0.9968,
+            "psnr_db": 42.2,
+            "ssim": 0.9969,
             "flip": 0.0112,
             "hole_px": 46876,
             "hole_psnr_db": 39.02,
-            "hole_ssim": 0.9583,
-            "hole_flip": 0.0789
+            "hole_ssim": 0.9585,
+            "hole_flip": 0.0788
           }
         },
         {
@@ -2369,13 +2369,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 39.613,
-            "ssim": 0.9947,
+            "psnr_db": 39.665,
+            "ssim": 0.9948,
             "flip": 0.0125,
             "hole_px": 62753,
-            "hole_psnr_db": 34.01,
-            "hole_ssim": 0.9217,
-            "hole_flip": 0.1029
+            "hole_psnr_db": 34.09,
+            "hole_ssim": 0.9226,
+            "hole_flip": 0.1023
           }
         },
         {
@@ -2391,13 +2391,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 42.209,
+            "psnr_db": 42.238,
             "ssim": 0.9969,
             "flip": 0.0113,
             "hole_px": 53233,
-            "hole_psnr_db": 39.43,
-            "hole_ssim": 0.9606,
-            "hole_flip": 0.0791
+            "hole_psnr_db": 39.47,
+            "hole_ssim": 0.9611,
+            "hole_flip": 0.0789
           }
         },
         {
@@ -2749,13 +2749,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.786,
+                  "psnr_db": 41.795,
                   "ssim": 0.9963,
                   "flip": 0.0126,
                   "hole_px": 32036,
-                  "hole_psnr_db": 39.24,
-                  "hole_ssim": 0.9663,
-                  "hole_flip": 0.0735
+                  "hole_psnr_db": 39.27,
+                  "hole_ssim": 0.9665,
+                  "hole_flip": 0.0732
                 }
               },
               "right": {
@@ -2769,13 +2769,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.527,
-                  "ssim": 0.9964,
+                  "psnr_db": 41.519,
+                  "ssim": 0.9963,
                   "flip": 0.0126,
                   "hole_px": 23006,
-                  "hole_psnr_db": 38.6,
-                  "hole_ssim": 0.9643,
-                  "hole_flip": 0.074
+                  "hole_psnr_db": 38.57,
+                  "hole_ssim": 0.9641,
+                  "hole_flip": 0.0741
                 }
               }
             }
@@ -2795,13 +2795,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.833,
-                  "ssim": 0.9963,
+                  "psnr_db": 41.869,
+                  "ssim": 0.9964,
                   "flip": 0.0125,
                   "hole_px": 33235,
-                  "hole_psnr_db": 39.22,
-                  "hole_ssim": 0.9662,
-                  "hole_flip": 0.0732
+                  "hole_psnr_db": 39.39,
+                  "hole_ssim": 0.9668,
+                  "hole_flip": 0.0728
                 }
               },
               "right": {
@@ -2815,13 +2815,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.518,
+                  "psnr_db": 41.515,
                   "ssim": 0.9964,
                   "flip": 0.0126,
                   "hole_px": 26200,
-                  "hole_psnr_db": 38.35,
-                  "hole_ssim": 0.9639,
-                  "hole_flip": 0.0753
+                  "hole_psnr_db": 38.32,
+                  "hole_ssim": 0.9638,
+                  "hole_flip": 0.0754
                 }
               }
             }
@@ -2841,13 +2841,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.741,
+                  "psnr_db": 41.801,
                   "ssim": 0.9963,
                   "flip": 0.0126,
                   "hole_px": 35246,
-                  "hole_psnr_db": 38.99,
-                  "hole_ssim": 0.9656,
-                  "hole_flip": 0.0741
+                  "hole_psnr_db": 39.25,
+                  "hole_ssim": 0.9663,
+                  "hole_flip": 0.0736
                 }
               },
               "right": {
@@ -2861,13 +2861,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 41.498,
+                  "psnr_db": 41.493,
                   "ssim": 0.9964,
-                  "flip": 0.0126,
+                  "flip": 0.0127,
                   "hole_px": 28047,
-                  "hole_psnr_db": 38.71,
-                  "hole_ssim": 0.9655,
-                  "hole_flip": 0.0748
+                  "hole_psnr_db": 38.68,
+                  "hole_ssim": 0.9654,
+                  "hole_flip": 0.075
                 }
               }
             }
@@ -3470,13 +3470,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 31.722,
-            "ssim": 0.9757,
-            "flip": 0.0321,
+            "psnr_db": 31.743,
+            "ssim": 0.9758,
+            "flip": 0.032,
             "hole_px": 277861,
-            "hole_psnr_db": 22.35,
-            "hole_ssim": 0.8531,
-            "hole_flip": 0.1713
+            "hole_psnr_db": 22.36,
+            "hole_ssim": 0.8538,
+            "hole_flip": 0.1706
           }
         },
         {
@@ -3492,13 +3492,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 31.518,
-            "ssim": 0.9753,
-            "flip": 0.0329,
+            "psnr_db": 31.536,
+            "ssim": 0.9754,
+            "flip": 0.0327,
             "hole_px": 291050,
-            "hole_psnr_db": 21.69,
-            "hole_ssim": 0.8513,
-            "hole_flip": 0.1747
+            "hole_psnr_db": 21.7,
+            "hole_ssim": 0.852,
+            "hole_flip": 0.1736
           }
         },
         {
@@ -3514,13 +3514,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 31.522,
-            "ssim": 0.9762,
-            "flip": 0.0321,
+            "psnr_db": 31.548,
+            "ssim": 0.9763,
+            "flip": 0.0319,
             "hole_px": 285759,
-            "hole_psnr_db": 21.35,
-            "hole_ssim": 0.8528,
-            "hole_flip": 0.1735
+            "hole_psnr_db": 21.36,
+            "hole_ssim": 0.8536,
+            "hole_flip": 0.1726
           }
         },
         {
@@ -3617,11 +3617,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.911,
+            "psnr_db": 30.912,
             "ssim": 0.9725,
             "flip": 0.0342,
-            "hole_px": 303016,
-            "hole_psnr_db": 17.02,
+            "hole_px": 303013,
+            "hole_psnr_db": 17.01,
             "hole_ssim": 0.8473,
             "hole_flip": 0.1764,
             "grid_cells": 852183,
@@ -3638,11 +3638,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.896,
-            "ssim": 0.9725,
+            "psnr_db": 30.894,
+            "ssim": 0.9724,
             "flip": 0.0342,
-            "hole_px": 303028,
-            "hole_psnr_db": 17.02,
+            "hole_px": 303031,
+            "hole_psnr_db": 17.01,
             "hole_ssim": 0.8468,
             "hole_flip": 0.1765,
             "grid_cells": 325878,
@@ -3659,7 +3659,7 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.899,
+            "psnr_db": 30.898,
             "ssim": 0.9725,
             "flip": 0.0342,
             "hole_px": 303049,
@@ -3680,7 +3680,7 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.92,
+            "psnr_db": 30.922,
             "ssim": 0.9725,
             "flip": 0.0342,
             "hole_px": 303086,
@@ -3701,12 +3701,12 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.911,
+            "psnr_db": 30.912,
             "ssim": 0.9725,
             "flip": 0.0342,
             "hole_px": 303014,
-            "hole_psnr_db": 17.01,
-            "hole_ssim": 0.8472,
+            "hole_psnr_db": 17.03,
+            "hole_ssim": 0.8473,
             "hole_flip": 0.1764,
             "grid_cells": 834018,
             "grid_cells_percent": 27.24
@@ -3722,11 +3722,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 30.911,
+            "psnr_db": 30.909,
             "ssim": 0.9725,
             "flip": 0.0342,
             "hole_px": 303027,
-            "hole_psnr_db": 17.02,
+            "hole_psnr_db": 17.01,
             "hole_ssim": 0.8472,
             "hole_flip": 0.1764,
             "grid_cells": 317544,
@@ -3746,8 +3746,8 @@
             "psnr_db": 30.907,
             "ssim": 0.9725,
             "flip": 0.0342,
-            "hole_px": 303058,
-            "hole_psnr_db": 17.03,
+            "hole_px": 303057,
+            "hole_psnr_db": 17.02,
             "hole_ssim": 0.8471,
             "hole_flip": 0.1766,
             "grid_cells": 211857,
@@ -3768,8 +3768,8 @@
             "ssim": 0.9725,
             "flip": 0.0342,
             "hole_px": 303082,
-            "hole_psnr_db": 17.02,
-            "hole_ssim": 0.8471,
+            "hole_psnr_db": 17.03,
+            "hole_ssim": 0.8472,
             "hole_flip": 0.1766,
             "grid_cells": 193440,
             "grid_cells_percent": 6.32
@@ -3872,13 +3872,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.339,
+                  "psnr_db": 32.377,
                   "ssim": 0.9782,
-                  "flip": 0.0287,
+                  "flip": 0.0286,
                   "hole_px": 166216,
                   "hole_psnr_db": 19.38,
-                  "hole_ssim": 0.8418,
-                  "hole_flip": 0.1806
+                  "hole_ssim": 0.8425,
+                  "hole_flip": 0.1792
                 }
               },
               "right": {
@@ -3892,13 +3892,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.545,
-                  "ssim": 0.9794,
+                  "psnr_db": 32.559,
+                  "ssim": 0.9795,
                   "flip": 0.0274,
                   "hole_px": 161247,
                   "hole_psnr_db": 17.88,
-                  "hole_ssim": 0.8489,
-                  "hole_flip": 0.1712
+                  "hole_ssim": 0.8498,
+                  "hole_flip": 0.1704
                 }
               }
             }
@@ -3918,13 +3918,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.474,
+                  "psnr_db": 32.517,
                   "ssim": 0.9793,
-                  "flip": 0.0282,
+                  "flip": 0.0281,
                   "hole_px": 169436,
-                  "hole_psnr_db": 19.49,
-                  "hole_ssim": 0.8415,
-                  "hole_flip": 0.1817
+                  "hole_psnr_db": 19.5,
+                  "hole_ssim": 0.8424,
+                  "hole_flip": 0.1803
                 }
               },
               "right": {
@@ -3938,13 +3938,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.568,
+                  "psnr_db": 32.586,
                   "ssim": 0.9796,
-                  "flip": 0.0277,
+                  "flip": 0.0276,
                   "hole_px": 170197,
                   "hole_psnr_db": 17.85,
-                  "hole_ssim": 0.8514,
-                  "hole_flip": 0.1729
+                  "hole_ssim": 0.8524,
+                  "hole_flip": 0.172
                 }
               }
             }
@@ -3964,13 +3964,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.445,
-                  "ssim": 0.9795,
-                  "flip": 0.028,
+                  "psnr_db": 32.491,
+                  "ssim": 0.9796,
+                  "flip": 0.0279,
                   "hole_px": 170690,
                   "hole_psnr_db": 19.03,
-                  "hole_ssim": 0.8416,
-                  "hole_flip": 0.1819
+                  "hole_ssim": 0.8426,
+                  "hole_flip": 0.1803
                 }
               },
               "right": {
@@ -3984,13 +3984,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 32.566,
-                  "ssim": 0.9799,
-                  "flip": 0.0275,
+                  "psnr_db": 32.596,
+                  "ssim": 0.9801,
+                  "flip": 0.0274,
                   "hole_px": 171967,
                   "hole_psnr_db": 17.77,
-                  "hole_ssim": 0.8514,
-                  "hole_flip": 0.173
+                  "hole_ssim": 0.8528,
+                  "hole_flip": 0.1717
                 }
               }
             }
@@ -4188,7 +4188,7 @@
                   "flip": 0.0296,
                   "hole_px": 182650,
                   "hole_psnr_db": 16.14,
-                  "hole_ssim": 0.8321,
+                  "hole_ssim": 0.8322,
                   "hole_flip": 0.1853,
                   "grid_cells": 825459,
                   "grid_cells_percent": 26.89
@@ -4227,7 +4227,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 31.793,
+                  "psnr_db": 31.794,
                   "ssim": 0.9764,
                   "flip": 0.0296,
                   "hole_px": 182655,
@@ -4271,7 +4271,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 31.794,
+                  "psnr_db": 31.793,
                   "ssim": 0.9764,
                   "flip": 0.0297,
                   "hole_px": 182659,
@@ -4295,7 +4295,7 @@
                   "flip": 0.0283,
                   "hole_px": 182885,
                   "hole_psnr_db": 15.63,
-                  "hole_ssim": 0.8477,
+                  "hole_ssim": 0.8476,
                   "hole_flip": 0.1743,
                   "grid_cells": 151434,
                   "grid_cells_percent": 4.93
@@ -4403,11 +4403,11 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 31.787,
+                  "psnr_db": 31.788,
                   "ssim": 0.9764,
                   "flip": 0.0296,
                   "hole_px": 182654,
-                  "hole_psnr_db": 16.14,
+                  "hole_psnr_db": 16.15,
                   "hole_ssim": 0.8312,
                   "hole_flip": 0.186,
                   "grid_cells": 292200,
@@ -4447,13 +4447,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 31.787,
+                  "psnr_db": 31.786,
                   "ssim": 0.9764,
                   "flip": 0.0296,
                   "hole_px": 182658,
-                  "hole_psnr_db": 16.13,
+                  "hole_psnr_db": 16.14,
                   "hole_ssim": 0.8312,
-                  "hole_flip": 0.1861,
+                  "hole_flip": 0.186,
                   "grid_cells": 179292,
                   "grid_cells_percent": 5.84
                 }
@@ -4496,7 +4496,7 @@
                   "flip": 0.0296,
                   "hole_px": 182659,
                   "hole_psnr_db": 16.14,
-                  "hole_ssim": 0.8312,
+                  "hole_ssim": 0.8311,
                   "hole_flip": 0.1862,
                   "grid_cells": 158793,
                   "grid_cells_percent": 5.17
@@ -4593,13 +4593,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 27.293,
-            "ssim": 0.9664,
-            "flip": 0.0481,
+            "psnr_db": 27.58,
+            "ssim": 0.9683,
+            "flip": 0.0462,
             "hole_px": 336954,
-            "hole_psnr_db": 14.89,
-            "hole_ssim": 0.8127,
-            "hole_flip": 0.2144
+            "hole_psnr_db": 14.93,
+            "hole_ssim": 0.8253,
+            "hole_flip": 0.2013
           }
         },
         {
@@ -4615,13 +4615,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 27.988,
-            "ssim": 0.965,
-            "flip": 0.0501,
+            "psnr_db": 28.02,
+            "ssim": 0.9655,
+            "flip": 0.0495,
             "hole_px": 369038,
             "hole_psnr_db": 14.78,
-            "hole_ssim": 0.8334,
-            "hole_flip": 0.1945
+            "hole_ssim": 0.8362,
+            "hole_flip": 0.1909
           }
         },
         {
@@ -4637,13 +4637,13 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 28.436,
-            "ssim": 0.9707,
-            "flip": 0.0437,
+            "psnr_db": 28.477,
+            "ssim": 0.9711,
+            "flip": 0.0433,
             "hole_px": 345193,
             "hole_psnr_db": 14.77,
-            "hole_ssim": 0.8423,
-            "hole_flip": 0.1845
+            "hole_ssim": 0.845,
+            "hole_flip": 0.1818
           }
         },
         {
@@ -4743,8 +4743,8 @@
             "psnr_db": 29.076,
             "ssim": 0.9682,
             "flip": 0.0461,
-            "hole_px": 370722,
-            "hole_psnr_db": 14.94,
+            "hole_px": 370725,
+            "hole_psnr_db": 14.95,
             "hole_ssim": 0.8442,
             "hole_flip": 0.1848,
             "grid_cells": 1133649,
@@ -4761,11 +4761,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.069,
+            "psnr_db": 29.071,
             "ssim": 0.9682,
             "flip": 0.0462,
-            "hole_px": 370725,
-            "hole_psnr_db": 14.94,
+            "hole_px": 370729,
+            "hole_psnr_db": 14.93,
             "hole_ssim": 0.8441,
             "hole_flip": 0.1853,
             "grid_cells": 740160,
@@ -4782,7 +4782,7 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.055,
+            "psnr_db": 29.056,
             "ssim": 0.9681,
             "flip": 0.0463,
             "hole_px": 370731,
@@ -4803,11 +4803,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.056,
+            "psnr_db": 29.055,
             "ssim": 0.9682,
             "flip": 0.0463,
-            "hole_px": 370773,
-            "hole_psnr_db": 14.95,
+            "hole_px": 370771,
+            "hole_psnr_db": 14.92,
             "hole_ssim": 0.8439,
             "hole_flip": 0.1857,
             "grid_cells": 624927,
@@ -4824,7 +4824,7 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.062,
+            "psnr_db": 29.063,
             "ssim": 0.9682,
             "flip": 0.0462,
             "hole_px": 370661,
@@ -4845,11 +4845,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.061,
+            "psnr_db": 29.062,
             "ssim": 0.9682,
             "flip": 0.0462,
-            "hole_px": 370542,
-            "hole_psnr_db": 14.93,
+            "hole_px": 370543,
+            "hole_psnr_db": 14.94,
             "hole_ssim": 0.844,
             "hole_flip": 0.185,
             "grid_cells": 290847,
@@ -4887,11 +4887,11 @@
             "flip_error"
           ],
           "scores": {
-            "psnr_db": 29.055,
+            "psnr_db": 29.054,
             "ssim": 0.9681,
             "flip": 0.0462,
-            "hole_px": 370577,
-            "hole_psnr_db": 14.95,
+            "hole_px": 370575,
+            "hole_psnr_db": 14.94,
             "hole_ssim": 0.8438,
             "hole_flip": 0.1851,
             "grid_cells": 152754,
@@ -4995,13 +4995,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.814,
-                  "ssim": 0.9648,
-                  "flip": 0.0426,
+                  "psnr_db": 25.841,
+                  "ssim": 0.965,
+                  "flip": 0.0424,
                   "hole_px": 237523,
-                  "hole_psnr_db": 8.07,
-                  "hole_ssim": 0.7687,
-                  "hole_flip": 0.2366
+                  "hole_psnr_db": 8.11,
+                  "hole_ssim": 0.7701,
+                  "hole_flip": 0.2354
                 }
               },
               "right": {
@@ -5015,13 +5015,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 27.531,
-                  "ssim": 0.9692,
-                  "flip": 0.04,
+                  "psnr_db": 27.592,
+                  "ssim": 0.9697,
+                  "flip": 0.0393,
                   "hole_px": 245552,
                   "hole_psnr_db": 11.01,
-                  "hole_ssim": 0.8187,
-                  "hole_flip": 0.201
+                  "hole_ssim": 0.8232,
+                  "hole_flip": 0.1945
                 }
               }
             }
@@ -5041,13 +5041,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.928,
-                  "ssim": 0.9672,
-                  "flip": 0.0408,
+                  "psnr_db": 25.937,
+                  "ssim": 0.9676,
+                  "flip": 0.0405,
                   "hole_px": 244625,
                   "hole_psnr_db": 8.49,
-                  "hole_ssim": 0.7879,
-                  "hole_flip": 0.2218
+                  "hole_ssim": 0.7908,
+                  "hole_flip": 0.2192
                 }
               },
               "right": {
@@ -5061,13 +5061,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 26.812,
-                  "ssim": 0.968,
-                  "flip": 0.0405,
+                  "psnr_db": 26.821,
+                  "ssim": 0.9682,
+                  "flip": 0.0401,
                   "hole_px": 258829,
                   "hole_psnr_db": 10.48,
-                  "hole_ssim": 0.8265,
-                  "hole_flip": 0.1969
+                  "hole_ssim": 0.8282,
+                  "hole_flip": 0.1933
                 }
               }
             }
@@ -5087,13 +5087,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 26.106,
-                  "ssim": 0.968,
-                  "flip": 0.0401,
+                  "psnr_db": 26.114,
+                  "ssim": 0.9684,
+                  "flip": 0.0398,
                   "hole_px": 242591,
                   "hole_psnr_db": 8.66,
-                  "hole_ssim": 0.7923,
-                  "hole_flip": 0.2169
+                  "hole_ssim": 0.7953,
+                  "hole_flip": 0.2143
                 }
               },
               "right": {
@@ -5107,13 +5107,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 26.992,
-                  "ssim": 0.9702,
-                  "flip": 0.0391,
+                  "psnr_db": 27.001,
+                  "ssim": 0.9704,
+                  "flip": 0.0389,
                   "hole_px": 251860,
                   "hole_psnr_db": 10.47,
-                  "hole_ssim": 0.8284,
-                  "hole_flip": 0.1942
+                  "hole_ssim": 0.8296,
+                  "hole_flip": 0.1917
                 }
               }
             }
@@ -5306,7 +5306,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.024,
+                  "psnr_db": 24.021,
                   "ssim": 0.9583,
                   "flip": 0.0469,
                   "hole_px": 250388,
@@ -5354,9 +5354,9 @@
                   "ssim": 0.9583,
                   "flip": 0.0469,
                   "hole_px": 250391,
-                  "hole_psnr_db": 8.13,
-                  "hole_ssim": 0.7194,
-                  "hole_flip": 0.2751,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7195,
+                  "hole_flip": 0.275,
                   "grid_cells": 430164,
                   "grid_cells_percent": 14.01
                 }
@@ -5369,13 +5369,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.879,
+                  "psnr_db": 25.878,
                   "ssim": 0.9637,
                   "flip": 0.0442,
                   "hole_px": 259378,
                   "hole_psnr_db": 12.07,
                   "hole_ssim": 0.785,
-                  "hole_flip": 0.2327,
+                  "hole_flip": 0.2328,
                   "grid_cells": 430164,
                   "grid_cells_percent": 14.01
                 }
@@ -5394,13 +5394,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.021,
+                  "psnr_db": 24.014,
                   "ssim": 0.9583,
-                  "flip": 0.047,
+                  "flip": 0.0469,
                   "hole_px": 250398,
-                  "hole_psnr_db": 8.13,
-                  "hole_ssim": 0.7196,
-                  "hole_flip": 0.2751,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7197,
+                  "hole_flip": 0.275,
                   "grid_cells": 328872,
                   "grid_cells_percent": 10.71
                 }
@@ -5413,7 +5413,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.876,
+                  "psnr_db": 25.877,
                   "ssim": 0.9637,
                   "flip": 0.0441,
                   "hole_px": 259383,
@@ -5438,13 +5438,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.019,
+                  "psnr_db": 24.014,
                   "ssim": 0.9583,
                   "flip": 0.0469,
                   "hole_px": 250400,
                   "hole_psnr_db": 8.14,
-                  "hole_ssim": 0.7199,
-                  "hole_flip": 0.2747,
+                  "hole_ssim": 0.7198,
+                  "hole_flip": 0.2748,
                   "grid_cells": 305460,
                   "grid_cells_percent": 9.95
                 }
@@ -5457,7 +5457,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.881,
+                  "psnr_db": 25.882,
                   "ssim": 0.9637,
                   "flip": 0.0442,
                   "hole_px": 259387,
@@ -5482,13 +5482,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.015,
+                  "psnr_db": 24.025,
                   "ssim": 0.9583,
                   "flip": 0.0469,
                   "hole_px": 250393,
                   "hole_psnr_db": 8.13,
                   "hole_ssim": 0.7196,
-                  "hole_flip": 0.2751,
+                  "hole_flip": 0.275,
                   "grid_cells": 807687,
                   "grid_cells_percent": 26.31
                 }
@@ -5501,7 +5501,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.879,
+                  "psnr_db": 25.878,
                   "ssim": 0.9637,
                   "flip": 0.0441,
                   "hole_px": 259361,
@@ -5526,13 +5526,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.014,
+                  "psnr_db": 24.016,
                   "ssim": 0.9584,
                   "flip": 0.0469,
                   "hole_px": 250398,
-                  "hole_psnr_db": 8.13,
+                  "hole_psnr_db": 8.14,
                   "hole_ssim": 0.7198,
-                  "hole_flip": 0.2749,
+                  "hole_flip": 0.2748,
                   "grid_cells": 270726,
                   "grid_cells_percent": 8.82
                 }
@@ -5545,7 +5545,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.875,
+                  "psnr_db": 25.876,
                   "ssim": 0.9638,
                   "flip": 0.0441,
                   "hole_px": 259364,
@@ -5570,13 +5570,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.022,
+                  "psnr_db": 24.019,
                   "ssim": 0.9584,
                   "flip": 0.0469,
                   "hole_px": 250404,
-                  "hole_psnr_db": 8.13,
-                  "hole_ssim": 0.7199,
-                  "hole_flip": 0.2748,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.72,
+                  "hole_flip": 0.2745,
                   "grid_cells": 151530,
                   "grid_cells_percent": 4.94
                 }
@@ -5589,7 +5589,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.873,
+                  "psnr_db": 25.874,
                   "ssim": 0.9637,
                   "flip": 0.0441,
                   "hole_px": 259370,
@@ -5614,13 +5614,13 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 24.022,
+                  "psnr_db": 24.025,
                   "ssim": 0.9584,
                   "flip": 0.0469,
                   "hole_px": 250404,
-                  "hole_psnr_db": 8.13,
-                  "hole_ssim": 0.72,
-                  "hole_flip": 0.2747,
+                  "hole_psnr_db": 8.14,
+                  "hole_ssim": 0.7201,
+                  "hole_flip": 0.2744,
                   "grid_cells": 127740,
                   "grid_cells_percent": 4.16
                 }
@@ -5633,7 +5633,7 @@
                   "flip_error"
                 ],
                 "scores": {
-                  "psnr_db": 25.873,
+                  "psnr_db": 25.874,
                   "ssim": 0.9637,
                   "flip": 0.0441,
                   "hole_px": 259370,

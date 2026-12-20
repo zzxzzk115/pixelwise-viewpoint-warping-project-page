@@ -133,7 +133,7 @@ export interface FrameStats {
 export interface Thresholds {
   sameSurface: number; // t_s, same-surface test of the outlier correction's neighbour pairs
   outlier: number;     // t_o, outlier test of the centre against the pair
-  color: number;       // t_c, colour filtering, source visibility and the column search
+  color: number;       // t_c, colour filtering, source visibility and the hole guide search
   pullPush: number;    // t of the depth-aware pull-push; level l uses min(t * 2^l, 0.1)
 }
 export const DEFAULT_THRESHOLDS: Thresholds = { sameSurface: 0.05, outlier: 0.01, color: 0.1, pullPush: 0.01 };
@@ -1337,7 +1337,7 @@ export class StereoWarpRenderer {
     i[36] = run.config.splat2x2 ? 1 : 0;
     u[37] = this.hasSky ? 1 : 0; // skyAware: non-zero when a sky is rendered
     u[38] = run.config.pointSampling ? 1 : 0;
-    // occlusionAware (compute_warp.cpp): the source visibility test and the column search follow
+    // occlusionAware (compute_warp.cpp): the source visibility test and the hole guide search follow
     // the depth warp, so 2x2 splatting and iterative depth warping use them as well.
     u[39] = 1;
     f[40] = this.thresholds.sameSurface; f[41] = this.thresholds.outlier; f[42] = this.thresholds.color;

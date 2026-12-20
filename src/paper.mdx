@@ -129,7 +129,7 @@ The images and scores come from the [main branch](https://github.com/zzxzzk115/p
 
 ### Along a camera track
 
-Every frame of a camera track, synthesized by each method and compared with the directly rendered right eye. Drag to move the divider; the chart and the table give per-frame scores and track means. The adaptive mesh grids draw far fewer cells than the 1:1 grid and stay within 0.01 dB of it on both tracks. 2×2 depth splatting is much closer to our method than in the paper, because the main branch also applies the source visibility test and the column search to the baselines ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher, at a higher forward-pass cost ([below](#cost-of-the-forward-pass)).
+Every frame of a camera track, synthesized by each method and compared with the directly rendered right eye. Drag to move the divider; the chart and the table give per-frame scores and track means. The adaptive mesh grids draw far fewer cells than the 1:1 grid and stay within 0.01 dB of it on both tracks. 2×2 depth splatting is much closer to our method than in the paper, because the main branch also applies the source visibility test and the hole guide search to the baselines ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher, at a higher forward-pass cost ([below](#cost-of-the-forward-pass)).
 
 <TrackViewer />
 

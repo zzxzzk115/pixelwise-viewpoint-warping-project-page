@@ -16,7 +16,7 @@ struct Warp {
   splatKernel : i32,       // 0: one target pixel per source pixel (ours), 1: 2x2 depth splatting
   skyAware : u32,          // non-zero: reconstruct sky-guided holes from source sky
   pointSampling : u32,     // non-zero: point-sample finite depths (ablation, supplementary Sec. 3)
-  occlusionAware : u32,    // non-zero: source visibility test and column search for hole guides
+  occlusionAware : u32,    // non-zero: source visibility test and source-checked hole guides
   tS : f32,                // depthSimilarityThreshold, t_s, same-surface tolerance
   tO : f32,                // depthDisparityThreshold4PostFix, t_o, outlier tolerance
   tC : f32,                // depthDisparityThreshold4SamplingColor, t_c, color filtering tolerance
@@ -399,6 +399,125 @@ fn columnGuide(coords : vec2<i32>, size : vec2<i32>, payload : u32) -> u32 {
   return result;
 }
 
+// The row search reaches this many times as far as the column search: a disocclusion is as wide
+// as the parallax between its surfaces, and is usually wider than it is tall.
+const kRowSearchScale = 4;
+
+// Where a point of the target pixel at a given depth lands in the source: its texel and its
+// depth there. False when the homogeneous division fails or the texel is outside the source.
+// WebGPU: WGSL has no out parameters; the texel and depth are returned through pointers.
+fn projectToSource(coords : vec2<i32>, warpedSize : vec2<i32>, texSize : vec2<i32>, depth01 : f32,
+                   sourceCoord : ptr<function, vec2<i32>>, sourceZ : ptr<function, f32>) -> bool {
+  let nx = (2.0 * (f32(coords.x) + 0.5)) / f32(warpedSize.x) - 1.0;
+  let ny = 1.0 - (2.0 * (f32(coords.y) + 0.5)) / f32(warpedSize.y);
+  var ndc = u_Warp.backward * vec4<f32>(nx, ny, depth01, 1.0);
+  *sourceCoord = vec2<i32>(0);
+  *sourceZ = 1.0;
+  if (abs(ndc.w) < 1e-8) { return false; }
+  ndc /= ndc.w;
+  let sc = vec2<i32>(i32(((ndc.x + 1.0) * 0.5) * f32(texSize.x)), i32(((1.0 - ndc.y) * 0.5) * f32(texSize.y)));
+  *sourceCoord = sc;
+  *sourceZ = ndc.z;
+  return all(sc >= vec2<i32>(0)) && all(sc < texSize);
+}
+
+// Whether the source view contradicts the depth guide of a hole pixel. A surface at the guide's
+// depth would appear in the source where the pixel back-projects; when the source shows a surface
+// behind that point there (Eq. (1), t = t_c), it would have seen the guide's surface, so that
+// surface does not reach the pixel: the guide came from the tip of a thin object or from the
+// occluder's own silhouette. A guide whose back-projection leaves the source cannot be tested and
+// counts as contradicted.
+fn guideContradicted(coords : vec2<i32>, warpedSize : vec2<i32>, texSize : vec2<i32>, payload : u32) -> bool {
+  var sc : vec2<i32>;
+  var sz : f32;
+  if (!projectToSource(coords, warpedSize, texSize, decodeDepth01(payload), &sc, &sz)) { return true; }
+  return depthViewSeparated(sz, textureLoad(t_Depth, sc, 0), u_Warp.tC);
+}
+
+// A candidate guide is the depth of a surface where it borders the hole. The surface may recede
+// behind the occluder, as a rounded head does, so it is tested up to this many steps of t_c
+// (relative view distance) behind that depth.
+const kRecedeSteps = 1;
+
+// Whether the source supports a candidate guide that lies behind the row guide. The candidate's
+// point, or the point of its surface receding by up to kRecedeSteps * t_c, must not be
+// contradicted: the source shows it, or a surface in front of it. When an occluder hides it, the
+// source shows what lies behind the occluder just past its edge, in the direction in which nearer
+// points move between the views (that of the row guide's point from the candidate's). A surface
+// that continues behind the occluder appears there at about the candidate's depth (within
+// (kRecedeSteps + 1) * t_c); one that ends before it, as the top of a head does below a curtain,
+// leaves the farther surface there, and the candidate is refused. Where the edge lies beyond the
+// row search's reach or outside the source, the candidate is kept.
+fn candidateSupported(coords : vec2<i32>, warpedSize : vec2<i32>, texSize : vec2<i32>, candidate : u32, payload : u32) -> bool {
+  let t = u_Warp.tC;
+  let d = decodeDepth01(candidate);
+  for (var i = 0; i <= kRecedeSteps; i++) {
+    // 1 - d is about proportional to 1 / view distance (depth_compare.slang).
+    let receded = 1.0 - (1.0 - d) / (1.0 + f32(i) * t);
+    var sc : vec2<i32>;
+    var sz : f32;
+    if (!projectToSource(coords, warpedSize, texSize, receded, &sc, &sz)) { continue; }
+    let shown = textureLoad(t_Depth, sc, 0);
+    if (depthViewSeparated(sz, shown, t)) { continue; }
+    if (!depthViewSeparated(shown, sz, t)) { return true; }
+
+    // Hidden behind an occluder: look past its edge.
+    var nc : vec2<i32>;
+    var nz : f32;
+    if (!projectToSource(coords, warpedSize, texSize, decodeDepth01(payload), &nc, &nz)) { return true; }
+    let delta = vec2<f32>(nc - sc);
+    let len = length(delta);
+    if (len < 0.5) { return true; }
+    let dir = delta / len;
+    let reach = max(texSize.x / kGuideSearchFraction, 1) * kRowSearchScale;
+    for (var step = 1; step <= reach; step++) {
+      let c = vec2<i32>(floor(vec2<f32>(sc) + 0.5 + dir * f32(step)));
+      if (any(c < vec2<i32>(0)) || any(c >= texSize)) { return true; }
+      let behind = textureLoad(t_Depth, c, 0);
+      if (depthViewSeparated(behind, sz, t)) { continue; }
+      return !depthViewSeparated(sz, behind, t * f32(kRecedeSteps + 1));
+    }
+    return true;
+  }
+  return false;
+}
+
+// Depth guide of a hole pixel that the source view does not contradict. The row guide is kept
+// where the source allows it. Otherwise the candidates are the farther guide of the column search
+// and the depths of the valid pixels that end the run of holes in the four directions (above and
+// below within the reach of the column search, left and right within kRowSearchScale times it);
+// the nearest of them behind the row guide that the source supports (candidateSupported) is
+// taken. A disocclusion can hold more than one surface, such as a head behind a curl of hair and
+// the curtain behind the head. When the source supports no candidate, the column search decides
+// as before.
+fn consistentGuide(coords : vec2<i32>, warpedSize : vec2<i32>, texSize : vec2<i32>, payload : u32) -> u32 {
+  if (!guideContradicted(coords, warpedSize, texSize, payload)) { return payload; }
+  let fallback = columnGuide(coords, warpedSize, payload);
+  var candidates = array<u32, 5>(fallback, payload, payload, payload, payload);
+  let steps = array<vec2<i32>, 4>(vec2<i32>(0, -1), vec2<i32>(0, 1), vec2<i32>(-1, 0), vec2<i32>(1, 0));
+  for (var side = 0; side < 4; side++) {
+    let vertical = side < 2;
+    let reach = max(select(warpedSize.x, warpedSize.y, vertical) / kGuideSearchFraction, 1) * select(kRowSearchScale, 1, vertical);
+    for (var step = 1; step <= reach; step++) {
+      let c = coords + steps[side] * step;
+      if (any(c < vec2<i32>(0)) || any(c >= warpedSize)) { break; }
+      let q = s_HoleDepth[u32(c.y) * u32(warpedSize.x) + u32(c.x)];
+      if (!isHole(q)) {
+        // Sky ends the search without a candidate: its guide is the sky lookup's.
+        if (q < 0x7FFFFFFFu) { candidates[1 + side] = 0x80000000u | q; }
+        break;
+      }
+      if (q >= 0xfffffffeu) { break; }
+    }
+  }
+  var best = 0xffffffffu;
+  for (var i = 0; i < 5; i++) {
+    let c = candidates[i];
+    if (c > payload && c < best && candidateSupported(coords, warpedSize, texSize, c, payload)) { best = c; }
+  }
+  return select(fallback, best, best != 0xffffffffu);
+}
+
 // colorStore and markHole. The mask records holes (1 = hole). Pixels that are valid in the
 // payload can still become holes in this pass when their source sample is unavailable.
 // compute_warp.cpp: the mask is the hole flag of the payload after depth filling
@@ -479,7 +598,7 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>, @builtin(local_invocatio
   if (hole) {
     var alpha = 1.0;
     if (ENABLE_DEPTH_SCANLINE_FILL) {
-      if (u_Warp.occlusionAware != 0u && p < 0xfffffffeu) { p = columnGuide(pix, warpedSize, p); }
+      if (u_Warp.occlusionAware != 0u && p < 0xfffffffeu) { p = consistentGuide(pix, warpedSize, texSize, p); }
       // A remaining hole stores zero color and its depth guide d unscaled in alpha. This is the
       // level-zero encoding; only coarser pull-push levels use d / 2 + 0.5 for invalid
       // samples. Guides below 0.5 overlap the valid range and are classified as valid by the
