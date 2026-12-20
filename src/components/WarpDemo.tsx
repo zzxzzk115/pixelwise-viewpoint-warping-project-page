@@ -38,7 +38,10 @@ function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof ICON_PATHS; 
 // The automatic resolution keeps a pixel budget: the number of pixels the GPU renders in about
 // TARGET_FRAME_MS (the cost follows the pixel count). Slow frames shrink it to fit at once, fast
 // ones grow it step by step, and on a resize, entering full screen for one, the scale follows from
-// it right away. Touch devices start from a budget a phone can keep up with.
+// it right away. Touch devices start from a budget a phone can keep up with, other devices from
+// about 1600 x 900: a maximized window on a high-density display asks for 2560 x 1440 or more,
+// which an integrated GPU renders at a few frames per second, and the budget grows from there
+// while frames are fast.
 const TARGET_FRAME_MS = 26;
 const SLOW_FRAME_MS = 34;
 const FAST_FRAME_MS = 16;
@@ -50,7 +53,7 @@ const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: co
 // selects it on any device, to see what a phone shows.
 const phoneMode = isTouch || (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("phone"));
 const sceneDir = (id: keyof typeof SCENES) => (phoneMode ? SCENES[id].phoneDir : SCENES[id].dir);
-const START_BUDGET = isTouch ? 350_000 : Infinity;
+const START_BUDGET = isTouch ? 350_000 : 1_500_000;
 // Phones render at most 30 frames per second, which leaves the GPU time for the page and keeps the
 // device cooler.
 const MIN_FRAME_INTERVAL_MS = isTouch ? 32 : 0;
@@ -523,7 +526,10 @@ export function WarpDemo() {
           if (pace.ceilingAge > 60) pace.ceiling = Infinity;
           pace.floorAge += Math.min(interval, 250) / 1000;
           if (pace.floorAge > 60) pace.floor = 0;
-          if (!settledRef.current && pace.since >= 1 && pace.times.length >= 3) {
+          // Judged about once a second, or at once when two frames in a row are far too slow: at a few
+          // frames per second, waiting for a second of motion would leave short movements unscaled.
+          const verySlow = pace.times.length >= 2 && Math.min(...pace.times.slice(-2)) > 2 * SLOW_FRAME_MS;
+          if (!settledRef.current && ((pace.since >= 1 && pace.times.length >= 3) || verySlow)) {
             const sorted = [...pace.times].sort((a, b) => a - b);
             const ms = sorted[Math.floor(sorted.length / 2)]; // median: one slow frame does not count
             if (ms > SLOW_FRAME_MS) logDiagnostic(`GPU frame ${ms.toFixed(0)} ms at ${canvasRef.current?.width} x ${canvasRef.current?.height}`);
