@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_PYRAMID, pyramidStripLayout, type PyramidInfo, type PyramidView } from "../webgpu/renderer";
-import { Caption, Segmented, StableText } from "./ui";
+import { Caption, Segmented, Slider, StableText } from "./ui";
 
 // Controls of the pull-push pyramid view of one side: pull or push, the level, the pass (with a
 // sky, the sky-guided holes are filled by a pyramid of their own first), color or depth, and a
@@ -83,15 +83,13 @@ export function PyramidControls({ side, view, getInfo, depthAware, attachStrip, 
       </div>
       <div className="flex items-center gap-2.5">
         <Caption className="w-11">Level</Caption>
-        <input
-          className="h-1.5 min-w-12 flex-1 cursor-pointer accent-blue-600"
-          type="range"
+        <Slider
+          className="min-w-12 flex-1"
           min={0}
           max={levels - 1}
-          step={1}
           value={level}
-          onChange={(e) => set({ level: Number(e.target.value) })}
-          aria-label={`Pyramid level, ${name}`}
+          onChange={(v) => set({ level: v })}
+          label={`Pyramid level, ${name}`}
         />
         <span className="w-24 shrink-0 text-right text-xs text-zinc-600 tabular-nums dark:text-zinc-400">
           {level}{size ? ` · ${size[0]} × ${size[1]}` : ""}

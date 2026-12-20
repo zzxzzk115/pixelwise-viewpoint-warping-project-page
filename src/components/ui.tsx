@@ -1,6 +1,6 @@
 // Shared controls of the two viewers (live demo and static comparison), so that both use one
 // control height, one accent colour and one way of choosing between options.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
 // A framed viewer: header, image, side panels and footer sit in one card.
 export const card =
@@ -63,6 +63,80 @@ export const selectClass =
 export const quietButton =
   "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white";
 
+// A slider drawn and driven here rather than an <input type="range">: WebKit on phones drags the
+// native thumb only from the thumb itself, and a thin native track leaves a few pixels to touch.
+// Here the whole row takes the touch (and some space above and below it), a tap jumps to its
+// place and a drag follows the finger; a vertical drag still scrolls the page.
+export function Slider({ value, min, max, step = 1, onChange, label, className = "", accent = "bg-blue-600", onDoubleClick }: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+  label: string;
+  className?: string;
+  accent?: string; // the background class of the filled track and the thumb
+  onDoubleClick?: () => void;
+}) {
+  const span = max - min || 1;
+  const frac = Math.min(1, Math.max(0, (value - min) / span));
+  const dragging = useRef(false);
+  const THUMB = 16; // px; the thumb stays inside the box at both ends
+  const set = (v: number) => {
+    const c = Math.min(max, Math.max(min, Number((min + Math.round((v - min) / step) * step).toFixed(10))));
+    if (c !== value) onChange(c);
+  };
+  const pick = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    set(min + Math.min(1, Math.max(0, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB))) * span);
+  };
+  const at = `calc(${THUMB / 2}px + ${frac} * (100% - ${THUMB}px))`;
+  return (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      className={`group relative flex h-7 cursor-pointer touch-pan-y items-center outline-none select-none before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] ${className}`}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        dragging.current = true;
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the moves still arrive while over the slider */ }
+        pick(e);
+      }}
+      onPointerMove={(e) => dragging.current && pick(e)}
+      onPointerUp={() => (dragging.current = false)}
+      onPointerCancel={() => (dragging.current = false)}
+      onLostPointerCapture={() => (dragging.current = false)}
+      onKeyDown={(e) => {
+        const big = Math.max(step, span / 10);
+        const to =
+          e.key === "ArrowLeft" || e.key === "ArrowDown" ? value - step
+          : e.key === "ArrowRight" || e.key === "ArrowUp" ? value + step
+          : e.key === "PageDown" ? value - big
+          : e.key === "PageUp" ? value + big
+          : e.key === "Home" ? min
+          : e.key === "End" ? max
+          : null;
+        if (to === null) return;
+        e.preventDefault();
+        set(to);
+      }}
+      onDoubleClick={onDoubleClick}
+    >
+      <div className="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+        <div className={`h-full ${accent}`} style={{ width: at }} />
+      </div>
+      <div
+        className={`pointer-events-none absolute h-4 w-4 -translate-x-1/2 rounded-full shadow ring-2 ring-white group-focus-visible:ring-4 group-focus-visible:ring-blue-300 dark:ring-zinc-900 ${accent}`}
+        style={{ left: at }}
+      />
+    </div>
+  );
+}
+
 // A slider with a number box and a reset to the default. The number box applies on Enter or when
 // it loses focus, clamped to the range; a double click on the slider also resets.
 export function ValueSlider({ label, display, value, min, max, step, defaultValue, unit, decimals = 0, onChange, className = "", plainLabel = false, labelWidth }: {
@@ -91,17 +165,16 @@ export function ValueSlider({ label, display, value, min, max, step, defaultValu
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
       {plainLabel ? <span className={`shrink-0 text-xs leading-4 text-zinc-600 dark:text-zinc-400 ${labelWidth ?? ""}`}>{display ?? label}</span> : <Caption className={labelWidth}>{label}</Caption>}
-      <input
+      <Slider
         // The slider takes what the label, the value and the reset button leave, down to a narrow
         // phone (320 px), so that the row never runs past its panel.
-        className="h-1.5 min-w-6 flex-1 cursor-pointer accent-blue-600"
-        type="range"
+        className="min-w-6 flex-1"
         min={min}
         max={max}
         step={step}
         value={value}
-        aria-label={label}
-        onChange={(e) => onChange(Number(e.target.value))}
+        label={label}
+        onChange={onChange}
         onDoubleClick={() => onChange(defaultValue)}
       />
       <div className="flex h-7 items-center rounded-md border border-zinc-300 focus-within:border-blue-500 dark:border-zinc-700">

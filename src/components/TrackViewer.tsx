@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Caption, DividerHandle, Segmented, SideInfoBar, bar, card, divider, quietButton, selectClass, type Metric } from "./ui";
+import { Caption, DividerHandle, Segmented, SideInfoBar, Slider, bar, card, divider, quietButton, selectClass, type Metric } from "./ui";
 
 // Camera-track comparison: the synthesized right eye of a method and the directly rendered right
 // eye, played side by side under a divider, with the scores of every frame and their means over
@@ -170,11 +170,11 @@ function SeriesChart({ track, selected, series, frame, onSeek }: { track: Track;
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        className="block h-auto max-w-full cursor-crosshair touch-none select-none"
+        className="block h-auto max-w-full cursor-crosshair touch-pan-y select-none"
         role="img"
         aria-label={`${s.label} of every frame along the track; the table below gives the means`}
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the moves still arrive over the chart */ }
           onSeek(frameAt(e));
         }}
         onPointerMove={(e) => {
@@ -427,10 +427,11 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
       />
       <div
         ref={stage}
-        className="relative w-full cursor-ew-resize touch-none overflow-hidden bg-zinc-950 select-none"
+        // pan-y: a horizontal drag moves the divider, a vertical one still scrolls the page.
+        className="relative w-full cursor-ew-resize touch-pan-y overflow-hidden bg-zinc-950 select-none"
         style={{ aspectRatio: aspect }}
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the moves still arrive over the stage */ }
           dragSplit(e);
         }}
         onPointerMove={(e) => e.buttons & 1 && dragSplit(e)}
@@ -483,15 +484,7 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
           {playing ? "Pause" : "Play"}
         </button>
         <button type="button" className={quietButton} onClick={() => seek(at - 1)} aria-label="Previous frame" title="Previous frame">‹</button>
-        <input
-          type="range"
-          className="min-w-24 flex-1 accent-sky-500"
-          min={0}
-          max={track.frames - 1}
-          value={at}
-          onChange={(e) => seek(Number(e.target.value))}
-          aria-label="Frame"
-        />
+        <Slider className="min-w-24 flex-1" accent="bg-sky-500" min={0} max={track.frames - 1} value={at} onChange={seek} label="Frame" />
         <button type="button" className={quietButton} onClick={() => seek(at + 1)} aria-label="Next frame" title="Next frame">›</button>
         <span className="w-20 text-right text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">{(at / track.fps).toFixed(2)} s</span>
         <Segmented label="Speed" value={String(speed)} onChange={(v) => chooseSpeed(Number(v))} options={SPEEDS.map((v) => ({ value: String(v), label: `${v}×`, title: v === 1 ? "Real time" : "Slow motion" }))} />
