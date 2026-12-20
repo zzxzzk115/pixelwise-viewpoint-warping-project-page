@@ -603,3 +603,32 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>, @builtin(local_invocatio
   store(pix, vec4<f32>(color.rgb, select(0.0, clamp(depth01 * 0.5, 0.0, 0.5), USE_DEPTH_AWARE)), false);
 }
 `;
+
+// Write counts of the forward pass (--debug-view write-count in the repository): the projection
+// of warp_forward, with the atomic minimum replaced by a count of the updates each target pixel
+// receives, as in the write-count captures of supplementary Sec. 5. Our method issues one update
+// per source pixel, 2x2 depth splatting up to four. A debug view: it runs, untimed, only while
+// a side shows it.
+// WebGPU: a separate pass instead of a variant of the forward pass, so the forward pass keeps
+// its timing.
+function countVariant(code : string) {
+  const swaps : [string, string][] = [
+    ["var<storage, read_write> s_Payload : array<atomic<u32>>;", "var<storage, read_write> s_WriteCount : array<atomic<u32>>;"],
+    ["atomicMin(&s_Payload[flatIndex], packedDepth);", "atomicAdd(&s_WriteCount[flatIndex], 1u);"],
+  ];
+  for (const [from, to] of swaps) {
+    if (!code.includes(from)) throw new Error(`warpForwardCountWgsl: "${from}" not found`);
+    code = code.replace(from, to);
+  }
+  return code;
+}
+export const warpForwardCountWgsl = countVariant(warpForwardWgsl);
+
+// Clears the write counts to 0.
+export const clearCountWgsl = /* wgsl */ `
+@group(0) @binding(0) var<storage, read_write> s_WriteCount : array<u32>;
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) id : vec3<u32>) {
+  if (id.x < arrayLength(&s_WriteCount)) { s_WriteCount[id.x] = 0u; }
+}
+`;

@@ -180,7 +180,20 @@ fn gbufferView(v : vec4<f32>, mode : u32) -> vec3<f32> {
   return display(v.rgb, P.aces != 0u);
 }
 
+// Write counts of the forward pass in the colours of the supplementary figure: black 0 (no
+// update, a hole), blue 1, cyan 2, green 3, yellow 4, red 5, magenta 6, white 7 or more.
+fn writeCountView(n : u32) -> vec3<f32> {
+  var colors = array<vec3<f32>, 8>(
+    vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(0.0, 1.0, 0.0),
+    vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(1.0, 1.0, 1.0));
+  return colors[min(n, 7u)];
+}
+
 fn shade(c : vec2<i32>, t : texture_2d<f32>, h : texture_2d<f32>, mode : u32, left : bool) -> vec3<f32> {
+  if (mode == 19u) {
+    let index = u32(c.y) * u32(P.size.x) + u32(c.x);
+    return writeCountView(select(payloadR[index], payloadL[index], left));
+  }
   if (mode == 3u || mode == 4u || mode == 14u || mode == 18u) {
     let index = u32(c.y) * u32(P.size.x) + u32(c.x);
     let p = select(payloadR[index], payloadL[index], left);

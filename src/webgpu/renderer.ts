@@ -8,7 +8,7 @@
 // each with its own configuration (method components, baselines, ablations).
 
 import { cameraToWorld, frustum, invert, multiply, transformPoint, type Mat4, type Vec3 } from "./math";
-import { clearPayloadWgsl, copyPayloadWgsl, depthFillWgsl, warpBackwardWgsl, warpForwardWgsl } from "./shaders/warp.wgsl";
+import { clearCountWgsl, clearPayloadWgsl, copyPayloadWgsl, depthFillWgsl, warpBackwardWgsl, warpForwardCountWgsl, warpForwardWgsl } from "./shaders/warp.wgsl";
 import { pullWgsl, pushWgsl } from "./shaders/inpaint.wgsl";
 import { displayWgsl, metricsWgsl, pyramidStripWgsl } from "./shaders/display.wgsl";
 import { fxaaWgsl } from "./shaders/gltf.wgsl";
@@ -69,7 +69,9 @@ export type SideStage = "inpainted" | "warped" | "holes" | "forward" | "filled" 
   | "lit" | "albedo" | "normal" | "emissive" | "material" | "ao" | "depth"
   // Debug views: disparity (a warped side or a rendered eye), hole types, the mesh grid and the
   // fixed-point steps of iterative warping.
-  | "disparity" | "holetypes" | "grid" | "iterations";
+  | "disparity" | "holetypes" | "grid" | "iterations"
+  // The forward projection's updates per target pixel (our method and 2x2 splatting).
+  | "writecount";
 
 export interface SideConfig {
   source: SideSource;
@@ -193,7 +195,7 @@ interface Stage {
   reads: string[];
   writes: string[];
   detail?: string;
-  forwardViewOnly?: boolean; // runs only while the side shows the forward-depth view
+  viewOnly?: SideStage[];    // debug-view work: runs, untimed, only while the side shows one of these views
   beforeRaster?: boolean;    // mesh warp: runs before the raster pass (the adaptive grid)
   dispatches: Dispatch[];
 }
@@ -220,6 +222,8 @@ interface Run {
   } | null;
   // Iterative warping: the fixed-point steps per target pixel, for its debug view.
   iterations: GPUBuffer | null;
+  // Our method and 2x2 splatting: the updates the forward projection issued per target pixel.
+  writeCount: GPUBuffer | null;
   fxaaBind: GPUBindGroup;
   // Levels of the pull-push pyramids, one per pass: pull[0] is the pass input, push[0] its output.
   pyramids: { skyMode: number; pull: GPUTexture[]; push: GPUTexture[] }[];
@@ -248,6 +252,8 @@ export class StereoWarpRenderer {
   private fxaaPipeline!: GPURenderPipeline;
   private clearPipeline!: GPUComputePipeline;
   private forwardPipeline!: GPUComputePipeline;
+  private countPipeline!: GPUComputePipeline;
+  private clearCountPipeline!: GPUComputePipeline;
   private fillPipeline!: GPUComputePipeline;
   private copyPayloadPipeline!: GPUComputePipeline;
   private metricsPipeline!: GPUComputePipeline;
@@ -409,10 +415,12 @@ export class StereoWarpRenderer {
     });
     const compute = (code: string, label: string) =>
       d.createComputePipelineAsync({ label, layout: "auto", compute: { module: d.createShaderModule({ code, label }), entryPoint: "main" } });
-    [this.fxaaPipeline, this.displayPipeline, this.clearPipeline, this.forwardPipeline, this.fillPipeline, this.copyPayloadPipeline, this.metricsPipeline] = await Promise.all([
+    [this.fxaaPipeline, this.displayPipeline, this.clearPipeline, this.forwardPipeline, this.countPipeline, this.clearCountPipeline, this.fillPipeline, this.copyPayloadPipeline, this.metricsPipeline] = await Promise.all([
       fxaaPipeline, displayPipeline,
       compute(clearPayloadWgsl, "clear payload"),
       compute(warpForwardWgsl, "warp forward"),
+      compute(warpForwardCountWgsl, "warp forward write count"),
+      compute(clearCountWgsl, "clear write count"),
       compute(depthFillWgsl, "depth scanline fill"),
       compute(copyPayloadWgsl, "copy payload"),
       compute(metricsWgsl, "metrics"),
@@ -653,6 +661,7 @@ export class StereoWarpRenderer {
 
     let raster: Run["raster"] = null;
     let iterations: GPUBuffer | null = null;
+    let writeCount: GPUBuffer | null = null;
     if (config.method === "mesh") {
       // Graphics-based warping: one raster pass over the grid, then the hole mask (alpha > 0.5).
       const grid = meshGrid(config);
@@ -706,10 +715,25 @@ export class StereoWarpRenderer {
           ])],
           x: g16(SW), y: g16(SH),
         });
+        // The same projection, counting its updates instead, for the write-count view.
+        const counts = d.createBuffer({ size: W * H * 4, usage: GPUBufferUsage.STORAGE });
+        buffers.push(counts);
+        writeCount = counts;
+        stage("Write count", ["source.depth"], ["write count"], "for the write-count view");
+        stages[stages.length - 1].viewOnly = ["writecount"];
+        dispatches.push({ pipeline: this.clearCountPipeline, bind: [bg(this.clearCountPipeline, 0, [{ binding: 0, resource: { buffer: counts } }])], x: Math.ceil((W * H) / 256), y: 1 });
+        dispatches.push({
+          pipeline: this.countPipeline,
+          bind: [warpBind(this.countPipeline), bg(this.countPipeline, 1, [
+            { binding: 0, resource: this.source.depth.createView() },
+            { binding: 1, resource: { buffer: counts } },
+          ])],
+          x: g16(SW), y: g16(SH),
+        });
       }
       // Snapshot for the forward-depth view, before depth filling changes the payload.
       stage("Copy payload", ["payload"], ["forward payload"], "for the forward-depth view");
-      stages[stages.length - 1].forwardViewOnly = true;
+      stages[stages.length - 1].viewOnly = ["forward", "holetypes"];
       dispatches.push({
         pipeline: this.copyPayloadPipeline,
         bind: [bg(this.copyPayloadPipeline, 0, [{ binding: 0, resource: { buffer: payload } }, { binding: 1, resource: { buffer: forwardPayload } }])],
@@ -813,7 +837,7 @@ export class StereoWarpRenderer {
       layout: this.fxaaPipeline.getBindGroupLayout(0),
       entries: [{ binding: 0, resource: final.createView() }, { binding: 1, resource: this.linearSampler }],
     });
-    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, serial: ++this.runSerial, payload, forwardPayload, iterations, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
+    return { key: runKey(config) + (this.hasSky ? "s" : ""), config: { ...config }, pullPushParams, pyramids, levelSizes: sizes, serial: ++this.runSerial, payload, forwardPayload, iterations, writeCount, warpUniform, warped, hole, final, display, fxaaBind, raster, stages, buffers, textures };
   }
 
   // Adaptive grid of the mesh warp (adaptive_grid_pass.cpp): the pyramid of levels 1..levels (depth
@@ -1092,6 +1116,7 @@ export class StereoWarpRenderer {
       const grid = run.raster?.grid;
       return { color: grid?.color ?? run.warped, hole: run.hole, payload: run.payload, depth: this.target.depth, mode: grid ? 17 : 0 };
     }
+    if (side.stage === "writecount") return { color: run.warped, hole: run.hole, payload: run.writeCount ?? run.payload, depth: this.target.depth, mode: run.writeCount ? 19 : 0 };
     if (side.stage === "iterations") return { color: run.warped, hole: run.hole, payload: run.iterations ?? run.payload, depth: this.target.depth, mode: run.iterations ? 18 : 0 };
     const mode = ({ inpainted: 0, warped: 0, holes: 1, error: 2, forward: 3, filled: 4, corrected: 5, disparity: 14, holetypes: 16 } as Record<string, number>)[side.stage] ?? 0;
     const color = side.stage === "warped" || side.stage === "holes" || side.stage === "corrected" || side.stage === "holetypes" ? run.warped : run.display;
@@ -1392,7 +1417,7 @@ export class StereoWarpRenderer {
     // contentKey leaves out the render size, and the runs rebuilt for it (a run's key names its
     // method, its serial the build): the demo renders at full size once the content has not
     // changed for a moment, and that change of size does not count as the view moving.
-    const contentKey = JSON.stringify([this.view, this.sides.map((s) => [s.source, s.run, s.stage === "forward" || s.stage === "error" || s.stage === "holetypes" || s.stage === "grid"]), this.thresholds,
+    const contentKey = JSON.stringify([this.view, this.sides.map((s) => [s.source, s.run, s.stage === "forward" || s.stage === "error" || s.stage === "holetypes" || s.stage === "grid" || s.stage === "writecount"]), this.thresholds,
       this.external.version, this.external.sky, this.runs.map((r) => r?.key ?? "")]);
     if (contentKey !== this.contentKey || this.external !== this.lastScene) {
       this.contentKey = contentKey;
@@ -1450,24 +1475,22 @@ export class StereoWarpRenderer {
         reads: st.reads.map((r) => StereoWarpRenderer.resource(i, r)),
         writes: st.writes.map((r) => StereoWarpRenderer.resource(i, r)),
       });
-      // The right side shares the left side's run: its passes are listed as reused. The
-      // forward-depth copy, a debug view, runs here when only this side shows it.
+      // The right side shares the left side's run: its passes are listed as reused. Debug-view
+      // work runs here when only this side shows its view.
       if (i === 1 && run === this.runs[0]) {
         const reused = { cached: true, detail: "same run as the left side" };
-        for (const st of run.stages) if (!st.forwardViewOnly) profiler.pass(st.label, lane, io(st), reused);
+        for (const st of run.stages) if (!st.viewOnly) profiler.pass(st.label, lane, io(st), reused);
         if (run.raster) profiler.pass("Mesh warp (raster)", lane, io({ reads: ["source.lit color", "source.depth"], writes: ["warped"] }), reused);
         profiler.pass("FXAA", lane, io({ reads: ["inpainted"], writes: ["display"] }), reused);
-        if (this.sides[1].stage === "forward" && this.sides[0].stage !== "forward") {
-          for (const st of run.stages) {
-            if (!st.forwardViewOnly) continue;
-            const pass = encoder.beginComputePass({ label: st.label });
-            for (const dsp of st.dispatches) {
-              pass.setPipeline(dsp.pipeline);
-              dsp.bind.forEach((b, g) => pass.setBindGroup(g, b));
-              pass.dispatchWorkgroups(dsp.x, dsp.y);
-            }
-            pass.end();
+        for (const st of run.stages) {
+          if (!st.viewOnly?.includes(this.sides[1].stage) || st.viewOnly.includes(this.sides[0].stage)) continue;
+          const pass = encoder.beginComputePass({ label: st.label });
+          for (const dsp of st.dispatches) {
+            pass.setPipeline(dsp.pipeline);
+            dsp.bind.forEach((b, g) => pass.setBindGroup(g, b));
+            pass.dispatchWorkgroups(dsp.x, dsp.y);
           }
+          pass.end();
         }
         continue;
       }
@@ -1475,7 +1498,7 @@ export class StereoWarpRenderer {
         const pass = encoder.beginComputePass({
           label: st.label,
           // Debug-view work is neither timed nor in the render graph.
-          timestampWrites: st.forwardViewOnly ? undefined
+          timestampWrites: st.viewOnly ? undefined
             : profiler.pass(st.label, lane, io(st), { detail: st.detail ?? (st.dispatches.length > 1 ? `${st.dispatches.length} dispatches` : undefined) }),
         });
         for (const dsp of st.dispatches) {
@@ -1513,7 +1536,7 @@ export class StereoWarpRenderer {
         }
       }
       for (const st of run.stages) {
-        if (st.beforeRaster || (st.forwardViewOnly && this.sides[i].stage !== "forward" && this.sides[i].stage !== "holetypes")) continue;
+        if (st.beforeRaster || (st.viewOnly && !st.viewOnly.includes(this.sides[i].stage))) continue;
         runStage(st);
       }
       // FXAA of the inpainted eye (stereo_pipeline.cpp inpaintAndPresent).

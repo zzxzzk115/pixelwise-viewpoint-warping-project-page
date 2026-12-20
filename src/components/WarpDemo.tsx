@@ -126,6 +126,7 @@ const VIEW_OPTIONS: { id: SideConfig["stage"]; label: string }[] = [
   { id: "holetypes", label: "Hole types" },
   { id: "grid", label: "Mesh grid" },
   { id: "iterations", label: "Search steps" },
+  { id: "writecount", label: "Write count" },
 ];
 
 // What the colors of a debug view mean, shown under the view's controls.
@@ -133,8 +134,37 @@ const VIEW_LEGENDS: Partial<Record<SideConfig["stage"], string>> = {
   disparity: "How far each pixel moves between the source and this eye: dark 0 px, bright 96 px or more. Near objects move more; where the disparity jumps, a disocclusion opens.",
   holetypes: "Yellow: cracks closed by the depth filling. Magenta: disocclusions with a depth guide. Blue: holes guided to the sky. Red: holes without a guide. Gray: reconstructed pixels.",
   grid: "The warped triangle grid: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and give the inpainting its depth guide. Edges show where cells are a few pixels across.",
+  writecount: "Depth updates (atomic minimums) the forward projection issued to each pixel, in the colors of the paper's supplementary figure; 0 is a hole. Our method issues one update per source pixel, 2×2 splatting up to four.",
   iterations: "Fixed-point steps the search needed for the depth each pixel kept: dark 1, bright 32 (the limit). Where the motion changes quickly, at depth edges, it needs more. Magenta: no seed converged, the pixel is a hole.",
 };
+
+// Color keys of debug views with discrete colors, shown under the legend.
+const VIEW_SWATCHES: Partial<Record<SideConfig["stage"], { color: string; label: string }[]>> = {
+  writecount: [
+    { color: "#000000", label: "0" }, { color: "#0000ff", label: "1" }, { color: "#00ffff", label: "2" }, { color: "#00ff00", label: "3" },
+    { color: "#ffff00", label: "4" }, { color: "#ff0000", label: "5" }, { color: "#ff00ff", label: "6" }, { color: "#ffffff", label: "7+" },
+  ],
+};
+
+// onImage: the compact key drawn over the view, in white on a dark chip.
+function Swatches({ stage, onImage = false }: { stage: SideConfig["stage"]; onImage?: boolean }) {
+  const keys = VIEW_SWATCHES[stage];
+  if (!keys) return null;
+  return (
+    <div
+      className={onImage ? "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-3 text-white" : "flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-zinc-600 dark:text-zinc-300"}
+      aria-label={onImage ? undefined : "Color key"}
+    >
+      <span className={onImage ? "text-white/75" : "text-zinc-500 dark:text-zinc-400"}>Writes{onImage ? "" : " per pixel"}</span>
+      {keys.map((k) => (
+        <span key={k.label} className="inline-flex items-center gap-1">
+          <span className="inline-block size-2.5 rounded-[3px] ring-1 ring-zinc-400/70" style={{ background: k.color }} />
+          {k.label}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 // Views of a directly rendered image, in two groups like the views of a warped side.
 const SCENE_VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string; title?: string }[] }[] = [
@@ -176,7 +206,7 @@ const VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: s
   { caption: "Depth", views: [{ id: "forward", short: "Forward" }, { id: "filled", short: "Filled" }, { id: "corrected", short: "Corrected" }, { id: "disparity", short: "Disparity" }] },
   { caption: "Inpaint", views: [{ id: "pyramid", short: "Pull-push pyramid" }] },
   // Views of one method each: the mesh warp's grid, the iterative search's steps.
-  { caption: "Method", views: [{ id: "grid", short: "Mesh grid" }, { id: "iterations", short: "Search steps" }] },
+  { caption: "Method", views: [{ id: "grid", short: "Mesh grid" }, { id: "iterations", short: "Search steps" }, { id: "writecount", short: "Write count" }] },
 ];
 
 // The baselines use the settings of reproduce_quality_table: graphics (mesh), iterative, or
@@ -210,6 +240,7 @@ function viewAvailable(method: MethodId, view: SideConfig["stage"], run?: RunCon
   if (method === "mesh" && (view === "forward" || view === "filled" || view === "corrected" || view === "disparity")) return false;
   if (view === "grid") return method === "mesh";
   if (view === "iterations") return method === "iterative";
+  if (view === "writecount") return method === "ours" || method === "splat";
   return !(view === "corrected" && run && !(run.depthFill && run.depthAware));
 }
 
@@ -1046,6 +1077,7 @@ export function WarpDemo() {
               </div>
             ))}
             {VIEW_LEGENDS[side.stage] && <p className="text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{VIEW_LEGENDS[side.stage]}</p>}
+            <Swatches stage={side.stage} />
           </>
         ) : (
           <>
@@ -1062,6 +1094,7 @@ export function WarpDemo() {
                     const ok = viewAvailable(method, v.id, side.run);
                     const why = v.id === "grid" ? "Only the mesh-based warp has a grid"
                       : v.id === "iterations" ? "Only iterative warping searches with fixed-point steps"
+                      : v.id === "writecount" ? "Only our method and 2×2 splatting project with atomic minimums"
                       : method === "mesh" ? "The mesh-based warp has no forward projection or depth filling"
                       : "Needs scanline depth filling and depth-aware pull-push";
                     return { value: v.id, label: v.short, disabled: !ok, title: ok ? undefined : why };
@@ -1070,6 +1103,7 @@ export function WarpDemo() {
               </div>
             ))}
             {VIEW_LEGENDS[side.stage] && <p className="text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{VIEW_LEGENDS[side.stage]}</p>}
+            <Swatches stage={side.stage} />
             {side.stage === "pyramid" && (
               <PyramidControls
                 side={i}
@@ -1554,6 +1588,16 @@ export function WarpDemo() {
         {status.kind === "ready" && (
           <>
             {!tour && <DividerHandle position={split} />}
+            {/* The color key of a view with discrete colors, over its side of the view. */}
+            {([0, 1] as const).map((i) => VIEW_SWATCHES[sides[i].stage] && (
+              <div
+                key={`key${i}`}
+                aria-hidden="true"
+                className={`pointer-events-none absolute ${immersive ? "top-[calc(max(0.5rem,var(--sa-t,0px))+4.75rem)]" : "bottom-2"} ${i === 0 ? "left-[max(0.5rem,var(--sa-l,0px))]" : "right-[max(0.5rem,var(--sa-r,0px))]"} max-w-[45%] rounded-md bg-black/60 px-2 py-1 backdrop-blur-sm`}
+              >
+                <Swatches stage={sides[i].stage} onImage />
+              </div>
+            ))}
             {immersive ? (
               <>
                 {/* Full screen: what each side shows, the comparison, the walkthrough and exit. */}
