@@ -232,7 +232,7 @@ export function ResultsViewer({ viewpoints, views }: { viewpoints: Viewpoint[]; 
           onChange={setWarping}
           options={[
             { value: "lateral", label: "Lateral", title: "Right eye synthesized from the rendered left eye" },
-            { value: "center", label: "Center", title: viewpoint.center ? "Both eyes synthesized from a wider center view" : "Not rendered for this viewpoint", disabled: !viewpoint.center },
+            { value: "center", label: "Center", title: viewpoint.center ? "Both eyes synthesized from a center-eye image" : "Not rendered for this viewpoint", disabled: !viewpoint.center },
           ]}
         />
         {center && (
@@ -302,7 +302,7 @@ export function ResultsViewer({ viewpoints, views }: { viewpoints: Viewpoint[]; 
                   value: v.key,
                   label: v.short,
                   disabled: !method.views[v.key],
-                  title: v.key === "hole_region" ? "The pixels on which the region scores of every method are taken" : method.views[v.key] ? undefined : "The mesh-based warp has no forward projection or depth filling",
+                  title: v.key === "hole_region" ? "The pixels on which the region scores of every method are taken" : method.views[v.key] ? undefined : "Mesh-based warping has no forward pass or depth filling pass",
                 }))}
             />
           </div>

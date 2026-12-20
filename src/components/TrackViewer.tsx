@@ -226,7 +226,7 @@ function MeanTable({ methods, selected, onSelect }: { methods: TrackMethod[]; se
             <th className={`${th} text-right`} title="The method's own holes before inpainting, share of the frame">Own holes</th>
             <th className={`${th} text-right`} title="PSNR on the hole region">Hole-region PSNR (dB) ↑</th>
             <th className={`${th} text-right`} title="SSIM on the hole region">Hole-region SSIM ↑</th>
-            <th className={`${th} text-right`} title="Frame-to-frame change of the synthesized view that the directly rendered view does not show, mean absolute difference in 1/1000 of the colour range">Flicker ↓</th>
+            <th className={`${th} text-right`} title="Mean absolute temporal change in image error, |(I_t − G_t) − (I_t−1 − G_t−1)|, in thousandths of the color range">Temporal error ↓</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -519,8 +519,8 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
           Means over the {track.frames} frames of the track, each score taken per frame and then averaged. PSNR, SSIM and FLIP: over the full image.
           Hole-region PSNR and SSIM: as in the paper, over the union of the pre-inpainting hole masks of Mesh-based warping, 2×2 depth splatting,
           Iterative depth and Ours, taken anew in every frame ({track.methods[0].mean.region_percent.toFixed(1)} % of the frame on average), the same
-          pixels for every method. Own holes: each method's own holes before inpainting. Flicker: the frame-to-frame change of the synthesized view that the directly rendered view does not show,
-          in thousandths of the colour range.
+          pixels for every method. Own holes: each method's own holes before inpainting. Temporal error: the mean absolute temporal change in image error between consecutive frames, (I<sub>t</sub> − G<sub>t</sub>) − (I<sub>t−1</sub> − G<sub>t−1</sub>)
+          as in Sec. VII-A of the paper, in thousandths of the color range.
         </p>
       </div>
     </div>

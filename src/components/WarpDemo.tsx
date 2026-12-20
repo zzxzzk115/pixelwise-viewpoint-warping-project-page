@@ -112,7 +112,7 @@ const VIEW_OPTIONS: { id: SideConfig["stage"]; label: string }[] = [
   { id: "filled", label: "Filled depth" },
   { id: "corrected", label: "Corrected depth" },
   { id: "error", label: "Error map" },
-  { id: "pyramid", label: "Pull-push pyramid" },
+  { id: "pyramid", label: "Pull–push pyramid" },
   // A directly rendered image: the final image (shown as "inpainted"), the lit image before FXAA
   // and the targets of the deferred renderer.
   { id: "lit", label: "Before FXAA" },
@@ -125,17 +125,17 @@ const VIEW_OPTIONS: { id: SideConfig["stage"]; label: string }[] = [
   { id: "disparity", label: "Disparity" },
   { id: "holetypes", label: "Hole types" },
   { id: "grid", label: "Mesh grid" },
-  { id: "iterations", label: "Search steps" },
-  { id: "writecount", label: "Write count" },
+  { id: "iterations", label: "Iterations" },
+  { id: "writecount", label: "Atomic-min updates" },
 ];
 
 // What the colors of a debug view mean, shown under the view's controls.
 const VIEW_LEGENDS: Partial<Record<SideConfig["stage"], string>> = {
-  disparity: "How far each pixel moves between the source and this eye: dark 0 px, bright 96 px or more. Near objects move more; where the disparity jumps, a disocclusion opens.",
-  holetypes: "Yellow: cracks closed by the depth filling. Magenta: disocclusions with a depth guide. Blue: holes guided to the sky. Red: holes without a guide. Gray: reconstructed pixels.",
-  grid: "The warped triangle grid: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and give the inpainting its depth guide. Edges show where cells are a few pixels across.",
-  writecount: "Atomic-minimum updates per target pixel in the forward projection, colored as in the supplementary material; 0 is a hole. Ours: one per source pixel; 2×2 splatting: up to four.",
-  iterations: "Fixed-point steps the search needed for the depth each pixel kept: dark 1, bright 32 (the limit). Where the motion changes quickly, at depth edges, it needs more. Magenta: no seed converged, the pixel is a hole.",
+  disparity: "Disparity of each pixel between the source view and this eye: dark 0 px, bright 96 px or more. Nearer objects have larger disparity; disocclusions open at disparity discontinuities.",
+  holetypes: "Yellow: single-pixel coverage gaps closed by depth filling. Magenta: disocclusion holes carrying a depth guide. Blue: sky-guided holes. Red: unknown holes, without a depth guide. Gray: reconstructed pixels.",
+  grid: "The warped triangle mesh: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and provide the depth guide for the inpainting. Edges are drawn where cells span a few pixels.",
+  writecount: "Atomic-min updates per target pixel in the forward pass, colored as in the supplementary material; 0 is a hole. Ours: one per source pixel; 2×2 splatting: up to four.",
+  iterations: "Fixed-point iterations needed for the depth each pixel kept: dark 1, bright 32 (the limit). More iterations are needed where the motion changes rapidly, at depth discontinuities. Magenta: no seed converged, and the pixel is a hole.",
 };
 
 // Color keys of debug views with discrete colors, shown under the legend.
@@ -178,7 +178,7 @@ const SCENE_VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; sh
       { id: "material", short: "Metal/rough", title: "Metallic in red, roughness in green" },
       { id: "ao", short: "AO", title: "Ambient occlusion (HBAO) before the blur of the lighting pass" },
       { id: "depth", short: "Depth" },
-      { id: "disparity", short: "Disparity", title: "How far each pixel moves between the source and the other eye" },
+      { id: "disparity", short: "Disparity", title: "Disparity of each pixel between the source view and the other eye" },
     ],
   },
 ];
@@ -197,16 +197,16 @@ const THRESHOLD_FIELDS: { key: keyof Thresholds; label: string; symbol: string; 
   { key: "sameSurface", label: "Same surface", symbol: "s", min: 0.001, max: 0.5 },
   { key: "outlier", label: "Outlier", symbol: "o", min: 0.001, max: 0.5 },
   { key: "color", label: "Color filtering", symbol: "c", min: 0.001, max: 0.5 },
-  { key: "pullPush", label: "Pull-push", symbol: "", min: 0.001, max: 0.1 },
+  { key: "pullPush", label: "Pull–push", symbol: "", min: 0.001, max: 0.1 },
 ];
 
 // The views grouped for the side panels, with the short labels used inside a group.
 const VIEW_GROUPS: { caption: string; views: { id: SideConfig["stage"]; short: string }[] }[] = [
   { caption: "Image", views: [{ id: "inpainted", short: "After inpainting" }, { id: "warped", short: "Before inpainting" }, { id: "holes", short: "Holes" }, { id: "holetypes", short: "Hole types" }, { id: "error", short: "Error map" }] },
   { caption: "Depth", views: [{ id: "forward", short: "Forward" }, { id: "filled", short: "Filled" }, { id: "corrected", short: "Corrected" }, { id: "disparity", short: "Disparity" }] },
-  { caption: "Inpaint", views: [{ id: "pyramid", short: "Pull-push pyramid" }] },
+  { caption: "Inpaint", views: [{ id: "pyramid", short: "Pull–push pyramid" }] },
   // Views of one method each: the mesh warp's grid, the iterative search's steps.
-  { caption: "Method", views: [{ id: "grid", short: "Mesh grid" }, { id: "iterations", short: "Search steps" }, { id: "writecount", short: "Write count" }] },
+  { caption: "Method", views: [{ id: "grid", short: "Mesh grid" }, { id: "iterations", short: "Iterations" }, { id: "writecount", short: "Atomic-min updates" }] },
 ];
 
 // The baselines use the settings of reproduce_quality_table: graphics (mesh), iterative, or
@@ -262,9 +262,9 @@ const ABLATIONS: Preset[] = [
   { name: "Without vs. with depth filling", sides: [makeSide("ours", "holes", { depthFill: false }), makeSide("ours", "holes")] },
   { name: "Without vs. with outlier correction", sides: [makeSide("ours", "error", { outlierFix: false }), makeSide("ours", "error")] },
   { name: "Point sampling vs. color filtering", sides: [makeSide("ours", "error", { pointSampling: true }), makeSide("ours", "error")] },
-  { name: "Plain vs. depth-aware pull-push", sides: [makeSide("ours", "inpainted", { depthAware: false }), makeSide("ours")] },
+  { name: "Plain vs. depth-aware pull–push", sides: [makeSide("ours", "inpainted", { depthAware: false }), makeSide("ours")] },
   {
-    name: "Plain vs. depth-aware pull-push, pyramid",
+    name: "Plain vs. depth-aware pull–push, pyramid",
     sides: [
       makeSide("ours", "pyramid", { depthAware: false }, { phase: "push", level: 2, pass: "finite", show: "color" }),
       makeSide("ours", "pyramid", {}, { phase: "push", level: 2, pass: "finite", show: "color" }),
@@ -287,13 +287,13 @@ const pyramidAt = (phase: "pull" | "push", level: number): PyramidView => ({ pha
 // The walkthrough shows one image per step, without the divider: both sides show it.
 const both = (s: SideConfig): [SideConfig, SideConfig] => [s, structuredClone(s)];
 const TOUR: TourStep[] = [
-  { title: "Input", text: "The rendered left eye and its depth buffer, the only view that is rendered. The right eye is synthesized from it.", sides: both(makeSide("source")) },
-  { title: "1 · Forward depth projection", text: "Each source pixel writes its depth into the right-eye view, and the nearest depth is kept. No color is transferred yet; disocclusions and cracks remain empty (magenta).", sides: both(makeSide("ours", "forward")) },
-  { title: "2 · Scanline depth filling", text: "One-pixel gaps are closed, and every remaining hole receives the depth of the adjacent background as a guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
-  { title: "3 · Backward color reconstruction", text: "Each right-eye pixel fetches its color from the left eye where the depths agree. Pixels that no source pixel covers remain holes (magenta).", sides: both(makeSide("ours", "holes")) },
-  { title: "4 · Pull", text: "The image is downsampled level by level. Only samples close to the farthest depth of each footprint are averaged, so that foreground color does not propagate into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
-  { title: "4 · Push", text: "Descending the pyramid, the holes of each level are filled from the next coarser level, down to full resolution.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
-  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered view using the divider.", sides: both(makeSide("ours")) },
+  { title: "Input", text: "The source view: the rendered left eye with its depth buffer, the only view that is rendered. The right eye is synthesized from it.", sides: both(makeSide("source")) },
+  { title: "1 · Forward pass", text: "Each source pixel is projected into the target view and its depth written with an atomic minimum, so that the nearest depth is kept. No color is transferred; disocclusions and single-pixel coverage gaps remain holes (magenta).", sides: both(makeSide("ours", "forward")) },
+  { title: "2 · Depth filling pass", text: "A scanline traversal closes single-pixel coverage gaps, and every remaining hole receives the depth of the adjacent background as its depth guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
+  { title: "3 · Backward pass", text: "Each target pixel is back-projected into the source view with its depth, and its color is reconstructed from the source samples whose depths agree. Disoccluded pixels remain holes (magenta).", sides: both(makeSide("ours", "holes")) },
+  { title: "4 · Pull–push inpainting: PULL", text: "The image pyramid is built by downsampling level by level. Each sample aggregates only the samples close to the farthest depth of its footprint, so that foreground color does not propagate into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
+  { title: "4 · Pull–push inpainting: PUSH", text: "From coarse to fine, the holes of each level take their color from the next coarser level, down to full resolution.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
+  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered ground truth using the divider.", sides: both(makeSide("ours")) },
 ];
 const TOUR_STEP_MS = 5000;
 const TOUR_LEVEL_MS = 450;
@@ -310,7 +310,7 @@ const RUN_FLAGS: { key: RunFlag; label: string; off: boolean; methods: MethodId[
   { key: "depthFill", label: "Scanline depth filling", off: false, methods: ["ours", "iterative", "splat"] },
   { key: "outlierFix", label: "Outlier correction", off: false, methods: ["ours", "iterative", "splat"] },
   { key: "pointSampling", label: "Depth-aware color filtering", off: true, methods: ["ours", "iterative", "splat"] },
-  { key: "depthAware", label: "Depth-aware pull-push", off: false, methods: ["ours", "iterative", "splat", "mesh"] },
+  { key: "depthAware", label: "Depth-aware pull–push", off: false, methods: ["ours", "iterative", "splat", "mesh"] },
 ];
 
 const sameSides = (a: [SideConfig, SideConfig], b: [SideConfig, SideConfig]) => JSON.stringify(a) === JSON.stringify(b);
@@ -1061,7 +1061,7 @@ export function WarpDemo() {
               {side.source === "ground-truth"
                 ? `The ${eyeName} eye rendered directly; the reference for the scores.`
                 : warpMode === "center"
-                  ? "The wider center view both eyes are synthesized from, rendered directly."
+                  ? "The center-eye image from which both eyes are synthesized, rendered directly."
                   : "The left eye, rendered directly; the right eye is synthesized from it."}
             </p>
             {SCENE_VIEW_GROUPS.map((g) => (
@@ -1092,11 +1092,11 @@ export function WarpDemo() {
                   onChange={(stage) => setSide(i, { ...side, stage })}
                   options={g.views.map((v) => {
                     const ok = viewAvailable(method, v.id, side.run);
-                    const why = v.id === "grid" ? "Only the mesh-based warp has a grid"
-                      : v.id === "iterations" ? "Only iterative warping searches with fixed-point steps"
-                      : v.id === "writecount" ? "Only our method and 2×2 splatting project with atomic minimums"
-                      : method === "mesh" ? "The mesh-based warp has no forward projection or depth filling"
-                      : "Needs scanline depth filling and depth-aware pull-push";
+                    const why = v.id === "grid" ? "Only mesh-based warping uses a grid"
+                      : v.id === "iterations" ? "Only iterative warping uses fixed-point iteration"
+                      : v.id === "writecount" ? "Only our method and 2×2 splatting use atomic-min updates"
+                      : method === "mesh" ? "Mesh-based warping has no forward pass or depth filling pass"
+                      : "Needs scanline depth filling and depth-aware pull–push";
                     return { value: v.id, label: v.short, disabled: !ok, title: ok ? undefined : why };
                   })}
                 />
@@ -1359,7 +1359,7 @@ export function WarpDemo() {
               onChange={setWarpMode}
               options={[
                 { value: "lateral", label: "Lateral", title: "The left eye is rendered and the right eye is synthesized from it" },
-                { value: "center", label: "Center", title: "A wider center view is rendered and both eyes are synthesized from it" },
+                { value: "center", label: "Center", title: "A center-eye image is rendered and both eyes are synthesized from it" },
               ]}
             />
             {warpMode === "center" && (
@@ -1518,7 +1518,7 @@ export function WarpDemo() {
                 />
               ))}
               <p className="text-[11px] leading-4 text-zinc-500 sm:col-span-2">
-                Relative depth tolerances of supplementary Eq. 1; the defaults are those of the paper (Table 1). The pull-push uses min(t · 2<sup>l</sup>, 0.1) at level l. The static results below always use the defaults.
+                Relative depth tolerances of supplementary Eq. 1; the defaults are those of the paper (Table 1). The pull–push uses min(t · 2<sup>l</sup>, 0.1) at level l. The static results below always use the defaults.
                 {thresholdsChanged && (
                   <button type="button" className="ml-2 font-medium text-blue-600 hover:underline dark:text-blue-400" onClick={() => setThresholds(DEFAULT_THRESHOLDS)}>
                     Reset all

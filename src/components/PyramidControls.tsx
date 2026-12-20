@@ -56,8 +56,8 @@ export function PyramidControls({ side, view, getInfo, depthAware, attachStrip, 
           value={v.phase}
           onChange={(phase) => set({ phase })}
           options={[
-            { value: "pull", label: "Pull", title: "Coarsen: each level averages 2 × 2 pixels of the finer one, only the background samples when depth-aware" },
-            { value: "push", label: "Push", title: "Refine: the holes of each level take the color of the coarser one" },
+            { value: "pull", label: "Pull", title: "PULL: each level aggregates 2 × 2 samples of the finer one, only the background samples when depth-aware" },
+            { value: "push", label: "Push", title: "PUSH: the holes of each level take their color from the coarser one" },
           ]}
         />
         <Segmented
@@ -66,12 +66,12 @@ export function PyramidControls({ side, view, getInfo, depthAware, attachStrip, 
           onChange={(show) => set({ show })}
           options={[
             { value: "color", label: "Color" },
-            { value: "depth", label: "Depth", disabled: !depthAware || skyShown, title: skyShown ? "The sky pass holds sky color only" : depthAware ? "Depth and validity in alpha: gray with a color, tinted with only a depth guide, magenta with neither, blue for sky" : "The plain pull-push keeps no depth" },
+            { value: "depth", label: "Depth", disabled: !depthAware || skyShown, title: skyShown ? "The sky pass holds sky color only" : depthAware ? "Depth and validity in alpha: gray with a color, tinted with only a depth guide, magenta with neither, blue for sky" : "The plain pull–push keeps no depth" },
           ]}
         />
         {info?.skyPass && (
           <Segmented
-            label={`Pull-push pass, ${name}`}
+            label={`Pull–push pass, ${name}`}
             value={v.pass}
             onChange={(pass) => set({ pass })}
             options={[
@@ -145,7 +145,7 @@ function PyramidStrip({ info, attach, onPick }: {
         <span>Pull →</span>
         <span>← Push</span>
       </div>
-      <canvas ref={ref} className="h-24 min-w-0 flex-1 cursor-pointer rounded-md" onClick={pick} aria-label="Pyramid levels: pull in the top row, push in the bottom row; click a level to show it" />
+      <canvas ref={ref} className="h-24 min-w-0 flex-1 cursor-pointer rounded-md" onClick={pick} aria-label="Pyramid levels: PULL in the top row, PUSH in the bottom row; click a level to show it" />
     </div>
   );
 }

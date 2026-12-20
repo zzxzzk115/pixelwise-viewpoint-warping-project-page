@@ -159,10 +159,10 @@ const EXAMPLE = (() => {
 const AMBER = "#f59e0b";
 
 const STEPS = [
-  { key: "forward", label: "1 · Forward depth", text: "Each source pixel is shifted by its disparity, which is larger for nearer pixels, and only its depth is written; where several pixels map to one target pixel, the nearest is kept. The tilted block is magnified and cracks appear, and the wall behind it is disoccluded (magenta)." },
-  { key: "fill", label: "2 · Depth filling", text: "Each row is scanned: one-pixel gaps between covered pixels are closed, and every remaining hole receives the depth of the adjacent background as a guide for the inpainting (magenta-tinted)." },
-  { key: "backward", label: "3 · Backward color", text: "Each target pixel uses its depth to locate the corresponding source pixel and takes its color where the depths agree. Disoccluded pixels have no corresponding source pixel and remain holes (magenta)." },
-  { key: "pullpush", label: "4 · Pull-push", text: "Pull halves the resolution level by level, averaging only the samples close to the farthest depth of each 2 × 2 footprint (one footprint is marked in amber), so that the foreground block does not bleed into the holes. Push then fills each hole from the coarser texel above it." },
+  { key: "forward", label: "1 · Forward pass", text: "Each source pixel is projected into the target view, shifted by its disparity, which is larger for nearer pixels; only its depth is written, and where several pixels map to one target pixel, an atomic minimum keeps the nearest. The slanted block is magnified, leaving single-pixel coverage gaps, and the wall behind it is disoccluded (magenta)." },
+  { key: "fill", label: "2 · Depth filling pass", text: "Each scanline is traversed: single-pixel coverage gaps between valid pixels are closed, and every remaining hole receives the depth of the adjacent background as its depth guide for the inpainting (magenta-tinted)." },
+  { key: "backward", label: "3 · Backward pass", text: "Each target pixel is back-projected into the source view with its depth, and its color is reconstructed from the source samples whose depths agree. Disoccluded pixels have no corresponding source pixel and remain holes (magenta)." },
+  { key: "pullpush", label: "4 · Pull–push inpainting", text: "PULL halves the resolution level by level, aggregating only the samples close to the farthest depth of each 2 × 2 footprint (one footprint is marked in amber), so that the foreground block does not bleed into the holes. PUSH then fills each hole from the coarser level, from coarse to fine." },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 
@@ -433,7 +433,7 @@ export function PipelineExplainer() {
         </button>
       </div>
       <div className="overflow-x-auto px-3 pt-3 text-zinc-500 dark:text-zinc-400">
-        <canvas ref={canvasRef} style={{ width: WIDTH, maxWidth: "100%", aspectRatio: `${WIDTH} / ${HEIGHT}` }} className="mx-auto block h-auto" role="img" aria-label={`Toy example, ${STEPS[step].label}: ${STEPS[step].text}`} />
+        <canvas ref={canvasRef} style={{ width: WIDTH, maxWidth: "100%", aspectRatio: `${WIDTH} / ${HEIGHT}` }} className="mx-auto block h-auto" role="img" aria-label={`Schematic example, ${STEPS[step].label}: ${STEPS[step].text}`} />
       </div>
       <StableText className="px-3 pt-2 pb-3 text-sm text-zinc-600 dark:text-zinc-300" texts={STEPS.map((st) => st.text)} index={step} />
     </div>
