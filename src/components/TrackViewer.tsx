@@ -259,8 +259,10 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
   const [frame, setFrame] = useState(0);
   const [split, setSplit] = useState(0.5);
   const [ready, setReady] = useState(false);
-  // Whether either video cannot play at the current time yet.
-  const [waiting, setWaiting] = useState(true);
+  // Whether either video is seeking, or stalls while it plays.
+  const [waiting, setWaiting] = useState(false);
+  // Downloaded but no metadata yet: WebKit on phones may load a video only once Play is pressed.
+  const [needsPlay, setNeedsPlay] = useState(false);
   const methodVideo = useRef<HTMLVideoElement>(null);
   const truthVideo = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -303,8 +305,10 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
       if (lead && follow) {
         if (Math.abs(follow.currentTime - lead.currentTime) > 0.5 / track.fps) follow.currentTime = lead.currentTime;
         setFrame(Math.min(track.frames - 1, Math.floor(lead.currentTime * track.fps)));
-        // HAVE_FUTURE_DATA: the video can play on from the current time.
-        setWaiting(lead.readyState < 3 || follow.readyState < 3);
+        // HAVE_FUTURE_DATA is asked of a playing video only: a paused one on a phone, or one at
+        // its end, stays below it although it shows its frame.
+        const stalled = (v: HTMLVideoElement) => v.seeking || (!v.paused && !v.ended && v.readyState < 3);
+        setWaiting(stalled(lead) || stalled(follow));
         // Read from the elements rather than set by their events: a cached video can report its
         // metadata before an effect of the new sources would have reset the flag.
         setReady(lead.readyState >= 1 && follow.readyState >= 1);
@@ -358,6 +362,15 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
     resumeAt.current = truthVideo.current?.currentTime ?? 0;
     setRegion(r);
   };
+
+  useEffect(() => {
+    if (downloading || ready) {
+      setNeedsPlay(false);
+      return;
+    }
+    const id = setTimeout(() => setNeedsPlay(true), 1500);
+    return () => clearTimeout(id);
+  }, [downloading, ready]);
 
   // Pause when the viewer leaves the screen, so that two videos do not decode out of sight.
   useEffect(() => {
@@ -460,7 +473,10 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
         />
         <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/90 shadow-[0_0_4px_rgba(0,0,0,0.4)]" style={{ left: `${split * 100}%` }} />
         <DividerHandle position={split} />
-        {(downloading || !ready || waiting) && (
+        {needsPlay && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 text-xs text-zinc-100">Press Play to start the video</div>
+        )}
+        {!needsPlay && (downloading || !ready || waiting) && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 text-zinc-100">
             <span className="text-xs tabular-nums">
               {downloading && progress !== null
@@ -479,7 +495,7 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
       </div>
 
       <div className={`${bar} border-t border-b ${divider}`}>
-        <button type="button" className={quietButton} onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={!ready}>
+        <button type="button" className={quietButton} onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={downloading}>
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">{playing ? <path d="M7 5h4v14H7zM13 5h4v14h-4z" /> : <path d="M8 5v14l11-7z" />}</svg>
           {playing ? "Pause" : "Play"}
         </button>
