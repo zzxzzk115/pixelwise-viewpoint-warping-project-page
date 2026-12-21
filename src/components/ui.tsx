@@ -57,6 +57,46 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
   );
 }
 
+// Several independent on/off options, drawn like Segmented so that they sit with its rows: an
+// option that is on has the selected look and a check mark. Wraps like Segmented.
+export function ToggleGroup<T extends string>({ options, isOn, onToggle, label, className = "" }: {
+  options: SegmentOption<T>[];
+  isOn: (v: T) => boolean;
+  onToggle: (v: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={`max-w-full ${className}`}>
+      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+        {options.map((o) => {
+          const on = isOn(o.value);
+          return (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={on}
+              disabled={o.disabled}
+              title={o.title}
+              onClick={() => onToggle(o.value)}
+              className={`inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+                on
+                  ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-900/5 dark:bg-zinc-600 dark:text-white dark:ring-white/10"
+                  : "text-zinc-500 line-through decoration-zinc-400/70 hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-white"
+              }`}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className={`h-3 w-3 shrink-0 ${on ? "" : "opacity-0"}`}>
+                <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export const selectClass =
   "h-8 rounded-md border border-zinc-300 bg-white py-0 pr-8 pl-2.5 text-sm text-zinc-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 

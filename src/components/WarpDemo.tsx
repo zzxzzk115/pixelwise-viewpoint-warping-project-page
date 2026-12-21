@@ -10,7 +10,7 @@ import { diagnostics, logDiagnostic } from "../webgpu/diagnostics";
 
 // Set by astro.config (vite.define): when this build was made.
 declare const __BUILD_TIME__: string;
-import { Caption, DividerHandle, Kbd, Segmented, SideInfoBar, ValueSlider, bar, card, divider, quietButton, selectClass, sideDot, type SideDescription } from "./ui";
+import { Caption, DividerHandle, Kbd, Segmented, SideInfoBar, ToggleGroup, ValueSlider, bar, card, divider, quietButton, selectClass, sideDot, type SideDescription } from "./ui";
 
 type CameraPose = Pick<ViewState, "position" | "yaw" | "pitch" | "fovY">;
 
@@ -1141,28 +1141,20 @@ export function WarpDemo() {
                 />
               </div>
             )}
-            <details className="group text-xs text-zinc-600 dark:text-zinc-400">
-              <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1 select-none hover:text-zinc-900 dark:hover:text-white">
-                <span className="transition-transform group-open:rotate-90">›</span> Pipeline stages
-                {flags.some((f) => side.run[f.key] === f.off) && <span className="ml-1 rounded bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">modified</span>}
-              </summary>
-              <div className={`mt-2 grid gap-1.5 pl-3 ${twoCols}`}>
-                {flags.map((f) => (
-                  <label key={f.key} className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="rounded border-zinc-300 text-blue-600 focus:ring-blue-500 dark:border-zinc-600 dark:bg-zinc-800"
-                      checked={side.run[f.key] !== f.off}
-                      onChange={(e) => {
-                        const run = { ...side.run, [f.key]: e.target.checked !== f.off };
-                        setSide(i, { ...side, run, stage: viewAvailable(method, side.stage, run) ? side.stage : "inpainted" });
-                      }}
-                    />
-                    {f.label}
-                  </label>
-                ))}
-              </div>
-            </details>
+            {/* The stages that can be switched off, each toggled on its own. */}
+            <div className="flex items-center gap-2">
+              <Caption className="w-11">Stages</Caption>
+              <ToggleGroup
+                className="min-w-0"
+                label={`Pipeline stages, ${i === 0 ? "left" : "right"}`}
+                options={flags.map((f) => ({ value: f.key, label: f.label, title: `Switch ${f.label.toLowerCase()} on or off` }))}
+                isOn={(k) => side.run[k] !== flags.find((f) => f.key === k)!.off}
+                onToggle={(k) => {
+                  const run = { ...side.run, [k]: !side.run[k] };
+                  setSide(i, { ...side, run, stage: viewAvailable(method, side.stage, run) ? side.stage : "inpainted" });
+                }}
+              />
+            </div>
           </>
         )}
       </div>
