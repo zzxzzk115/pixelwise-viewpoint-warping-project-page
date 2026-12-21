@@ -250,7 +250,7 @@ export function CenterWarpExplainer() {
       <StableText className="px-3 pt-2 pb-1 text-sm text-zinc-600 dark:text-zinc-300" texts={texts} index={mode === "lateral" ? 0 : 1} />
       <div className={`grid grid-cols-1 gap-x-6 gap-y-2 border-t px-3 py-2.5 sm:grid-cols-3 ${divider}`}>
         <ValueSlider label="IPD" value={ipdMm} min={45} max={150} step={1} defaultValue={65} unit=" mm" onChange={setIpdMm} />
-        <ValueSlider label="s" plainLabel display={<>Source widening <i>s</i></>} value={widening} min={0} max={1} step={0.05} defaultValue={0.35} unit="" decimals={2} onChange={setWidening} />
+        <ValueSlider label="s" plainLabel display={<>Offset scale <i>s</i></>} value={widening} min={0} max={1} step={0.05} defaultValue={0.35} unit="" decimals={2} onChange={setWidening} />
         <ValueSlider label="α" plainLabel display={<i>α</i>} value={alpha} min={0.5} max={1} step={0.01} defaultValue={ALPHA_DEFAULT} unit="" decimals={2} onChange={setAlpha} />
       </div>
     </div>

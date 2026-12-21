@@ -1438,8 +1438,8 @@ export function WarpDemo() {
               className="sm:max-w-[calc(50%-0.75rem)]"
               plainLabel
               labelWidth="w-24 sm:w-36"
-              label="Source widening s"
-              display={<>Source widening <i>s</i></>}
+              label="Offset scale s"
+              display={<>Offset scale <i>s</i></>}
               value={widening}
               min={0}
               max={1}
