@@ -80,13 +80,13 @@ A WebGPU implementation of the complete pipeline, executed in the browser and co
 
 ## Motivation
 
-Stereo rendering for VR requires one view per eye in every frame, at the high resolutions of current head-mounted displays (HMDs): for the Pimax Crystal, the default rendering resolution is 3234 × 3826 pixels per eye. Rendering both views independently doubles the shading workload within a fixed frame budget.
+Stereo rendering for VR shades one view per eye in every frame, at the high resolutions of current head-mounted displays (HMDs): 3234 × 3826 pixels per eye by default for the Pimax Crystal. The two views differ only by the inter-pupillary distance (IPD), so stereo warping renders one view and reprojects it by depth to the other; only disocclusions, regions visible in the target view but occluded in the source view, must then be inpainted.
 
-The two views are largely redundant, as their viewpoints differ only by the inter-pupillary distance (IPD). Stereo warping (stereo reprojection) renders one view and generates the other by depth-based reprojection, reusing its shading; only disocclusions, regions visible in the target view but occluded in the source view, must then be filled by inpainting.
+Mesh-based warping performs this reprojection in the graphics pipeline with geometry or tessellation shaders, which adds complexity, becomes a bottleneck at high resolutions and does not guarantee uniform per-pixel accuracy. These stages are also unevenly supported: Metal and WebGPU provide no geometry shaders, Vulkan exposes them as an optional feature, and mesh shaders require recent hardware. Compute shaders are supported by all major modern APIs.
 
-Mesh-based warping subdivides the source image into a triangular mesh and projects it to the target view in the graphics pipeline, with geometry and optionally tessellation shaders. This adds pipeline complexity, introduces performance bottlenecks at high resolutions, and does not guarantee uniform per-pixel accuracy. Support for these stages also varies across modern graphics APIs: Metal and WebGPU provide no geometry shaders and Vulkan exposes them as an optional feature, while mesh shaders, their designated successor, require recent hardware. Compute shaders, by contrast, are supported by all major modern APIs. We therefore ask whether stereo warping can be implemented entirely in compute shaders, faster than graphics-based warping and at comparable visual quality.
+<p class="research-question"><strong>Can stereo warping be implemented entirely in compute shaders, faster than graphics-based warping and at comparable visual quality?</strong></p>
 
-We propose a fully pixel-wise formulation in compute shaders, which gives explicit per-pixel control over visibility and sampling. On the evaluated views, it is faster than graphics-based warping at comparable visual quality, and it integrates readily into modern renderers. The warp provides a depth guide for every disoccluded pixel, which depth-aware pull–push inpainting uses to fill the disocclusions; the reduced warping cost leaves room for more sophisticated inpainting methods.
+We propose a fully pixel-wise formulation in compute shaders with explicit per-pixel control over visibility and sampling. The warp provides a depth guide for every disoccluded pixel, which depth-aware pull–push inpainting uses to fill it. On the evaluated views, the method is faster than graphics-based warping at comparable visual quality, and the reduced warping cost leaves room for more sophisticated inpainting.
 
 ## Method
 

@@ -230,3 +230,24 @@ body {
 .enc-flip { animation: enc-flip 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .enc-fade { animation: enc-fade 420ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .enc-flip, .enc-fade { animation: none; } }
+
+.research-question {
+  margin-block: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid var(--color-zinc-900);
+  background: var(--color-zinc-100);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+/* The theme is set by data-theme on <html> (ThemeToggle), as for main > details above. */
+:where([data-theme="dark"]) .research-question {
+  border-inline-start-color: var(--color-zinc-100);
+  background: var(--color-zinc-800);
+}
+@media (prefers-color-scheme: dark) {
+  :where([data-theme="device"]) .research-question {
+    border-inline-start-color: var(--color-zinc-100);
+    background: var(--color-zinc-800);
+  }
+}
