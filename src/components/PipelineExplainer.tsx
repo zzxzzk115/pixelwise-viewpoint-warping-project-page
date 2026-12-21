@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Caption, Segmented, StableText, card, divider, quietButton, usePlayInView } from "./ui";
 
 // The four passes of the method on a toy image of 24 x 10 pixels, animated: a brick wall with sky
@@ -238,10 +238,10 @@ const EXAMPLE = (() => {
 const AMBER = "#f59e0b";
 
 const STEPS = [
-  { key: "forward", label: "1 · Forward pass", text: "Each source pixel is projected into the target view, shifted by its disparity, which is larger for nearer pixels and zero for the sky at infinity. Only its depth is written, as a packed payload (hole flag and 31-bit depth) with an atomic minimum, so the nearest surface is kept; the buffer starts as 0xFFFFFFFF, a hole. The slanted block is magnified, leaving a single-pixel coverage gap, and the wall and the sky behind it are disoccluded (magenta)." },
-  { key: "fill", label: "2 · Depth filling pass", text: "Each scanline is traversed against the shift, from right to left. A single-pixel gap between two valid pixels is closed (red outline). Every other hole is a detected disocclusion (green outline): it keeps its hole flag and takes the depth of the last valid pixel before it as its depth guide (hatched over that depth); after sky it becomes a sky-guided hole, 0xFFFFFFFE, and with no valid pixel before it stays an unknown hole, 0xFFFFFFFF (plain magenta)." },
-  { key: "backward", label: "3 · Backward pass", text: "Each valid target pixel is back-projected into the source view with its depth, and its color is reconstructed from the source samples whose depths agree. A sky-guided hole looks the source up at the far plane; here the block covers that point, so it stays a hole. The result is written with the level-zero alpha encoding: d / 2 for valid pixels, 0.5 for sky, d for holes with a depth guide, −1 for sky-guided holes and 1 for unknown holes." },
-  { key: "pullpush", label: "4 · Pull–push inpainting", text: "Two pyramids are built. PULL halves the finite-depth image level by level, aggregating only the samples close to the farthest depth d_m of each 2 × 2 footprint (one footprint is marked in amber), and stores d_m / 2, or d_m / 2 + 0.5 when no color contributed; a second pyramid aggregates known sky only. PUSH then fills each hole from the coarser level: sky-guided holes from the sky pyramid, all other holes from the finite one." },
+  { key: "forward", label: "1 · Forward pass", text: "Each source pixel moves by its disparity (zero for sky) and writes only its depth, with an atomic minimum. Pixels nothing reaches stay holes (magenta)." },
+  { key: "fill", label: "2 · Depth filling pass", text: "Scanning right to left: single-pixel gaps are closed (red); other holes take the depth of the last valid pixel as their guide (green, hatched)." },
+  { key: "backward", label: "3 · Backward pass", text: "Valid pixels fetch their color from the source where the depths agree; holes keep their guide, now encoded in alpha." },
+  { key: "pullpush", label: "4 · Pull–push inpainting", text: "PULL averages background samples level by level, in a finite-depth and a sky pyramid; PUSH fills each hole from the level above." },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 
@@ -547,7 +547,10 @@ function draw(ctx: CanvasRenderingContext2D, step: number, t: number, ink: strin
   ctx.setLineDash([]);
 }
 
-// What each pass stores for one target pixel, as listed under the figure.
+// What a selected target pixel stores after each pass, shown beside the figure and following its
+// step: the payload as 32 bits (passes 1-2) or alpha on a number line (passes 3-4), and the rule
+// of the pass as a piecewise formula whose applying case lights up, followed by the value. Bits
+// that change flip one after the other, the alpha marker glides to its value.
 const KIND_LABEL: Record<Kind, string> = {
   valid: "Valid pixel",
   sky: "Sky",
@@ -565,54 +568,207 @@ const REPRESENTATIVE: Record<Kind, number> = Object.fromEntries(
   }),
 ) as Record<Kind, number>;
 
-const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3)).replace("-", "−");
-const payloadText = (p: number) => `${hex(p)} · flag ${isHole(p) ? 1 : 0} · depth bits ${hex(p % HOLE_BIT)}`;
+const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3).replace(/0+$/, "")).replace("-", "−");
 
-function describe(k: number) {
+type Case = { when: ReactNode; then: ReactNode };
+type Encoding = {
+  lhs: ReactNode;
+  cases: Case[];
+  active: number;
+  result: ReactNode;
+  payload?: number; // passes 1-2
+  alpha?: number;   // passes 3-4: the value on the number line
+  ghost?: number;   // pass 4: the level-zero alpha it started from
+  note?: ReactNode;
+};
+
+const I = ({ children }: { children: ReactNode }) => <i className="font-serif">{children}</i>;
+const sub = (s: string) => <sub className="text-[0.7em]">{s}</sub>;
+
+function encoding(k: number, step: number): Encoding {
   const f = FORWARD[k], d = FILLED[k], b = BACKWARD[k];
-  const rows: { pass: string; value: string; meaning: string }[] = [];
-  rows.push({
-    pass: "1 · Forward pass",
-    value: payloadText(f.payload),
-    meaning: f.hole ? "No source pixel lands here: the cleared value, a hole."
-      : f.kind === "sky" ? "Sky, written as the far plane exactly (depth 1)."
-      : `Nearest of the source depths that land here: ${fmt(f.depth!)}.`,
-  });
-  rows.push({
-    pass: "2 · Depth filling pass",
-    value: payloadText(d.payload),
-    meaning: d.kind === "gap" ? "Single-pixel gap between two valid finite pixels: valid, with the depth of the previous pixel."
-      : d.kind === "guided" ? `Hole flag kept; depth guide ${fmt(d.depth!)} from the last valid pixel to its right.`
-      : d.kind === "skyGuided" ? "The last valid pixel to its right is sky: the reserved sky-guided payload."
-      : d.kind === "unknown" ? "No valid pixel to its right in the row: stays an unknown hole."
-      : "Valid: unchanged.",
-  });
-  rows.push({
-    pass: "3 · Backward pass (alpha)",
-    value: `a = ${fmt(b.alpha!)}`,
-    meaning: d.kind === "valid" || d.kind === "gap" ? `Color from the source; a = d / 2 with d = ${fmt(d.depth!)}.`
-      : d.kind === "sky" ? "Sky color from the source; known sky is a = 0.5."
-      : d.kind === "skyGuided" ? (b.skyFound ? "The source shows sky at the far plane: its color is taken, a = 0.5." : "The source shows the block, not sky, at the far plane: the hole stays, a = −1.")
-      : d.kind === "guided" ? "Hole carrying its depth guide: a = d, above 0.5 here, so it reads as invalid."
-      : "Hole without a guide: a = 1.",
-  });
-  // Pull-push: the level-one texel above the pixel, in the pyramid that fills it.
+  if (step === 0) {
+    return {
+      lhs: <I>P</I>,
+      cases: [
+        { when: "no source pixel lands", then: "0xFFFFFFFF" },
+        { when: <>sky, <I>d′</I> = 1</>, then: "0x7FFFFFFF" },
+        { when: "otherwise", then: <>min(<I>P</I>, ⌊<I>d′</I> · (2{<sup>31</sup>} − 1)⌉)</> },
+      ],
+      active: f.hole ? 0 : f.kind === "sky" ? 1 : 2,
+      result: f.hole || f.kind === "sky" ? hex(f.payload) : <><I>d′</I> = {fmt(f.depth!)} → {hex(f.payload)}</>,
+      payload: f.payload,
+    };
+  }
+  if (step === 1) {
+    return {
+      lhs: <I>P</I>,
+      cases: [
+        { when: "valid", then: <I>P</I> },
+        { when: <>prev valid ≠ sky, next valid</>, then: <I>P{sub("prev")}</I> },
+        { when: "no valid pixel before", then: "0xFFFFFFFF" },
+        { when: <>guide = sky</>, then: "0xFFFFFFFE" },
+        { when: "otherwise", then: <>0x80000000 | <I>P{sub("guide")}</I></> },
+      ],
+      active: ({ valid: 0, sky: 0, gap: 1, unknown: 2, skyGuided: 3, guided: 4 } as const)[d.kind],
+      result: d.kind === "guided" ? <>0x80000000 | {hex(d.payload % HOLE_BIT)} = {hex(d.payload)}</> : hex(d.payload),
+      payload: d.payload,
+    };
+  }
+  if (step === 2) {
+    const active = ({ valid: 0, gap: 0, sky: 1, guided: 2, skyGuided: 3, unknown: 4 } as const)[d.kind];
+    return {
+      lhs: <I>a</I>,
+      cases: [
+        { when: "valid", then: <><I>d</I> / 2</> },
+        { when: "sky", then: "0.5" },
+        { when: "hole with guide", then: <I>d</I> },
+        { when: "sky-guided hole", then: "−1" },
+        { when: "unknown hole", then: "1" },
+      ],
+      active: b.skyFound ? 1 : active,
+      result: active === 0 ? <>{fmt(d.depth!)} / 2 = {fmt(b.alpha!)}</> : active === 2 ? <><I>d</I> = {fmt(b.alpha!)}</> : fmt(b.alpha!),
+      alpha: b.alpha!,
+    };
+  }
+  // Pass 4: the texel of level 1 above the pixel, in the pyramid that fills it.
   const sky = d.kind === "sky" || d.kind === "skyGuided";
   const pyr = sky ? SKY : FINITE;
   const t1 = pyr.pull[1].cells[parentOf(pyr.pull[0], pyr.pull[1], k)];
-  const level1 = sky
-    ? `Sky pyramid, level 1: a = ${fmt(t1.alpha!)} (${t1.alpha === 0.5 ? "known sky below" : "no sky below"})`
-    : t1.alpha === null ? "Finite pyramid, level 1: no depth below"
-    : `Finite pyramid, level 1: a = ${fmt(t1.alpha)} = d_m / 2${t1.hole ? " + 0.5, no color contributed" : ", colors near d_m averaged"}`;
-  rows.push({
-    pass: "4 · Pull–push inpainting",
-    value: level1,
-    meaning: !b.hole ? "Valid at level zero: retained by PUSH."
-      : d.kind === "skyGuided" ? "Filled by PUSH from the sky pyramid only, never from the wall or the block."
-      : d.kind === "unknown" ? "Filled by PUSH from the finite-depth pyramid; without a depth guide it takes whatever the coarser level holds."
-      : "Filled by PUSH from the finite-depth pyramid, from background colors near its depth guide.",
-  });
-  return rows;
+  const dm = t1.depth ?? 0;
+  const active = sky ? (t1.hole ? 3 : 2) : t1.hole ? 1 : 0;
+  return {
+    lhs: <I>a{sub("1")}</I>,
+    cases: [
+      { when: <>color near <I>d{sub("m")}</I></>, then: <><I>d{sub("m")}</I> / 2</> },
+      { when: "no color", then: <><I>d{sub("m")}</I> / 2 + 0.5</> },
+      { when: "sky pyramid, sky below", then: "0.5" },
+      { when: "sky pyramid, no sky below", then: "−1" },
+    ],
+    active,
+    result: active === 0 ? <>{fmt(dm)} / 2 = {fmt(t1.alpha!)}</> : active === 1 ? <>{fmt(dm)} / 2 + 0.5 = {fmt(t1.alpha!)}</> : fmt(t1.alpha!),
+    alpha: t1.alpha ?? 1,
+    ghost: b.alpha!,
+    note: !b.hole ? "PUSH keeps it" : d.kind === "skyGuided" ? "PUSH fills it from the sky pyramid" : "PUSH fills it from the finite pyramid",
+  };
+}
+
+// The 32-bit payload: the hole flag (bit 31) and the 31-bit depth, in nibbles with their hex
+// digit. A bit that changes is remounted, so it flips; the delay runs from bit 31 down.
+function BitStrip({ value }: { value: number }) {
+  const bits = Array.from({ length: 32 }, (_, i) => Math.floor(value / 2 ** (31 - i)) % 2);
+  return (
+    <div className="font-mono">
+      <div className="mb-1.5 flex text-[11px] text-zinc-500 dark:text-zinc-400">
+        <span className="w-[calc(100%/32)] text-center font-semibold text-fuchsia-500">H</span>
+        <span className="flex-1 border-t border-zinc-300 pt-0.5 text-center dark:border-zinc-600">depth · bits 30–0</span>
+      </div>
+      <div className="flex gap-1">
+        {Array.from({ length: 8 }, (_, g) => (
+          <div key={g} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <div className="flex w-full gap-px">
+              {bits.slice(g * 4, g * 4 + 4).map((bit, j) => {
+                const i = g * 4 + j;
+                const flag = i === 0;
+                return (
+                  <span
+                    key={`${i}-${bit}`}
+                    style={{ animationDelay: `${i * 18}ms` }}
+                    className={`enc-flip grid h-9 min-w-0 flex-1 place-items-center rounded-[3px] text-[10px] ${
+                      bit ? (flag ? "bg-fuchsia-500 text-white" : "bg-zinc-700 text-white dark:bg-zinc-300 dark:text-zinc-900")
+                        : flag ? "bg-fuchsia-500/15 text-fuchsia-500" : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500"
+                    }`}
+                  >
+                    <span className="hidden sm:inline">{bit}</span>
+                  </span>
+                );
+              })}
+            </div>
+            <span key={`${g}-${value.toString(16).padStart(8, "0")[g]}`} className="enc-fade text-lg font-semibold text-zinc-800 dark:text-zinc-100" style={{ animationDelay: `${g * 60 + 120}ms` }}>
+              {value.toString(16).toUpperCase().padStart(8, "0")[g]}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Alpha on a number line from -1 to 1 with the classes of the level-zero encoding; the marker
+// glides to the value, a hollow marker shows the level-zero value in pass 4.
+function AlphaLine({ alpha, ghost }: { alpha: number; ghost?: number }) {
+  const X = (a: number) => 30 + ((a + 1) / 2) * 250;
+  const LINE = 36;
+  const marker = (a: number) => ({ transform: `translateX(${X(a)}px)`, transition: "transform 750ms cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  return (
+    <svg viewBox="0 0 310 62" className="mx-auto w-full max-w-xl text-zinc-500 dark:text-zinc-400" role="img" aria-label={`a = ${fmt(alpha)}`}>
+      <defs>
+        <pattern id="enc-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="5" height="5" fill="#b3b3b3" />
+          <line x1="0" y1="0" x2="0" y2="5" stroke="#ff00ff" strokeWidth="2" />
+        </pattern>
+      </defs>
+      <line x1={X(-1.08)} x2={X(1.08)} y1={LINE} y2={LINE} stroke="currentColor" strokeWidth="1" />
+      <rect x={X(0)} y={LINE - 5} width={X(0.5) - X(0)} height="10" fill="#6b6b6b" opacity="0.8" />
+      <rect x={X(0.5)} y={LINE - 5} width={X(1) - X(0.5)} height="10" fill="url(#enc-hatch)" />
+      <circle cx={X(-1)} cy={LINE} r="4.5" fill="url(#enc-hatch)" stroke="#3fae3f" strokeWidth="1.5" />
+      <circle cx={X(1)} cy={LINE} r="4.5" fill="#ff00ff" />
+      <line x1={X(0.5)} x2={X(0.5)} y1={LINE - 8} y2={LINE + 8} stroke="currentColor" strokeWidth="2" />
+      {([[-1, "−1"], [0, "0"], [0.5, "0.5"], [1, "1"]] as const).map(([t, l]) => (
+        <text key={t} x={X(t)} y={LINE + 20} textAnchor="middle" fontSize="9" fill="currentColor">{l}</text>
+      ))}
+      {([[-1, "sky-guided"], [0.25, "valid"], [0.5, "sky"], [0.68, "guided"], [1, "unknown"]] as const).map(([t, l]) => (
+        <text key={l} x={X(t)} y="9" textAnchor="middle" fontSize="8" fill="currentColor">{l}</text>
+      ))}
+      {ghost !== undefined && (
+        <g style={marker(ghost)}>
+          <path d={`M0 ${LINE - 7} l-5 -9 h10 z`} fill="none" stroke="currentColor" strokeWidth="1.2" />
+        </g>
+      )}
+      <g style={marker(alpha)}>
+        <path d={`M0 ${LINE - 7} l-6 -11 h12 z`} className="fill-zinc-900 dark:fill-white" />
+      </g>
+    </svg>
+  );
+}
+
+function Formula({ e, replay }: { e: Encoding; replay: string }) {
+  return (
+    <div className="flex min-w-0 items-stretch justify-center gap-3 text-[15px]">
+      <div className="flex items-center gap-1.5 font-serif whitespace-nowrap">
+        {e.lhs} = <span className="text-5xl leading-none font-thin text-zinc-400">{"{"}</span>
+      </div>
+      <div className="grid min-w-0 gap-0.5">
+        {e.cases.map((c, i) => (
+          <div
+            key={i}
+            className={`grid grid-cols-[minmax(0,auto)_1fr] items-baseline gap-x-3 rounded px-1.5 py-0.5 transition-all duration-500 ${
+              i === e.active ? "bg-fuchsia-500/10 text-zinc-900 ring-1 ring-fuchsia-500/40 dark:text-white" : "text-zinc-400 opacity-60 dark:text-zinc-500"
+            }`}
+          >
+            <span className="font-mono text-[13px] whitespace-nowrap">{c.then}</span>
+            <span className="truncate text-[12px]">{c.when}</span>
+          </div>
+        ))}
+        <div key={replay} className="enc-fade mt-1.5 px-1.5 font-mono text-[14px] font-semibold text-zinc-900 dark:text-white" style={{ animationDelay: "450ms" }}>
+          = {e.result}
+          {e.note && <span className="ml-2 font-sans text-[11px] text-zinc-500 dark:text-zinc-400">{e.note}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EncodingPanel({ k, step }: { k: number; step: number }) {
+  const e = encoding(k, step);
+  return (
+    <div className="mx-auto mt-4 grid max-w-2xl gap-5">
+      <div className="min-w-0">
+        {e.payload !== undefined ? <BitStrip value={e.payload} /> : <AlphaLine alpha={e.alpha!} ghost={e.ghost} />}
+      </div>
+      <Formula e={e} replay={`${step}-${k}`} />
+    </div>
+  );
 }
 
 export function PipelineExplainer() {
@@ -687,7 +843,7 @@ export function PipelineExplainer() {
       <StableText className="px-3 pt-2 pb-3 text-sm text-zinc-600 dark:text-zinc-300" texts={STEPS.map((st) => st.text)} index={step} />
       <div className={`border-t px-3 py-3 ${divider}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Caption>Pixel</Caption>
+          <Caption>Pixel ({selected % W}, {Math.floor(selected / W)})</Caption>
           <Segmented
             label="Class of the selected pixel"
             value={kind}
@@ -695,20 +851,7 @@ export function PipelineExplainer() {
             options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
           />
         </div>
-        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          Pixel ({selected % W}, {Math.floor(selected / W)}) of the target, selected in the figure or by class. Payload: bit 31 is the hole flag, bits 0–30 the depth (0x7FFFFFFF at the far plane). Alpha after the backward pass: [0, 0.5] valid, above 0.5 a hole with a depth guide, −1 sky-guided.
-        </p>
-        <dl className="mt-2 grid gap-2 text-xs">
-          {describe(selected).map((r) => (
-            <div key={r.pass} className="grid gap-0.5 sm:grid-cols-[11rem_1fr] sm:gap-3">
-              <dt className="font-medium text-zinc-700 dark:text-zinc-200">{r.pass}</dt>
-              <dd className="min-w-0">
-                <code className="font-mono text-[11px] break-all text-zinc-800 dark:text-zinc-100">{r.value}</code>
-                <span className="block text-zinc-500 dark:text-zinc-400">{r.meaning}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <EncodingPanel k={selected} step={step} />
       </div>
     </div>
   );

@@ -223,3 +223,10 @@ body {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+
+/* Encoding panel of the schematic example: a bit that changes flips, values fade in. */
+@keyframes enc-flip { from { transform: rotateX(90deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes enc-fade { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
+.enc-flip { animation: enc-flip 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.enc-fade { animation: enc-fade 420ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .enc-flip, .enc-fade { animation: none; } }
