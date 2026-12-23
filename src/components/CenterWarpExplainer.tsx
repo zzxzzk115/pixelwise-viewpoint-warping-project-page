@@ -8,7 +8,7 @@ import { Caption, Segmented, StableText, ValueSlider, card, divider, quietButton
 // Center warping (the Cyclops warping of Schollmeyer et al. 2017) renders one view from the
 // midpoint between the eyes, its horizontal half-angles the outer half-angles of the eyes scaled
 // by alpha <= 1 (Sec. V-B, Eqs. 10-11), and synthesizes both eyes. Alpha = 1 covers both eyes
-// fully; the paper reduces it per headset to what the lens correction keeps (Table II). Rays from each synthesized eye find what it sees;
+// fully; the paper reduces it per headset to what the lens correction keeps (Table I). Rays from each synthesized eye find what it sees;
 // a point hidden from the source behind an object is drawn in magenta, one outside the source
 // view in gray, in the scene and in the row of pixels the eye gets.
 
@@ -26,7 +26,7 @@ const BOXES: Box[] = [
 const TAN_OUT = 1.26409209;
 const TAN_IN = 0.889501452;
 const NEAR = 0.1; // near plane of the eye cameras, for the source widening
-// The paper's alpha for the Pimax Crystal (Table II), chosen by visual tests in the headset: the
+// The paper's alpha for the Pimax Crystal (Table I), chosen by visual tests in the headset: the
 // center image still covers what the lens correction shows of both eyes.
 const ALPHA_DEFAULT = 0.96;
 const RAYS = 240;
@@ -225,7 +225,7 @@ export function CenterWarpExplainer() {
 
   const texts = [
     "Lateral warping renders the left eye with an asymmetric FoV, enlarged towards the right by the offset scale s, and reprojects it to the right eye at a baseline of one IPD. Magenta: points visible to the right eye but occluded in the source view. Gray: points outside the source view; the FoV of a headset eye extends farther outward than inward.",
-    "Center warping renders a center-eye image from the midpoint between the eyes and reprojects it to both eyes, each at a baseline of half an IPD. Both eye views must be reconstructed, so the total disocclusion area depends on scene visibility. At α = 1 the source view covers both eye frustums; with the Pimax Crystal's α = 0.96 it omits an outer margin (gray) that is cropped after lens correction, which reduces the source resolution.",
+    "Center warping renders a center-eye image from the midpoint between the eyes and reprojects it to both eyes, each at a baseline of half an IPD. Both eye views must be reconstructed, so the total disocclusion area depends on scene visibility. At α = 1 the source spans both eyes’ horizontal viewing angles; with the Pimax Crystal's α = 0.96 it omits an outer margin (gray) that is cropped after lens correction, which reduces the source resolution.",
   ];
   const text = texts[mode === "lateral" ? 0 : 1];
 

@@ -239,7 +239,7 @@ const AMBER = "#f59e0b";
 
 const STEPS = [
   { key: "forward", label: "1 · Forward pass", text: "Each source pixel moves by its disparity (zero for sky) and writes only its depth, with an atomic minimum. Pixels nothing reaches stay holes (magenta)." },
-  { key: "fill", label: "2 · Depth filling pass", text: "Scanning right to left: single-pixel gaps are closed (red); other holes take the depth of the last valid pixel as their guide (green, hatched)." },
+  { key: "fill", label: "2 · Depth filling pass", text: "Scanning right to left: single-pixel gaps are closed (red); other holes take the last valid depth as their guide (green, hatched), if available." },
   { key: "backward", label: "3 · Backward pass", text: "Valid pixels fetch their color from the source where the depths agree; holes keep their guide, now encoded in alpha." },
   { key: "pullpush", label: "4 · Pull–push inpainting", text: "PULL averages background samples level by level, in a finite-depth and a sky pyramid; PUSH fills each hole from the level above." },
 ] as const;

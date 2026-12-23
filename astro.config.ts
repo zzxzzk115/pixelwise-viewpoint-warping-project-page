@@ -2,6 +2,8 @@ import { defineConfig, fontProviders } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import icon from "astro-icon";
 import mdx from "@astrojs/mdx";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 
 import react from "@astrojs/react";
 
@@ -12,6 +14,10 @@ export default defineConfig({
   // GitHub Pages project site. Override with SITE / BASE_PATH when deploying elsewhere.
   site: process.env.SITE ?? "https://zzxzzk115.github.io",
   base: process.env.BASE_PATH ?? "/pixelwise-viewpoint-warping-project-page",
+  markdown: {
+    remarkPlugins: [remarkMath],
+    rehypePlugins: [rehypeKatex],
+  },
   vite: {
     plugins: [tailwindcss()],
     // The build time, logged by the demo's diagnostics to tell which version a device runs.

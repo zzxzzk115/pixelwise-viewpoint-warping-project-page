@@ -415,7 +415,7 @@ export function TrackViewer({ tracks }: { tracks: Track[] }) {
           </select>
         </label>
         <span className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
-          {s.width} × {s.height} per eye · vertical FOV {s.fov_y_deg}° · IPD {Math.round(s.eye_separation_m * 1000)} mm · lateral, <i>s</i> {s.source_widening} · {track.frames} frames at {track.fps} fps
+          {s.width} × {s.height} per eye · vertical FoV {s.fov_y_deg}° · IPD {Math.round(s.eye_separation_m * 1000)} mm · lateral, <i>s</i> {s.source_widening} · {track.frames} frames at {track.fps} fps
         </span>
         <Segmented className="ml-auto" label="Framing" value={region} onChange={chooseRegion} options={REGIONS} />
       </div>

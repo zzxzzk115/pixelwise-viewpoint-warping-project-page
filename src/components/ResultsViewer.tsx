@@ -215,9 +215,9 @@ export function ResultsViewer({ viewpoints, views }: { viewpoints: Viewpoint[]; 
           </select>
         </label>
         <span className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
-          {s.width} × {s.height} per eye · vertical FOV {s.fov}° · IPD {Math.round(s.ipd * 1000)} mm ·{" "}
+          {s.width} × {s.height} per eye · vertical FoV {s.fov}° · IPD {Math.round(s.ipd * 1000)} mm ·{" "}
           {center
-            ? <>center view {center.settings.centerWidth} × {center.settings.centerHeight}, <i>α</i> {center.settings.alpha}, pull-back {center.settings.zOffset}</>
+            ? <>center view {center.settings.centerWidth} × {center.settings.centerHeight}, tangent scale {center.settings.alpha}, pull-back factor {center.settings.zOffset}</>
             : <>offset scale <i>s</i> {s.widening}</>}
         </span>
         <Segmented className="ml-auto" label="Framing" value={region} onChange={setRegion} options={REGIONS.map((r) => ({ value: r.key, label: r.label }))} />

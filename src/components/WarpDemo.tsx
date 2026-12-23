@@ -138,7 +138,7 @@ const VIEW_LEGENDS: Partial<Record<SideConfig["stage"], string>> = {
   holetypes: "Yellow: single-pixel coverage gaps closed by depth filling. Magenta: disocclusion holes carrying a depth guide. Blue: sky-guided holes. Red: unknown holes, without a depth guide. Gray: reconstructed pixels.",
   grid: "The warped triangle mesh: blue cells of one pixel, through green and yellow, to red cells of 16 pixels (adaptive grids); magenta triangles are stretched across a disocclusion and provide the depth guide for the inpainting. Edges are drawn where cells span a few pixels.",
   writecount: "Atomic-min updates per target pixel in the forward pass, colored as in the supplementary material; 0 is a hole. Ours: one per source pixel; 2×2 splatting: up to four.",
-  iterations: "Fixed-point iterations needed for the depth each pixel kept: dark 1, bright 32 (the limit). More iterations are needed where the motion changes rapidly, at depth discontinuities. Magenta: no seed converged, and the pixel is a hole.",
+  iterations: "Brighter colors indicate more fixed-point iterations for the selected seed (up to eight iterations per seed). More iterations are needed where the motion changes rapidly, at depth discontinuities. Magenta: no seed converged, and the pixel is a hole.",
 };
 
 // Color keys of debug views with discrete colors, shown under the legend.
@@ -290,13 +290,13 @@ const pyramidAt = (phase: "pull" | "push", level: number): PyramidView => ({ pha
 // The walkthrough shows one image per step, without the divider: both sides show it.
 const both = (s: SideConfig): [SideConfig, SideConfig] => [s, structuredClone(s)];
 const TOUR: TourStep[] = [
-  { title: "Input", text: "The source view: the rendered left eye with its depth buffer, the only view that is rendered. The right eye is synthesized from it.", sides: both(makeSide("source")) },
+  { title: "Input", text: "The rendered source view and its depth buffer. Lateral warping uses the left eye as the source. Center warping uses a central view for both eyes.", sides: both(makeSide("source")) },
   { title: "1 · Forward pass", text: "Each source pixel is projected into the target view and its depth written with an atomic minimum, so that the nearest depth is kept. No color is transferred; disocclusions and single-pixel coverage gaps remain holes (magenta).", sides: both(makeSide("ours", "forward")) },
-  { title: "2 · Depth filling pass", text: "A scanline traversal closes single-pixel coverage gaps, and every remaining hole receives the depth of the adjacent background as its depth guide for the inpainting.", sides: both(makeSide("ours", "filled")) },
+  { title: "2 · Depth filling pass", text: "A scanline traversal closes single-pixel coverage gaps and uses the adjacent background depth, where available, to guide inpainting of the remaining holes.", sides: both(makeSide("ours", "filled")) },
   { title: "3 · Backward pass", text: "Each target pixel is back-projected into the source view with its depth, and its color is reconstructed from the source samples whose depths agree. Disoccluded pixels remain holes (magenta).", sides: both(makeSide("ours", "holes")) },
   { title: "4 · Pull–push inpainting: PULL", text: "The image pyramid is built by downsampling level by level. Each sample aggregates only the samples close to the farthest depth of its footprint, so that foreground color does not propagate into the holes.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("pull", 0))), sweep: "pull" },
   { title: "4 · Pull–push inpainting: PUSH", text: "From coarse to fine, the holes of each level take their color from the next coarser level, down to full resolution.", sides: both(makeSide("ours", "pyramid", {}, pyramidAt("push", 99))), sweep: "push" },
-  { title: "Result", text: "The synthesized right eye. End the walkthrough to compare it with the directly rendered ground truth using the divider.", sides: both(makeSide("ours")) },
+  { title: "Result", text: "The synthesized eye. End the walkthrough to compare it with the directly rendered ground truth using the divider.", sides: both(makeSide("ours")) },
 ];
 const TOUR_STEP_MS = 5000;
 const TOUR_LEVEL_MS = 450;
@@ -1450,18 +1450,16 @@ export function WarpDemo() {
               onChange={setWidening}
             />
             <p className="text-[11px] leading-4 text-zinc-500">
-              Widens the rendered source toward the {warpMode === "center" ? "eyes" : "right eye"}, so the band along the frame edge that the source cannot see is filled with real samples instead of inpainting. 0 turns it off. The default is that of the static results: 0.35 for lateral warping, 0 for center warping, where α and the pull-back already widen the view.
+              Widens the rendered source toward the {warpMode === "center" ? "eyes" : "right eye"}, so the band along the frame edge that the source cannot see is filled with real samples instead of inpainting. 0 turns it off. The default is that of the static results: 0.35 for lateral warping, 0 for center warping, where tangent scaling and pull-back already widen the view.
             </p>
           </div>
           {warpMode === "center" && (
             <div className={`grid grid-cols-1 gap-x-6 gap-y-2.5 sm:col-span-2 ${twoCols}`}>
-              {/* Sec. V-B: tan(theta_C) = alpha * tan(theta); the center view keeps the angular
-                  density of the eyes, so it is alpha times as wide. */}
+              {/* The demo scales tangents. The paper's alpha scales angles (Sec. V-B). */}
               <ValueSlider
                 plainLabel
                 labelWidth="w-24 sm:w-36"
-                label="Center field of view α"
-                display={<>Center field of view <i>α</i></>}
+                label="Tangent scale"
                 value={centerAlpha}
                 min={1}
                 max={1.5}
@@ -1485,7 +1483,7 @@ export function WarpDemo() {
                 onChange={setCenterZOffset}
               />
               <p className="text-[11px] leading-4 text-zinc-500 sm:col-span-2">
-                The center camera sits between the eyes with its horizontal field of view widened by α, and is moved back by the given fraction of (IPD / 2) · tan θ<sub>h</sub>. Both eyes are synthesized from it; the scores are for the eye selected above.
+                The demo scales the tangent of the horizontal half-angle. The paper’s α scales the angle itself. The center camera moves back by the given fraction of (IPD / 2) · tan θ<sub>h</sub>. Both eyes are synthesized from it; the scores are for the eye selected above.
               </p>
             </div>
           )}

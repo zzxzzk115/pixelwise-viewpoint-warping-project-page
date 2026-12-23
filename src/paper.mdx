@@ -56,7 +56,7 @@ import writeCountsSplat from "./assets/media/write-counts-splat2x2.png";
 
 ## Abstract
 
-We present a pixel-wise stereo view synthesis method implemented in compute shaders for latency-sensitive virtual reality (VR). Rendering both eye views doubles the workload and limits frame budgets on high-resolution headsets, while mesh-based warping relies on geometry and/or tessellation shaders, introducing pipeline complexity and potential performance bottlenecks at high resolutions. Given a single input view, our method performs efficient compute-based warping, with depth-aware pull–push inpainting applied to fill disocclusions. We present an improved center-warping approach combining compute-based reprojection with a reduced source field of view guided by headset lens distortion. The approach achieves up to an 8.36× speedup in the warping stage, 2.85× for warping and inpainting including depth filling, and 1.32× for the full stereo frame relative to graphics-based warping, while maintaining comparable visual quality to mesh-based methods on the evaluated views. It also extends to time-warping for real-time applications. A user study shows an overall preference and later artifact detection for center warping.
+We present a pixel-wise stereo view synthesis method implemented in compute shaders for latency-sensitive virtual reality (VR). Rendering both eye views doubles the workload and limits frame budgets on high-resolution headsets, while mesh-based warping relies on geometry and/or tessellation shaders, introducing pipeline complexity and potential performance bottlenecks at high resolutions. Given a single input view, our method performs efficient compute-based warping, with depth-aware pull–push inpainting applied to fill disocclusions. We present an improved center-warping approach combining compute-based reprojection with a reduced source field of view guided by headset lens distortion. The approach achieves up to an $8.36\times$ speedup in the warping stage, $2.85\times$ for warping and inpainting including depth filling, and $1.32\times$ for the full stereo frame relative to graphics-based warping, while maintaining comparable visual quality to mesh-based methods on the evaluated views. It also extends to time-warping for real-time applications. A user study shows an overall preference and later artifact detection for center warping.
 
 </HighlightedSection>
 
@@ -71,7 +71,7 @@ A WebGPU implementation of the complete pipeline, executed in the browser and co
 <details>
 <summary>About the demo</summary>
 
-- The shaders are WGSL ports of the paper's Slang shaders: our warp and inpainting, the mesh-based [[1](#ref-1)], iterative [[2](#ref-2), [3](#ref-3)] and 2×2 splatting [[4](#ref-4), [5](#ref-5)] baselines, and the deferred renderer. Where WebGPU lacks a Vulkan feature, the port deviates; each deviation is marked in the source. The port is for reference only; the [public repository](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public) is the reference implementation.
+- The WGSL shaders are ports of the updated Vulkan implementation’s Slang shaders. They cover our warp and inpainting, the mesh-based [[1](#ref-1)], iterative [[2](#ref-2), [3](#ref-3)] and 2×2 splatting [[4](#ref-4), [5](#ref-5)] baselines, and the deferred renderer. The source marks deviations where WebGPU lacks a Vulkan feature. The [public repository](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public) is the reference implementation.
 - Frame rates in the browser do not reflect the paper's performance. WebGPU has no geometry shaders, so the mesh-based warp classifies its triangles in the vertex shader.
 - The intermediate outputs of each pass, every level of the pull–push pyramid and the G-buffer can be displayed; *Walk through the pipeline* steps through the passes on the current view, and the profiler reports the GPU time of every pass.
 - The scenes are reduced for the web (smaller textures, no screen-space reflections). PSNR is computed against the directly rendered eye, over the full image and over the pre-inpainting holes of each method.
@@ -80,13 +80,13 @@ A WebGPU implementation of the complete pipeline, executed in the browser and co
 
 ## Motivation
 
-Stereo rendering for VR shades one view per eye in every frame, at the high resolutions of current head-mounted displays (HMDs): 3234 × 3826 pixels per eye by default for the Pimax Crystal. The two views differ only by the inter-pupillary distance (IPD), so stereo warping renders one view and reprojects it by depth to the other; only disocclusions, regions visible in the target view but occluded in the source view, must then be inpainted.
+Stereo rendering for VR shades one view per eye in every frame, at the high resolutions of current head-mounted displays (HMDs): $3234 \times 3826$ pixels per eye by default for the Pimax Crystal. The two eye positions are separated by the inter-pupillary distance (IPD). Stereo warping renders one view and uses its depth to reproject it to the other eye. Disocclusions, regions visible in the target view but occluded in the source view, leave holes that require inpainting.
 
-Mesh-based warping performs this reprojection in the graphics pipeline with geometry or tessellation shaders, which adds complexity, becomes a bottleneck at high resolutions and does not guarantee uniform per-pixel accuracy. These stages are also unevenly supported: Metal and WebGPU provide no geometry shaders, Vulkan exposes them as an optional feature, and mesh shaders require recent hardware. Compute shaders are supported by all major modern APIs.
+Mesh-based warping performs this reprojection in the graphics pipeline with geometry or tessellation shaders, which adds complexity, can become a bottleneck at high resolutions and does not guarantee uniform per-pixel accuracy. These stages are also unevenly supported: Metal and WebGPU provide no geometry shaders, Vulkan exposes them as an optional feature, and mesh shaders require recent hardware. Compute shaders are supported by all major modern APIs.
 
 <p class="research-question"><strong>Can stereo warping be implemented entirely in compute shaders, faster than graphics-based warping and at comparable visual quality?</strong></p>
 
-We propose a fully pixel-wise formulation in compute shaders with explicit per-pixel control over visibility and sampling. The warp provides a depth guide for every disoccluded pixel, which depth-aware pull–push inpainting uses to fill it. On the evaluated views, the method is faster than graphics-based warping at comparable visual quality, and the reduced warping cost leaves room for more sophisticated inpainting.
+We propose a fully pixel-wise formulation in compute shaders with explicit per-pixel control over visibility and sampling. Depth-aware pull–push inpainting uses the depth guides provided by the warp, where available, to fill disocclusions. On the evaluated views, the method is faster than graphics-based warping at comparable visual quality, and the reduced warping cost leaves room for more sophisticated inpainting.
 
 ## Method
 
@@ -97,15 +97,15 @@ We propose a fully pixel-wise formulation in compute shaders with explicit per-p
 </Figure>
 </Wide>
 
-A schematic example of 24 × 10 pixels, for illustration only: a brick wall behind a block that is slanted in depth.
+A schematic example of $24 \times 10$ pixels, for illustration only: a brick wall behind a block that is slanted in depth.
 
 <PipelineExplainer client:visible />
 
-*Lateral warping* reprojects the rendered left eye into the viewpoint of the right eye; the source is rendered with an asymmetric field of view (FoV), enlarged towards the right eye by the offset scale *s*. *Center warping*, similar to the *Cyclops warping* of Schollmeyer et al. [[9](#ref-9)], renders a single center-eye image from the midpoint between the eyes and reprojects it to both eye views. Its horizontal FoV is scaled by a factor *α* ≤ 1 chosen according to the lens distortion of the headset, which reduces the shading cost (*α* = 0.96 for the Pimax Crystal). Top-down illustration with the eye frustums of a Pimax Crystal and an IPD of 65 mm:
+*Lateral warping* reprojects the rendered left eye into the viewpoint of the right eye; the source is rendered with an asymmetric field of view (FoV), enlarged towards the right eye by the offset scale $s$. *Center warping*, similar to the *Cyclops warping* of Schollmeyer et al. [[9](#ref-9)], renders a single center-eye image from the midpoint between the eyes and reprojects it to both eye views. Its horizontal half-angles are scaled by a factor $\alpha \leq 1$ chosen according to the lens distortion of the headset, which reduces the shading cost ($\alpha = 0.96$ for the Pimax Crystal). Top-down illustration with the eye frustums of a Pimax Crystal and an IPD of $65\,\mathrm{mm}$:
 
 <CenterWarpExplainer client:visible />
 
-## Results
+<h2 id="results">Latest Results</h2>
 
 Views synthesized by the native Vulkan implementation and compared with the directly rendered ground truth. Select a viewpoint, a method and an intermediate output.
 
@@ -114,26 +114,28 @@ Views synthesized by the native Vulkan implementation and compared with the dire
 <details>
 <summary>About these results</summary>
 
-The baselines are our implementations, written for this comparison; none of them is the code of the cited authors. 2×2 depth splatting and iterative depth warping share our depth filling and our backward pass, including its source visibility test and depth-guide search, which in the paper's version only our method used; all four methods share the same inpainting. Their differences therefore come from how the depth reaches the target view. The paper's claim is speed, not higher quality: compute-based warping is faster than graphics-based mesh warping, at comparable quality on the evaluated views.
+We implemented the baselines ourselves for this comparison. 2×2 depth splatting and single-layer iterative depth warping share our depth filling and backward pass, including the source visibility test and depth-guide search added after publication. The three compute-based methods differ in how they obtain the target depth. All four methods share the same inpainting. The paper reports faster compute-based warping than graphics-based mesh warping at comparable visual quality on the evaluated views.
 
 - **Mesh-based warping** (graphics-based warping in the paper), after Mark et al. [[1](#ref-1)], warps a triangle grid with one vertex per source pixel. The coarser regular grids and the adaptive grids were added after the paper; an adaptive cell is enlarged where its depth range is small, after Didyk et al. [[8](#ref-8)], or its pixels are nearly planar, after Schollmeyer et al. [[9](#ref-9)].
-- **2×2 depth splatting** [[4](#ref-4), [5](#ref-5)] projects each source depth onto a 2 × 2 footprint and is otherwise our method.
+- **2×2 depth splatting** [[4](#ref-4), [5](#ref-5)] projects each source depth onto a $2 \times 2$ footprint and is otherwise our method.
 - **Single-layer iterative depth warping** inverts the forward mapping by fixed-point iteration, after Bowles et al. [[2](#ref-2)], with the bounded search of Lee et al. [[3](#ref-3)].
 - All methods use the same depth-aware pull–push inpainting, after Gortler et al. [[6](#ref-6)] in the depth-aware form of dos Anjos et al. [[7](#ref-7)].
 
-The images and scores come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main), which has been revised since publication ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); the version of the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026). Measured on an NVIDIA RTX 4080 SUPER; PSNR from the saved 8-bit images, SSIM and FLIP from the application. Hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods. Lateral warping uses the offset scale *s* = 0.35 of the Pimax Crystal; center warping uses the defaults of the public repository (an FoV scaling factor of 1.05, applied to the tangents of the half-angles, and a z-offset of 0.5), not the per-headset *α* of the paper.
+The images and scores come from the [main branch](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/main). The code used for the paper is tagged [`tvcg-2026`](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/tree/tvcg-2026). The [change log](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md) documents the differences in implementation and evaluation settings.
+
+We measured the static results on an NVIDIA RTX 4080 SUPER. Full-image PSNR uses the saved 8-bit images. The application computes hole-region PSNR and SSIM in linear RGB and FLIP at 67.02 pixels per degree. Hole-region scores are taken, as in the paper, on the union of the pre-inpainting holes of the four methods. Lateral warping uses the offset scale $s = 0.35$ of the Pimax Crystal; center warping uses the defaults of the public repository (a scale factor of 1.05 applied to the tangents of the horizontal half-angles and a pull-back factor of 0.5). In the paper, the headset-specific $\alpha$ scales the angles themselves.
 
 </details>
 
 ### Along a camera track
 
-Every frame of a camera track, synthesized by each method and compared with the directly rendered right eye. Drag to move the divider; the chart and the table give per-frame scores and track means. The adaptive mesh grids draw far fewer cells than the 1:1 grid and stay within 0.01 dB of it on both tracks. 2×2 depth splatting is much closer to our method than in the paper, because the main branch also applies the source visibility test and the depth-guide search to the baselines ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)); on the hall track it scores slightly higher, at a higher forward-pass cost ([below](#cost-of-the-forward-pass)).
+Every frame of a camera track, synthesized by each method and compared with the directly rendered right eye. Drag to move the divider; the chart and the table give per-frame scores and track means. The adaptive mesh grids draw far fewer cells than the 1:1 grid and stay within $0.01\,\mathrm{dB}$ of it in mean full-image PSNR on both tracks. 2×2 depth splatting now comes closer to our method in PSNR. The main branch also applies the source visibility test and the depth-guide search to the compute-based baselines ([changes](https://github.com/zzxzzk115/pixelwise-viewpoint-warping-for-stereo-view-synthesis-public/blob/main/docs/CHANGES.md)). On the Hall track, splatting scores slightly higher. We compare forward-pass costs at Sculpture viewpoint A [below](#cost-of-the-forward-pass).
 
 <TrackViewer />
 
 ### Cost of the forward pass
 
-2×2 depth splatting closes most single-pixel coverage gaps already in the forward pass and can therefore match or slightly exceed our quality, at the cost of up to four atomic-minimum updates per source pixel instead of one. At Sculpture viewpoint A (3234 × 3826 per eye, *s* = 0.35), it issues 48.8 M updates against our 12.2 M, and 99.7 % of its covered pixels receive more than one, against 4.5 %. On an NVIDIA RTX 4080 SUPER, this lengthens the forward pass from 0.450 to 0.541 ms (×1.20) and the complete warp from 1.43 to 1.51 ms (means of three runs of 300 frames).
+2×2 depth splatting closes most single-pixel coverage gaps already in the forward pass and can match or slightly exceed our PSNR, at the cost of up to four atomic-minimum updates per source pixel instead of one. At Sculpture viewpoint A ($3234 \times 3826$ per eye, $s = 0.35$), it issues 48.8 M updates against our 12.2 M, and $99.7\%$ of its covered pixels receive more than one, against $4.5\%$. On an NVIDIA RTX 4080 SUPER, this lengthens the forward pass from $0.450$ to $0.541\,\mathrm{ms}$ ($1.20\times$) and the complete warp from $1.43$ to $1.51\,\mathrm{ms}$ (means of three runs of 300 frames).
 
 <figure>
   <div class="grid gap-4 sm:grid-cols-2 [&_img]:rounded-xl [&_img]:ring-1 [&_img]:ring-zinc-200 dark:[&_img]:ring-zinc-800 **:my-0">
